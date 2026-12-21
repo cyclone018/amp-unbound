@@ -715,6 +715,24 @@ function makeCorners(objc, radius) {
         clearInterval(timer);
     };
 }
+/** Reports whether the GlassOptIn tweak loaded and what Discord's design opt-out reads as now. */ function describeTweak(objc) {
+    var lines = [
+        '# tweak',
+        `GlassOptIn loaded: ${objc.getClass('GlassOptInLoaded') ? 'yes' : 'no'}`
+    ];
+    try {
+        var NSBundle = objc.getClass('NSBundle');
+        var main = NSBundle ? objc.call(NSBundle, 'mainBundle') : null;
+        if (isHandle(main)) {
+            var key = 'UIDesignRequiresCompatibility';
+            var info = objc.call(main, 'infoDictionary');
+            lines.push(`bundle: ${String(objc.call(main, 'bundleIdentifier'))} at ${String(objc.call(main, 'bundlePath'))}`, `objectForInfoDictionaryKey: ${JSON.stringify(objc.call(main, 'objectForInfoDictionaryKey:', key))}`, `infoDictionary[key]: ${isHandle(info) ? JSON.stringify(objc.call(info, 'objectForKey:', key)) : 'n/a'}`);
+        }
+    } catch (error) {
+        lines.push(`tweak check failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    return lines;
+}
 /**
  * @description Describes what's on screen as compact text: the top of the view tree, then every effect view with its
  * parent chain, for tuning which views get glass.
@@ -728,6 +746,7 @@ function makeCorners(objc, radius) {
             var _param = _sliced_to_array(param, 2), key = _param[0], value = _param[1];
             return `${key}: ${Array.isArray(value) ? value.join(' | ') : String(value)}`;
         }),
+        ...describeTweak(objc),
         '# tree'
     ];
     var nodes = await objc.snapshot(window, {
