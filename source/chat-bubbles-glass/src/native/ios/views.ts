@@ -91,10 +91,6 @@ type Sender = {
 const DEFAULT_AVATAR_WIDTH = 40;
 const OWN_AVATAR_GAP = 8;
 const OWN_LABEL_HEIGHT = 18;
-/** Room between a label drawn above the bubble and the bubble's top. */
-const OWN_LABEL_GAP = 2;
-/** How far in from the bubble's right edge a label above the bubble starts, so it lines up with the bubble's curve. */
-const OWN_LABEL_OUTSIDE_INSET = 6;
 /** Average width of a character of the 13 pt label, in points, with a little slack so the text never truncates. */
 const OWN_LABEL_CHAR_WIDTH = 7.4;
 
@@ -388,17 +384,14 @@ export function drawIOSBubbles({ objc, ui }: NativeBridge) {
 		const avatarShift = ownAvatar
 			? Math.round(cellWidth - style.ownMargin - avatarWidth - (measured.avatar.x + contentShift))
 			: 0;
-		// The label sits where the name would: inside the bubble's top, or just above the bubble when the name sits outside.
-		const labelInside = measured.inside;
+		// The label sits in the bubble's top row, where measuring left room for it.
 		const ownLabel =
-			ownText && startsGroup && measured.heading && !measured.quoted
+			ownText && startsGroup && measured.inside && measured.heading && !measured.quoted
 				? {
 						text: ownText,
 						frame: {
-							x: labelInside
-								? frame.width - style.horizontalPadding - ownLabelWidth(ownText)
-								: frame.width - ownLabelWidth(ownText) - OWN_LABEL_OUTSIDE_INSET,
-							y: labelInside ? style.verticalPadding : -(OWN_LABEL_HEIGHT + OWN_LABEL_GAP),
+							x: frame.width - style.horizontalPadding - ownLabelWidth(ownText),
+							y: style.verticalPadding,
 							width: ownLabelWidth(ownText),
 							height: OWN_LABEL_HEIGHT,
 						},

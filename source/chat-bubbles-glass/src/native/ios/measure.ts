@@ -95,7 +95,10 @@ export function createMeasure({ objc, media, highlight, inset: readInset }: Meas
 		const height = nodes[0]!.frame.height;
 		const startsGroup = layout.headerBottom !== undefined;
 		const dynamic = style.layout === BubbleLayout.dynamic;
-		const { inside, quoted } = headingSpot(style, layout.heading);
+		const spot = headingSpot(style, layout.heading);
+		const { quoted } = spot;
+		// The user's own "12:57 · You" label always sits inside the bubble's top, even where a name would sit outside.
+		const inside = spot.inside || (ownHeading !== undefined && Boolean(layout.heading) && !quoted);
 		const lifted = !inside && style.roomyRows && dynamic ? style.verticalPadding : 0;
 		const heading = {
 			heading: layout.heading,

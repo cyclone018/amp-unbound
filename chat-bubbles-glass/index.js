@@ -13225,7 +13225,10 @@ var UNLIMITED_WIDTH = 10000;
         var height = nodes[0].frame.height;
         var startsGroup = layout.headerBottom !== undefined;
         var dynamic = style.layout === BubbleLayout.dynamic;
-        var _headingSpot = headingSpot(style, layout.heading), inside = _headingSpot.inside, quoted = _headingSpot.quoted;
+        var spot = headingSpot(style, layout.heading);
+        var quoted = spot.quoted;
+        // The user's own "12:57 · You" label always sits inside the bubble's top, even where a name would sit outside.
+        var inside = spot.inside || ownHeading !== undefined && Boolean(layout.heading) && !quoted;
         var lifted = !inside && style.roomyRows && dynamic ? style.verticalPadding : 0;
         var heading = {
             heading: layout.heading,
@@ -13369,7 +13372,6 @@ function clearColor(objc) {
  */ var DEFAULT_AVATAR_WIDTH = 40;
 var OWN_AVATAR_GAP = 8;
 var OWN_LABEL_HEIGHT = 18;
-/** How far in from the bubble's right edge a label above the bubble starts, so it lines up with the bubble's curve. */ var OWN_LABEL_OUTSIDE_INSET = 6;
 /** Average width of a character of the 13 pt label, in points, with a little slack so the text never truncates. */ var OWN_LABEL_CHAR_WIDTH = 7.4;
 /** The text of the label on the user's own messages: the time and "You", or just "You" without a time. */ function ownLabelText(time) {
     // Discord's timestamp can carry more after a bullet, such as the platform; the label keeps the time.
@@ -13632,13 +13634,12 @@ function drawIOSBubbles(param) {
         var rightRoom = style.ownMargin + (ownAvatar ? avatarWidth + OWN_AVATAR_GAP : 0);
         var contentShift = rightAligned ? Math.max(0, Math.round(cellWidth - rightRoom - (frame.x + frame.width))) : 0;
         var avatarShift = ownAvatar ? Math.round(cellWidth - style.ownMargin - avatarWidth - (measured.avatar.x + contentShift)) : 0;
-        // The label sits where the name would: inside the bubble's top, or just above the bubble when the name sits outside.
-        var labelInside = measured.inside;
-        var ownLabel = ownText && startsGroup && measured.heading && !measured.quoted ? {
+        // The label sits in the bubble's top row, where measuring left room for it.
+        var ownLabel = ownText && startsGroup && measured.inside && measured.heading && !measured.quoted ? {
             text: ownText,
             frame: {
-                x: labelInside ? frame.width - style.horizontalPadding - ownLabelWidth(ownText) : frame.width - ownLabelWidth(ownText) - OWN_LABEL_OUTSIDE_INSET,
-                y: labelInside ? style.verticalPadding : -20,
+                x: frame.width - style.horizontalPadding - ownLabelWidth(ownText),
+                y: style.verticalPadding,
                 width: ownLabelWidth(ownText),
                 height: OWN_LABEL_HEIGHT
             }
