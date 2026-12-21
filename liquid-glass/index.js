@@ -1,6 +1,6 @@
 ({__plugin:null,__load(){if(this.__plugin)return this.__plugin;this.__plugin=(function () {
 'use strict';
-const locales = unbound.i18n.createLocales({"GLASS_STYLE":"Glass style","GLASS_STYLE_SUBTITLE":"Regular is frostier and easier to read. Clear is more see-through.","GLASS_REGULAR":"Regular","GLASS_CLEAR":"Clear","CONVERT_BLUR":"Glass bars and message box","CONVERT_BLUR_SUBTITLE":"Turns every blur Discord draws into Liquid Glass.","GLASS_SHEETS":"Glass sheets and menus","GLASS_SHEETS_SUBTITLE":"Gives bottom sheets and long-press menus a glass background.","COPY_LAYOUT":"Copy layout for tuning","COPY_LAYOUT_SUBTITLE":"Copies Discord's on-screen view layout so you can paste it to Claude.","LAYOUT_COPIED":"Layout copied to clipboard","LAYOUT_FAILED":"Couldn't read the layout","NEEDS_IOS_26":"Liquid Glass needs iOS 26 or later"});
+const locales = unbound.i18n.createLocales({"GLASS_STYLE":"Glass style","GLASS_STYLE_SUBTITLE":"Regular is frostier and easier to read. Clear is more see-through.","GLASS_REGULAR":"Regular","GLASS_CLEAR":"Clear","CONVERT_BLUR":"Glass blurs","CONVERT_BLUR_SUBTITLE":"Turns every blur Discord or other plugins draw (like Chat Bubbles) into Liquid Glass.","GLASS_CONTROLS":"Glass buttons, pills and panels","GLASS_CONTROLS_SUBTITLE":"Puts glass behind rounded controls: tab bar, search, buttons, server rail, channel panel.","GLASS_SHEETS":"Glass sheets and menus","GLASS_SHEETS_SUBTITLE":"Gives bottom sheets and long-press menus a glass background.","COPY_LAYOUT":"Copy layout for tuning","COPY_LAYOUT_SUBTITLE":"Copies Discord's on-screen view layout so you can paste it to Claude.","LAYOUT_COPIED":"Layout copied to clipboard","LAYOUT_FAILED":"Couldn't read the layout","NEEDS_IOS_26":"Liquid Glass needs iOS 26 or later"});
 const messages = locales.messages;
 locales.format;
 const useMessages = locales.useMessages;const predicates = {};
@@ -31,6 +31,14 @@ const defined = unbound.storage.define({
 			"displayAs": "switch",
 			"title": "CONVERT_BLUR",
 			"subtitle": "CONVERT_BLUR_SUBTITLE",
+			"requiresRestart": true,
+			"default": true
+		},
+		"glassControls": {
+			"kind": "boolean",
+			"displayAs": "switch",
+			"title": "GLASS_CONTROLS",
+			"subtitle": "GLASS_CONTROLS_SUBTITLE",
 			"requiresRestart": true,
 			"default": true
 		},
@@ -241,17 +249,90 @@ var isHandle = (value)=>Boolean(value) && typeof value === 'object';
         lines.push(`${objc.className(view)} [${isHandle(effect) ? objc.className(effect) : 'none'}] < ${names}`);
     }
     return lines.join('\n');
-}var ios=/*#__PURE__*/Object.freeze({__proto__:null,describeLayout:describeLayout,glassExisting:glassExisting,hookBlurToGlass:hookBlurToGlass,keyWindow:keyWindow,makeGlass:makeGlass});/** Liquid Glass; iOS only. */ var glass = unbound.native.definePlatform({
+}
+var CONTROL_GLASS_TAG = 0x61a55;
+/** Bigger than any control: a rounded view this wide is a screen-sized panel. */ var MAX_CONTROL_WIDTH = 520;
+/** A view needs this much rounding, relative to its shorter side, to read as a pill, button or card. */ var MIN_ROUNDING = 0.2;
+function sizeOf(raw) {
+    var rect = raw?.value ?? raw ?? {};
+    return {
+        width: Number(rect.size?.width ?? rect.width ?? 0),
+        height: Number(rect.size?.height ?? rect.height ?? 0)
+    };
+}
+/** Whether a rounded view reads as a control or card that should be glass. */ function isGlassShape(width, height, radius) {
+    var short = Math.min(width, height);
+    return short >= 24 && width <= MAX_CONTROL_WIDTH && radius >= 8 && radius >= short * MIN_ROUNDING;
+}
+/**
+ * @description Puts glass behind Discord's rounded controls and cards (tab bar pill, search field, buttons, panels) and
+ * clears their solid fill, by hooking `-[RCTViewComponentView invalidateLayer]`, which React Native runs whenever a view's
+ * look changes. Views that stop qualifying, such as recycled ones, lose their glass again.
+ */ function hookControlsToGlass(objc, glass) {
+    var EffectView = objc.getClass('UIVisualEffectView');
+    if (!EffectView) return;
+    objc.hook('RCTViewComponentView', 'invalidateLayer', {
+        after: (param)=>{
+            var self = param.self;
+            if (objc.className(self) !== 'RCTViewComponentView') return;
+            var layer = objc.call(self, 'layer');
+            if (!isHandle(layer)) return;
+            var radius = Number(objc.call(layer, 'cornerRadius') ?? 0);
+            var _sizeOf = sizeOf(objc.call(self, 'bounds')), width = _sizeOf.width, height = _sizeOf.height;
+            var existing = objc.call(self, 'viewWithTag:', CONTROL_GLASS_TAG);
+            if (!isGlassShape(width, height, radius)) {
+                if (isHandle(existing)) objc.call(existing, 'removeFromSuperview');
+                return;
+            }
+            var view = isHandle(existing) ? existing : undefined;
+            if (!view) {
+                view = objc.create(EffectView, 'initWithEffect:', [
+                    glass
+                ], {
+                    thread: 'current'
+                });
+                objc.call(view, 'setTag:', CONTROL_GLASS_TAG);
+                objc.call(view, 'setUserInteractionEnabled:', false);
+                // Flexible width and height, so it follows the view's size.
+                objc.call(view, 'setAutoresizingMask:', 18);
+                objc.call(view, 'setClipsToBounds:', true);
+                objc.call(self, 'insertSubview:atIndex:', view, 0);
+            }
+            objc.call(view, 'setFrame:', objc.struct('CGRect', {
+                origin: {
+                    x: 0,
+                    y: 0
+                },
+                size: {
+                    width,
+                    height
+                }
+            }));
+            objc.call(objc.call(view, 'layer'), 'setCornerRadius:', radius);
+            // The glass replaces the solid fill React Native just painted.
+            objc.call(layer, 'setBackgroundColor:', null);
+        }
+    }, {
+        subclasses: false,
+        payload: {
+            receiver: true,
+            arguments: [],
+            phase: 'after'
+        }
+    });
+}var ios=/*#__PURE__*/Object.freeze({__proto__:null,describeLayout:describeLayout,glassExisting:glassExisting,hookBlurToGlass:hookBlurToGlass,hookControlsToGlass:hookControlsToGlass,isGlassShape:isGlassShape,keyWindow:keyWindow,makeGlass:makeGlass});/** Liquid Glass; iOS only. */ var glass = unbound.native.definePlatform({
     ios
 });/**
  * @description Swaps Discord's blurs for Liquid Glass, now and for every blur drawn later.
  */ async function startGlass(objc) {
-    if (!settings.convertBlur) return;
+    if (!settings.convertBlur && !settings.glassControls) return;
     var effect = glass.makeGlass(objc, settings.glassStyle);
     if (!effect) {
         unbound.toasts.warning('NEEDS_IOS_26');
         return;
     }
+    if (settings.glassControls) glass.hookControlsToGlass(objc, effect);
+    if (!settings.convertBlur) return;
     glass.hookBlurToGlass(objc, effect);
     try {
         var switched = await glass.glassExisting(objc, effect);
