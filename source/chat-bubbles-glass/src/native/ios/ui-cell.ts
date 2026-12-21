@@ -17,6 +17,10 @@ const QUOTE_TAG = 0x0b0b29;
 const REPLY_ICON_TAG = 0x0b0b2a;
 const REPLY_BUBBLE_TAG = 0x0b0b2b;
 const OWN_LABEL_TAG = 0x0b0b2c;
+/** Marks an avatar holder this plugin hid, so it knows to show it again. */
+const OWN_AVATAR_HIDDEN_TAG = 0x0b0b2d;
+/** The bubble view's tag, as `views.ts` sets it. */
+const BUBBLE_VIEW_TAG = 0x0b0b1e;
 const OWN_LABEL_FONT_SIZE = 13;
 /** `NSTextAlignmentRight`. */
 const ALIGN_RIGHT = 2;
@@ -909,8 +913,17 @@ function setOwnAvatarHidden(objc: NativeObjCBridge, cell: NativeObjectHandle, hi
 
 	if (!wrapper) return;
 
-	if (hidden) objc.invoke(wrapper, 'setAlpha:', [0]);
-	objc.invoke(wrapper, 'setHidden:', [hidden]);
+	// Discord hides the avatar on a group's later rows itself, so only an avatar this plugin hid is shown again.
+	const ours = Number(objc.invoke(wrapper, 'tag', [])) === OWN_AVATAR_HIDDEN_TAG;
+
+	if (hidden) {
+		objc.invoke(wrapper, 'setAlpha:', [0]);
+		objc.invoke(wrapper, 'setHidden:', [true]);
+		objc.invoke(wrapper, 'setTag:', [OWN_AVATAR_HIDDEN_TAG]);
+	} else if (ours) {
+		objc.invoke(wrapper, 'setHidden:', [false]);
+		objc.invoke(wrapper, 'setTag:', [0]);
+	}
 }
 
 /**
@@ -920,27 +933,33 @@ function setOwnAvatarHidden(objc: NativeObjCBridge, cell: NativeObjectHandle, hi
 function paintOwnLabel(
 	objc: NativeObjCBridge,
 	cell: NativeObjectHandle,
-	fill: NativeObjectHandle | null,
+	_fill: NativeObjectHandle | null,
 	label: PaintedCell['ownLabel'],
 ) {
 	'worklet';
 	const header = objc.getIvar(cell, '_messageHeaderView') as NativeObjectHandle | null;
-	const bubble = fill ? (objc.invoke(fill, 'superview', []) as NativeObjectHandle | null) : null;
+	const time = objc.getIvar(cell, '_timestampLabel') as NativeObjectHandle | null;
+
+	const bubble = objc.invoke(cell, 'viewWithTag:', [BUBBLE_VIEW_TAG]) as NativeObjectHandle | null;
 	const existing = bubble
 		? (objc.invoke(bubble, 'viewWithTag:', [OWN_LABEL_TAG]) as NativeObjectHandle | null)
 		: null;
 
-	if (header) objc.invoke(header, 'setAlpha:', [label ? 0 : 1]);
-
-	if (!label || !bubble) {
-		if (existing) objc.invoke(existing, 'setHidden:', [true]);
+	if (!label) {
+		// Only a cell this label hid the name row of gets it back; other rows stay as Discord drew them.
+		if (existing && !objc.invoke(existing, 'isHidden', [])) {
+			objc.invoke(existing, 'setHidden:', [true]);
+			if (header) objc.invoke(header, 'setAlpha:', [1]);
+		}
 
 		return;
 	}
 
-	const time = objc.getIvar(cell, '_timestampLabel') as NativeObjectHandle | null;
-
+	// Discord's name, badges and time hide first, so they stay hidden even if the label can't be drawn.
+	if (header) objc.invoke(header, 'setAlpha:', [0]);
 	if (time) objc.invoke(time, 'setAlpha:', [0]);
+
+	if (!bubble) return;
 
 	let view = existing;
 
@@ -960,12 +979,12 @@ function paintOwnLabel(
 		objc.invoke(bubble, 'addSubview:', [view]);
 	}
 
-	// A label above the bubble draws outside its bounds.
-	if (label.frame.y < 0) objc.invoke(bubble, 'setClipsToBounds:', [false]);
-
 	objc.invoke(view, 'setText:', [label.text]);
 	objc.invoke(view, 'setFrame:', [cgRect(objc, label.frame)]);
 	objc.invoke(view, 'setHidden:', [false]);
+
+	// A label above the bubble draws outside its bounds.
+	if (label.frame.y < 0) objc.invoke(bubble, 'setClipsToBounds:', [false]);
 }
 
 function unqueue(state: CellState, messageId: string) {

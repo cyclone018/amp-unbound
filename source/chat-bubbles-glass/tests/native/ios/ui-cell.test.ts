@@ -90,6 +90,8 @@ function send(target: FakeView, selector: string, args: unknown[]): unknown {
 			return target[selector] ?? null;
 		case 'isHidden':
 			return target.hidden;
+		case 'tag':
+			return target.tag;
 		case 'convertRect:toView:':
 			return rect(16, 0, 40, 40);
 		case 'setTag:':
@@ -211,5 +213,61 @@ describe('ui cell', () => {
 		expect((row.ivars._messageHeaderView as FakeView).bounds.origin).toEqual(none);
 		expect((row.ivars._avatarWrapperView as FakeView).alpha).toBe(1);
 		expect(find(row, 0x0b0b26)?.hidden).toBe(true);
+	});
+});
+
+describe('own messages', () => {
+	test('hide the name row and draw the "You" label in the bubble', () => {
+		const objc = fakeObjC();
+		const row = cell('9');
+		const time = view('UILabel');
+		row.ivars._timestampLabel = time;
+		const content = view('UIView', rect(0, 0, 402, 60));
+		row.ivars.contentView = content;
+		const bubble = view('UIView', rect(200, 0, 180, 60));
+		const fill = view('UIView');
+		bubble.tag = 0x0b0b1e;
+		bubble.subviews.push(fill);
+		row.subviews.push(bubble);
+
+		paintCell(objc, state(), new Map(), handle(row), handle(fill), {
+			x: 200,
+			y: 0,
+			width: 180,
+			height: 60,
+			contentShift: 120,
+			ownLabel: { text: '13:17 · You', frame: { x: 70, y: 10, width: 90, height: 18 } },
+		}, '9');
+
+		expect((row.ivars._messageHeaderView as FakeView).alpha).toBe(0);
+		expect(time.alpha).toBe(0);
+		expect(find(bubble, 0x0b0b2c)).not.toBeNull();
+
+		// A row that isn't the user's gets its name row back.
+		paintCell(objc, state(), new Map(), handle(row), handle(fill), { x: 0, y: 0, width: 10, height: 10 }, '9');
+		expect((row.ivars._messageHeaderView as FakeView).alpha).toBe(1);
+		expect(find(bubble, 0x0b0b2c)?.hidden).toBe(true);
+	});
+
+	test('show the avatar again only after hiding it themselves', () => {
+		const objc = fakeObjC();
+		const row = cell('11');
+		const wrapper = row.ivars._avatarWrapperView as FakeView;
+
+		paintCell(objc, state(), new Map(), handle(row), null, { x: 0, y: 0, width: 10, height: 10, hideAvatar: true }, '11');
+		expect(wrapper.hidden).toBe(true);
+
+		paintCell(objc, state(), new Map(), handle(row), null, { x: 0, y: 0, width: 10, height: 10 }, '11');
+		expect(wrapper.hidden).toBe(false);
+	});
+
+	test('leave an avatar Discord hid alone, and only unhide one it hid itself', () => {
+		const objc = fakeObjC();
+		const row = cell('10');
+		const wrapper = row.ivars._avatarWrapperView as FakeView;
+		wrapper.hidden = true; // Discord hides the avatar on a group's later rows.
+
+		paintCell(objc, state(), new Map(), handle(row), null, { x: 0, y: 0, width: 10, height: 10 }, '10');
+		expect(wrapper.hidden).toBe(true);
 	});
 });

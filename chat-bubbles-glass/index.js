@@ -8461,6 +8461,8 @@ var QUOTE_TAG = 0x0b0b29;
 var REPLY_ICON_TAG = 0x0b0b2a;
 var REPLY_BUBBLE_TAG = 0x0b0b2b;
 var OWN_LABEL_TAG = 0x0b0b2c;
+/** Marks an avatar holder this plugin hid, so it knows to show it again. */ var OWN_AVATAR_HIDDEN_TAG = 0x0b0b2d;
+/** The bubble view's tag, as `views.ts` sets it. */ var BUBBLE_VIEW_TAG = 0x0b0b1e;
 var OWN_LABEL_FONT_SIZE = 13;
 /** `NSTextAlignmentRight`. */ var ALIGN_RIGHT = 2;
 var TRUNCATE_END = 2;
@@ -9737,66 +9739,92 @@ var setAvatarShown = function() {
  * @description Hides or shows the avatar beside the user's own messages. It hides the wrapper as well as making it
  * transparent, since Discord resets the alpha when it lays the cell out again but not `hidden`. Only the wrapper, so
  * the picture and decoration the last-bubble avatar copies from stay as they are.
- */ var _worklet_4864901455601_init_data = {
-    code: "(function setOwnAvatarHidden_uiCellTs33(objc,cell,hidden){const wrapper=objc.getIvar(cell,'_avatarWrapperView');if(!wrapper)return;if(hidden)objc.invoke(wrapper,'setAlpha:',[0]);objc.invoke(wrapper,'setHidden:',[hidden]);})",
+ */ var _worklet_13461104087274_init_data = {
+    code: "(function setOwnAvatarHidden_uiCellTs33(objc,cell,hidden){const{OWN_AVATAR_HIDDEN_TAG}=this.__closure;const wrapper=objc.getIvar(cell,'_avatarWrapperView');if(!wrapper)return;const ours=Number(objc.invoke(wrapper,'tag',[]))===OWN_AVATAR_HIDDEN_TAG;if(hidden){objc.invoke(wrapper,'setAlpha:',[0]);objc.invoke(wrapper,'setHidden:',[true]);objc.invoke(wrapper,'setTag:',[OWN_AVATAR_HIDDEN_TAG]);}else if(ours){objc.invoke(wrapper,'setHidden:',[false]);objc.invoke(wrapper,'setTag:',[0]);}})",
     location: "src/native/ios/ui-cell.ts",
     version: "3.19.4"
 };
 var setOwnAvatarHidden = function() {
     var _e = [
         new global.Error(),
-        1,
+        -2,
         -27
     ];
     var setOwnAvatarHidden = function setOwnAvatarHidden(objc, cell, hidden) {
         var wrapper = objc.getIvar(cell, '_avatarWrapperView');
         if (!wrapper) return;
-        if (hidden) objc.invoke(wrapper, 'setAlpha:', [
-            0
-        ]);
-        objc.invoke(wrapper, 'setHidden:', [
-            hidden
-        ]);
+        // Discord hides the avatar on a group's later rows itself, so only an avatar this plugin hid is shown again.
+        var ours = Number(objc.invoke(wrapper, 'tag', [])) === OWN_AVATAR_HIDDEN_TAG;
+        if (hidden) {
+            objc.invoke(wrapper, 'setAlpha:', [
+                0
+            ]);
+            objc.invoke(wrapper, 'setHidden:', [
+                true
+            ]);
+            objc.invoke(wrapper, 'setTag:', [
+                OWN_AVATAR_HIDDEN_TAG
+            ]);
+        } else if (ours) {
+            objc.invoke(wrapper, 'setHidden:', [
+                false
+            ]);
+            objc.invoke(wrapper, 'setTag:', [
+                0
+            ]);
+        }
     };
-    setOwnAvatarHidden.__closure = {};
-    setOwnAvatarHidden.__workletHash = 4864901455601;
-    setOwnAvatarHidden.__initData = _worklet_4864901455601_init_data;
+    setOwnAvatarHidden.__closure = {
+        OWN_AVATAR_HIDDEN_TAG
+    };
+    setOwnAvatarHidden.__workletHash = 13461104087274;
+    setOwnAvatarHidden.__initData = _worklet_13461104087274_init_data;
     setOwnAvatarHidden.__stackDetails = _e;
     return setOwnAvatarHidden;
 }();
 /**
  * @description Shows the user's own label in place of the name row: hides Discord's name, badges and time, and draws
  * "12:57 · You" right-aligned at the top of the bubble. Without a label, puts the name row back.
- */ var _worklet_5539278896643_init_data = {
-    code: "(function paintOwnLabel_uiCellTs34(objc,cell,fill,label){const{OWN_LABEL_TAG,ALIGN_RIGHT,OWN_LABEL_FONT_SIZE,cgRect}=this.__closure;const header=objc.getIvar(cell,'_messageHeaderView');const bubble=fill?objc.invoke(fill,'superview',[]):null;const existing=bubble?objc.invoke(bubble,'viewWithTag:',[OWN_LABEL_TAG]):null;if(header)objc.invoke(header,'setAlpha:',[label?0:1]);if(!label||!bubble){if(existing)objc.invoke(existing,'setHidden:',[true]);return;}const time=objc.getIvar(cell,'_timestampLabel');if(time)objc.invoke(time,'setAlpha:',[0]);let view=existing;if(!view){view=objc.call(objc.getClass('UILabel'),'new');if(!view)return;const UIFont=objc.getClass('UIFont');const UIColor=objc.getClass('UIColor');objc.invoke(view,'setTag:',[OWN_LABEL_TAG]);objc.invoke(view,'setUserInteractionEnabled:',[false]);objc.invoke(view,'setTextAlignment:',[ALIGN_RIGHT]);objc.invoke(view,'setFont:',[objc.call(UIFont,'systemFontOfSize:',OWN_LABEL_FONT_SIZE)]);objc.invoke(view,'setTextColor:',[objc.call(UIColor,'secondaryLabelColor')]);objc.invoke(bubble,'addSubview:',[view]);}if(label.frame.y<0)objc.invoke(bubble,'setClipsToBounds:',[false]);objc.invoke(view,'setText:',[label.text]);objc.invoke(view,'setFrame:',[cgRect(objc,label.frame)]);objc.invoke(view,'setHidden:',[false]);})",
+ */ var _worklet_15782077682402_init_data = {
+    code: "(function paintOwnLabel_uiCellTs34(objc,cell,_fill,label){const{BUBBLE_VIEW_TAG,OWN_LABEL_TAG,ALIGN_RIGHT,OWN_LABEL_FONT_SIZE,cgRect}=this.__closure;const header=objc.getIvar(cell,'_messageHeaderView');const time=objc.getIvar(cell,'_timestampLabel');const bubble=objc.invoke(cell,'viewWithTag:',[BUBBLE_VIEW_TAG]);const existing=bubble?objc.invoke(bubble,'viewWithTag:',[OWN_LABEL_TAG]):null;if(!label){if(existing&&!objc.invoke(existing,'isHidden',[])){objc.invoke(existing,'setHidden:',[true]);if(header)objc.invoke(header,'setAlpha:',[1]);}return;}if(header)objc.invoke(header,'setAlpha:',[0]);if(time)objc.invoke(time,'setAlpha:',[0]);if(!bubble)return;let view=existing;if(!view){view=objc.call(objc.getClass('UILabel'),'new');if(!view)return;const UIFont=objc.getClass('UIFont');const UIColor=objc.getClass('UIColor');objc.invoke(view,'setTag:',[OWN_LABEL_TAG]);objc.invoke(view,'setUserInteractionEnabled:',[false]);objc.invoke(view,'setTextAlignment:',[ALIGN_RIGHT]);objc.invoke(view,'setFont:',[objc.call(UIFont,'systemFontOfSize:',OWN_LABEL_FONT_SIZE)]);objc.invoke(view,'setTextColor:',[objc.call(UIColor,'secondaryLabelColor')]);objc.invoke(bubble,'addSubview:',[view]);}objc.invoke(view,'setText:',[label.text]);objc.invoke(view,'setFrame:',[cgRect(objc,label.frame)]);objc.invoke(view,'setHidden:',[false]);if(label.frame.y<0)objc.invoke(bubble,'setClipsToBounds:',[false]);})",
     location: "src/native/ios/ui-cell.ts",
     version: "3.19.4"
 };
 var paintOwnLabel = function() {
     var _e = [
         new global.Error(),
-        -5,
+        -6,
         -27
     ];
-    var paintOwnLabel = function paintOwnLabel(objc, cell, fill, label) {
+    var paintOwnLabel = function paintOwnLabel(objc, cell, _fill, label) {
         var header = objc.getIvar(cell, '_messageHeaderView');
-        var bubble = fill ? objc.invoke(fill, 'superview', []) : null;
+        var time = objc.getIvar(cell, '_timestampLabel');
+        var bubble = objc.invoke(cell, 'viewWithTag:', [
+            BUBBLE_VIEW_TAG
+        ]);
         var existing = bubble ? objc.invoke(bubble, 'viewWithTag:', [
             OWN_LABEL_TAG
         ]) : null;
-        if (header) objc.invoke(header, 'setAlpha:', [
-            label ? 0 : 1
-        ]);
-        if (!label || !bubble) {
-            if (existing) objc.invoke(existing, 'setHidden:', [
-                true
-            ]);
+        if (!label) {
+            // Only a cell this label hid the name row of gets it back; other rows stay as Discord drew them.
+            if (existing && !objc.invoke(existing, 'isHidden', [])) {
+                objc.invoke(existing, 'setHidden:', [
+                    true
+                ]);
+                if (header) objc.invoke(header, 'setAlpha:', [
+                    1
+                ]);
+            }
             return;
         }
-        var time = objc.getIvar(cell, '_timestampLabel');
+        // Discord's name, badges and time hide first, so they stay hidden even if the label can't be drawn.
+        if (header) objc.invoke(header, 'setAlpha:', [
+            0
+        ]);
         if (time) objc.invoke(time, 'setAlpha:', [
             0
         ]);
+        if (!bubble) return;
         var view = existing;
         if (!view) {
             view = objc.call(objc.getClass('UILabel'), 'new');
@@ -9822,10 +9850,6 @@ var paintOwnLabel = function() {
                 view
             ]);
         }
-        // A label above the bubble draws outside its bounds.
-        if (label.frame.y < 0) objc.invoke(bubble, 'setClipsToBounds:', [
-            false
-        ]);
         objc.invoke(view, 'setText:', [
             label.text
         ]);
@@ -9835,15 +9859,20 @@ var paintOwnLabel = function() {
         objc.invoke(view, 'setHidden:', [
             false
         ]);
+        // A label above the bubble draws outside its bounds.
+        if (label.frame.y < 0) objc.invoke(bubble, 'setClipsToBounds:', [
+            false
+        ]);
     };
     paintOwnLabel.__closure = {
+        BUBBLE_VIEW_TAG,
         OWN_LABEL_TAG,
         ALIGN_RIGHT,
         OWN_LABEL_FONT_SIZE,
         cgRect
     };
-    paintOwnLabel.__workletHash = 5539278896643;
-    paintOwnLabel.__initData = _worklet_5539278896643_init_data;
+    paintOwnLabel.__workletHash = 15782077682402;
+    paintOwnLabel.__initData = _worklet_15782077682402_init_data;
     paintOwnLabel.__stackDetails = _e;
     return paintOwnLabel;
 }();
@@ -13497,11 +13526,16 @@ function drawIOSBubbles(param) {
         var _readRect = readRect$1(bounds), width = _readRect.width, height = _readRect.height;
         return `${Math.round(width)}x${Math.round(height)}@${Math.round(readRect$1(content).y)}#${nameViews}`;
     }
-    /** Reads the cell's timestamp text, such as "12:57". */ async function timeTextOf(cell) {
-        var label = objc.getIvar(cell, '_timestampLabel');
-        if (!label) return undefined;
-        var text = await objc.invokeAsync(label, 'text', []).catch(()=>undefined);
-        return typeof text === 'string' ? text : undefined;
+    /** Reads the cell's timestamp text, such as "12:57". */ /** Reads the cell's timestamp text, such as "12:57"; never throws, so placement always goes on. */ async function timeTextOf(cell) {
+        try {
+            var label = objc.getIvar(cell, '_timestampLabel');
+            if (!label || !objc.respondsTo(label, 'text')) return undefined;
+            var text = await objc.invokeAsync(label, 'text', []);
+            return typeof text === 'string' ? text : undefined;
+        } catch (unused) {
+            // The label shows "You" alone.
+            return undefined;
+        }
     }
     async function senderOf(key, cell) {
         var known = senders.get(key);

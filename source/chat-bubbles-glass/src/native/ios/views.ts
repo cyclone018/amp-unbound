@@ -241,14 +241,20 @@ export function drawIOSBubbles({ objc, ui }: NativeBridge) {
 	}
 
 	/** Reads the cell's timestamp text, such as "12:57". */
+	/** Reads the cell's timestamp text, such as "12:57"; never throws, so placement always goes on. */
 	async function timeTextOf(cell: NativeObjectHandle): Promise<string | undefined> {
-		const label = objc.getIvar(cell, '_timestampLabel') as NativeObjectHandle | null;
+		try {
+			const label = objc.getIvar(cell, '_timestampLabel') as NativeObjectHandle | null;
 
-		if (!label) return undefined;
+			if (!label || !objc.respondsTo(label, 'text')) return undefined;
 
-		const text = await objc.invokeAsync(label, 'text', []).catch(() => undefined);
+			const text = await objc.invokeAsync(label, 'text', []);
 
-		return typeof text === 'string' ? text : undefined;
+			return typeof text === 'string' ? text : undefined;
+		} catch {
+			// The label shows "You" alone.
+			return undefined;
+		}
 	}
 
 	async function senderOf(key: string, cell: NativeObjectHandle): Promise<Sender> {
