@@ -164,6 +164,15 @@ function cgRect(objc: NativeObjCBridge, { x, y, width, height }: Rect) {
 	return objc.struct('CGRect', { origin: { x, y }, size: { width, height } });
 }
 
+function setBoundsOrigin(objc: NativeObjCBridge, view: NativeObjectHandle, x: number, y: number) {
+	'worklet';
+	const bounds = rectOf(objc.call(view, 'bounds'));
+
+	if (Math.abs(bounds.x - x) < 0.5 && Math.abs(bounds.y - y) < 0.5) return;
+
+	objc.call(view, 'setBounds:', cgRect(objc, { ...bounds, x, y }));
+}
+
 // UNKNOWN: an id comes back as a string, a number or an object such as an NSString or a Swift value.
 function idString(objc: NativeObjCBridge, value: unknown): string | undefined {
 	'worklet';
@@ -603,15 +612,6 @@ function timeLabelOf(objc: NativeObjCBridge, cell: NativeObjectHandle, create: b
 	return label;
 }
 
-function setBoundsOrigin(objc: NativeObjCBridge, view: NativeObjectHandle, x: number, y: number) {
-	'worklet';
-	const bounds = rectOf(objc.call(view, 'bounds'));
-
-	if (Math.abs(bounds.x - x) < 0.5 && Math.abs(bounds.y - y) < 0.5) return;
-
-	objc.call(view, 'setBounds:', cgRect(objc, { ...bounds, x, y }));
-}
-
 /** Styles one row after Discord lays it out. */
 function decorate(state: BubbleState, cell: NativeObjectHandle) {
 	'worklet';
@@ -846,6 +846,12 @@ export function installBubbles(scope: NativeUIScope, options: BubbleOptions) {
 				decorate(state, self);
 			} catch (error) {
 				note(state, error);
+
+				try {
+					touchedOf(state, objc, self).last = `error: ${String(error)}`;
+				} catch {
+					// The report shows the error at the top instead.
+				}
 			}
 		},
 	});
@@ -958,7 +964,7 @@ export function describeBubbles(): string {
 
 	const { objc } = state;
 	const lines = [
-		'# iMessage Bubbles 2.1.0',
+		'# iMessage Bubbles 2.1.1',
 		`known ${state.known} dm ${state.dm} own ${state.own.size} hiddenNames ${state.hiddenNames.size} runs ${state.runStarts.size}/${state.runEnds.size} emoji ${state.emoji.size} times ${state.times.size}`,
 		`glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))}`,
 		...state.errors.map((error) => `error: ${error}`),

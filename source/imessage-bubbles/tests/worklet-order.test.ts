@@ -1,0 +1,24 @@
+import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+
+// A worklet copies in the functions it calls when it is made, so a function it calls must be defined above it;
+// one defined below arrives as `undefined` and fails with "undefined is not a function" on the device.
+describe('UI-thread worklets', () => {
+	test('call only functions defined above them', () => {
+		const source = readFileSync(new URL('../src/native/ios/bubbles.ts', import.meta.url), 'utf8');
+		const definitions = [...source.matchAll(/^(?:export )?function (\w+)\(/gm)].map((match) => ({
+			name: match[1]!,
+			at: match.index!,
+		}));
+		const problems = definitions.flatMap((definition, index) => {
+			const body = source.slice(definition.at, definitions[index + 1]?.at ?? source.length).split('\n').slice(1).join('\n');
+
+			return definitions
+				.slice(index + 1)
+				.filter((later) => new RegExp(`\\b${later.name}\\(`).test(body))
+				.map((later) => `${definition.name} calls ${later.name}`);
+		});
+
+		expect(problems).toEqual([]);
+	});
+});
