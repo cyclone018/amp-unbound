@@ -152,7 +152,7 @@ function SettingsPanel() {
 /** Tags the glass views the plugin adds behind controls, so a scan finds and removes them again. */ var CONTROL_GLASS_TAG = 0x61a55;
 /** Bigger than any control: a rounded view this wide is a screen-sized panel. */ var MAX_CONTROL_WIDTH = 520;
 /** A view needs this much rounding, relative to its shorter side, to read as a pill, button or card. */ var MIN_ROUNDING = 0.2;
-/** Square views up to this size are icons and avatars, which glass would ring with an edge. */ var MAX_ICON_SIZE = 72;
+/** Square views up to this size are icons and avatars (profile avatars are 92 pt), which glass would ring with an edge. */ var MAX_ICON_SIZE = 128;
 /** `UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight`. */ var FLEXIBLE_SIZE = 18;
 var SEARCH = {
     maxDepth: 128,
@@ -361,7 +361,38 @@ function chunks(items, size) {
     var views = await objc.findViews(window, 'UIVisualEffectView', SEARCH);
     for (var group of chunks(views, MAX_BATCH / 2))await _loop(group);
 }
+/**
+ * @description Glass ignores `layer.cornerRadius`; iOS 26 shapes it with `cornerConfiguration`. Builds one for a radius.
+ * @returns The configuration, or `undefined` when this iOS has none.
+ */ var cornerCache = new Map();
+function cornersFor(objc, radius) {
+    var key = Math.round(radius * 2) / 2;
+    if (!cornerCache.has(key)) cornerCache.set(key, makeCorners(objc, key));
+    return cornerCache.get(key);
+}
+function makeCorners(objc, radius) {
+    var Radius = objc.getClass('UICornerRadius');
+    var Configuration = objc.getClass('UICornerConfiguration');
+    if (!Radius || !Configuration) return undefined;
+    var fixed = objc.call(Radius, 'fixedRadius:', radius);
+    if (!isHandle(fixed)) return undefined;
+    var configuration = objc.call(Configuration, 'configurationWithUniformRadius:', fixed);
+    return isHandle(configuration) ? configuration : undefined;
+}
+/** The steps that give glass its shape: the corner configuration glass reads, and the layer radius as a fallback. */ function shapeSteps(objc, target, radius) {
+    var corners = cornersFor(objc, radius);
+    return corners ? [
+        {
+            target,
+            selector: 'setCornerConfiguration:',
+            args: [
+                corners
+            ]
+        }
+    ] : [];
+}
 /** The steps that put new glass behind a view. */ function addGlassUnit(EffectView, view, layer, glass, frame) {
+    var shape = arguments.length > 5 && arguments[5] !== void 0 ? arguments[5] : [];
     return [
         {
             target: EffectView,
@@ -410,6 +441,7 @@ function chunks(items, size) {
                 frame
             ]
         },
+        ...shape,
         {
             target: view,
             selector: 'insertSubview:atIndex:',
@@ -459,7 +491,8 @@ function chunks(items, size) {
                     view,
                     layer,
                     width,
-                    height
+                    height,
+                    radius
                 });
             }
         });
@@ -475,7 +508,7 @@ function chunks(items, size) {
             };
         }));
         var units = group1.map((param, i)=>{
-            var view = param.view, layer = param.layer, width = param.width, height = param.height;
+            var view = param.view, layer = param.layer, width = param.width, height = param.height, radius = param.radius;
             var glassView = existing[i];
             var frame = objc.struct('CGRect', {
                 origin: {
@@ -503,6 +536,7 @@ function chunks(items, size) {
                         frame
                     ]
                 },
+                ...shapeSteps(objc, glassView, radius),
                 {
                     target: layer,
                     selector: 'setBackgroundColor:',
@@ -510,11 +544,12 @@ function chunks(items, size) {
                         null
                     ]
                 }
-            ] : addGlassUnit(EffectView, view, layer, glass, frame);
+            ] : addGlassUnit(EffectView, view, layer, glass, frame, shapeSteps(objc, ref(1), radius));
         });
         for (var batch of packUnits(units))await objc.batch(batch);
-        scanStats.added += units.filter((unit)=>unit.length > 3).length;
-        scanStats.refreshed += units.filter((unit)=>unit.length <= 3).length;
+        var added = units.filter((unit)=>unit[0]?.selector === 'alloc').length;
+        scanStats.added += added;
+        scanStats.refreshed += units.length - added;
     };
     var EffectView = objc.getClass('UIVisualEffectView');
     if (!EffectView) return;
