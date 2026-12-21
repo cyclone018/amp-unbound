@@ -166,14 +166,20 @@ var isHandle = (value)=>Boolean(value) && typeof value === 'object';
 var ref = (index)=>({
         $nativeBatchResult: index
     });
-function sizeOf(raw) {
+/** The bridge returns an `NSArray` as a JS array or as a handle; this gives a JS array either way. */ function listOf(objc, value) {
+    var list = Array.isArray(value) ? value : isHandle(value) ? objc.array(value) : [];
+    return list.filter(isHandle);
+}
+/** Reads a `CGRect`'s size; the bridge may box the rect, and its `size`, in a `value`. */ function sizeOf(raw) {
     var boxed = raw;
     var rect = boxed?.value ?? boxed ?? {};
+    var size = rect.size?.value ?? rect.size;
     return {
-        width: Number(rect.size?.width ?? rect.width ?? 0),
-        height: Number(rect.size?.height ?? rect.height ?? 0)
+        width: Number(size?.width ?? rect.width ?? 0),
+        height: Number(size?.height ?? rect.height ?? 0)
     };
 }
+/** Effect views whose blur hides content on purpose: spoilers and sensitive media. Glass would show it. */ var PROTECTED_PARENTS = /Spoiler|Obscure|Sensitive|Explicit|NSFW/i;
 function chunks(items, size) {
     var out = [];
     for(var i = 0; i < items.length; i += size)out.push(items.slice(i, i + size));
@@ -267,7 +273,7 @@ function chunks(items, size) {
             args: []
         }
     ]), 2), windows = _ref[1];
-    return Array.isArray(windows) ? windows.filter(isHandle) : [];
+    return listOf(objc, windows);
 }
 /**
  * @description Walks the whole view tree breadth first, one batch of `subviews` calls per 64 views, and collects every
@@ -285,9 +291,7 @@ function chunks(items, size) {
                     args: []
                 })));
             for (var list of lists){
-                if (!Array.isArray(list)) continue;
-                for (var child of list){
-                    if (!isHandle(child)) continue;
+                for (var child of listOf(objc, list)){
                     var name = objc.className(child);
                     if (!name || SKIPPED.has(name)) continue;
                     walked += 1;
@@ -302,14 +306,23 @@ function chunks(items, size) {
 }
 /** Swaps every on-screen blur for glass. */ async function glassBlurs(objc, window, glass) {
     var _loop = async function(group) {
-        var effects = await objc.batch(group.map((view)=>({
-                target: view,
-                selector: 'effect',
-                args: []
-            })));
+        var results = await objc.batch(group.flatMap((view)=>[
+                {
+                    target: view,
+                    selector: 'effect',
+                    args: []
+                },
+                {
+                    target: view,
+                    selector: 'superview',
+                    args: []
+                }
+            ]));
         var blurred = group.filter((_, i)=>{
-            var effect = effects[i];
-            return isHandle(effect) && isBlur(objc.className(effect));
+            var effect = results[i * 2];
+            var parent = results[i * 2 + 1];
+            var parentName = isHandle(parent) ? objc.className(parent) : null;
+            return isHandle(effect) && isBlur(objc.className(effect)) && !(parentName && PROTECTED_PARENTS.test(parentName));
         });
         if (blurred.length) {
             await objc.batch(blurred.map((view)=>({
@@ -322,7 +335,7 @@ function chunks(items, size) {
         }
     };
     var views = await objc.findViews(window, 'UIVisualEffectView', SEARCH);
-    for (var group of chunks(views, MAX_BATCH))await _loop(group);
+    for (var group of chunks(views, MAX_BATCH / 2))await _loop(group);
 }
 /** The steps that put new glass behind a view. */ function addGlassUnit(EffectView, view, layer, glass, frame) {
     return [
@@ -624,7 +637,7 @@ function chunks(items, size) {
         lines.push(`${objc.className(view)} [${isHandle(effect) ? objc.className(effect) : 'none'}] < ${names}`);
     }
     return lines.join('\n');
-}var ios=/*#__PURE__*/Object.freeze({__proto__:null,describeLayout:describeLayout,isGlassShape:isGlassShape,keyWindow:keyWindow,makeGlass:makeGlass,packUnits:packUnits,removeControlGlass:removeControlGlass,startGlass:startGlass$1});/** Liquid Glass; iOS only. */ var glass = unbound.native.definePlatform({
+}var ios=/*#__PURE__*/Object.freeze({__proto__:null,describeLayout:describeLayout,isGlassShape:isGlassShape,keyWindow:keyWindow,makeGlass:makeGlass,packUnits:packUnits,removeControlGlass:removeControlGlass,sizeOf:sizeOf,startGlass:startGlass$1});/** Liquid Glass; iOS only. */ var glass = unbound.native.definePlatform({
     ios
 });var TINT = {
     none: 0,
