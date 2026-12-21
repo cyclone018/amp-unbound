@@ -1,6 +1,6 @@
 ({__plugin:null,__load(){if(this.__plugin)return this.__plugin;this.__plugin=(function () {
 'use strict';
-const locales = unbound.i18n.createLocales({"GLASS_STYLE":"Glass style","GLASS_STYLE_SUBTITLE":"Regular is frostier and easier to read. Clear is more see-through.","GLASS_REGULAR":"Regular","GLASS_CLEAR":"Clear","CONVERT_BLUR":"Glass blurs","CONVERT_BLUR_SUBTITLE":"Turns every blur Discord or other plugins draw (like Chat Bubbles) into Liquid Glass.","GLASS_CONTROLS":"Glass buttons, pills and panels","GLASS_CONTROLS_SUBTITLE":"Puts glass behind rounded controls and panels: tab bar, search, buttons, channel panel. Skips icons and avatars.","GLASS_SHEETS":"Glass sheets and menus","GLASS_SHEETS_SUBTITLE":"Gives bottom sheets and long-press menus a glass background.","COPY_LAYOUT":"Copy layout for tuning","COPY_LAYOUT_SUBTITLE":"Copies Discord's on-screen view layout so you can paste it to Claude.","LAYOUT_COPIED":"Layout copied to clipboard","LAYOUT_FAILED":"Couldn't read the layout","NEEDS_IOS_26":"Liquid Glass needs iOS 26 or later","TINT":"Tint","TINT_SUBTITLE":"Shades the glass so it reads over any background, and follows your light or dark theme.","TINT_NONE":"None","TINT_LIGHT":"Light","TINT_MEDIUM":"Medium","TINT_STRONG":"Strong"});
+const locales = unbound.i18n.createLocales({"GLASS_STYLE":"Glass style","GLASS_STYLE_SUBTITLE":"Regular is frostier and easier to read. Clear is more see-through.","GLASS_REGULAR":"Regular","GLASS_CLEAR":"Clear","CONVERT_BLUR":"Glass blurs","CONVERT_BLUR_SUBTITLE":"Turns every blur Discord or other plugins draw (like Chat Bubbles) into Liquid Glass.","GLASS_CONTROLS":"Glass buttons, pills and panels","GLASS_CONTROLS_SUBTITLE":"Puts glass behind rounded controls and cards: tab bar, search, buttons, pills. Skips icons, avatars and tall panels.","GLASS_SHEETS":"Glass sheets and menus","GLASS_SHEETS_SUBTITLE":"Experimental: gives bottom sheets a glass background. Can cover sheet content; off by default.","COPY_LAYOUT":"Copy layout for tuning","COPY_LAYOUT_SUBTITLE":"Copies Discord's on-screen view layout so you can paste it to Claude.","LAYOUT_COPIED":"Layout copied to clipboard","LAYOUT_FAILED":"Couldn't read the layout","NEEDS_IOS_26":"Liquid Glass needs iOS 26 or later","TINT":"Tint","TINT_SUBTITLE":"Shades the glass so it reads over any background, and follows your light or dark theme.","TINT_NONE":"None","TINT_LIGHT":"Light","TINT_MEDIUM":"Medium","TINT_STRONG":"Strong"});
 const messages = locales.messages;
 locales.format;
 const useMessages = locales.useMessages;const predicates = {};
@@ -74,7 +74,7 @@ const defined = unbound.storage.define({
 			"title": "GLASS_SHEETS",
 			"subtitle": "GLASS_SHEETS_SUBTITLE",
 			"requiresRestart": true,
-			"default": true
+			"default": false
 		},
 		"copyLayout": {
 			"kind": "button",
@@ -151,6 +151,7 @@ function SettingsPanel() {
 };
 /** Tags the glass views the plugin adds behind controls, so a scan finds and removes them again. */ var CONTROL_GLASS_TAG = 0x61a55;
 /** Bigger than any control: a rounded view this wide is a screen-sized panel. */ var MAX_CONTROL_WIDTH = 520;
+/** Taller than any control or card: a view this tall is a sheet or panel, whose content glass would hide. */ var MAX_CONTROL_HEIGHT = 260;
 /** A view needs this much rounding, relative to its shorter side, to read as a pill, button or card. */ var MIN_ROUNDING = 0.2;
 /** Square views up to this size are icons and avatars (profile avatars are 92 pt), which glass would ring with an edge. */ var MAX_ICON_SIZE = 128;
 /** `UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight`. */ var FLEXIBLE_SIZE = 18;
@@ -210,7 +211,7 @@ function chunks(items, size) {
 /** Whether a rounded view reads as a control or card that should be glass. Icons and avatars never do. */ function isGlassShape(width, height, radius) {
     var short = Math.min(width, height);
     var isIcon = Math.abs(width - height) < 6 && width <= MAX_ICON_SIZE;
-    return !isIcon && short >= 24 && width <= MAX_CONTROL_WIDTH && radius >= 8 && radius >= short * MIN_ROUNDING;
+    return !isIcon && short >= 24 && width <= MAX_CONTROL_WIDTH && height <= MAX_CONTROL_HEIGHT && radius >= 8 && radius >= short * MIN_ROUNDING;
 }
 /** Shifts a step's references by `offset`, for a unit placed `offset` steps into a batch. */ function shifted(step, offset) {
     var move = (value)=>isRef(value) ? ref(value.$nativeBatchResult + offset) : value;
@@ -381,15 +382,54 @@ function makeCorners(objc, radius) {
 }
 /** The steps that give glass its shape: the corner configuration glass reads, and the layer radius as a fallback. */ function shapeSteps(objc, target, radius) {
     var corners = cornersFor(objc, radius);
-    return corners ? [
-        {
-            target,
-            selector: 'setCornerConfiguration:',
-            args: [
-                corners
-            ]
-        }
-    ] : [];
+    var at = (index)=>ref(index);
+    // The glass view's own layer is rounded and clipped too, since a parent that doesn't clip would show square glass.
+    var steps = (base)=>[
+            {
+                target,
+                selector: 'layer',
+                args: []
+            },
+            {
+                target: at(base),
+                selector: 'setCornerRadius:',
+                args: [
+                    radius
+                ]
+            },
+            {
+                target: at(base),
+                selector: 'setCornerCurve:',
+                args: [
+                    'continuous'
+                ]
+            },
+            {
+                target: at(base),
+                selector: 'setMasksToBounds:',
+                args: [
+                    true
+                ]
+            },
+            ...corners ? [
+                {
+                    target,
+                    selector: 'setCornerConfiguration:',
+                    args: [
+                        corners
+                    ]
+                }
+            ] : []
+        ];
+    return steps(SHAPE_BASE);
+}
+/** Placeholder index `shapeSteps` uses for its own layer step; `placeShape` rewrites it to the real position. */ var SHAPE_BASE = -1;
+/** Puts shape steps at `index` in a unit, pointing their layer references at the step that reads the layer. */ function placeShape(shape, index) {
+    return shape.map((step)=>({
+            target: isRef(step.target) && step.target.$nativeBatchResult === SHAPE_BASE ? ref(index) : step.target,
+            selector: step.selector,
+            args: step.args
+        }));
 }
 /** The steps that put new glass behind a view. */ function addGlassUnit(EffectView, view, layer, glass, frame) {
     var shape = arguments.length > 5 && arguments[5] !== void 0 ? arguments[5] : [];
@@ -441,7 +481,7 @@ function makeCorners(objc, radius) {
                 frame
             ]
         },
-        ...shape,
+        ...placeShape(shape, 7),
         {
             target: view,
             selector: 'insertSubview:atIndex:',
@@ -536,7 +576,7 @@ function makeCorners(objc, radius) {
                         frame
                     ]
                 },
-                ...shapeSteps(objc, glassView, radius),
+                ...placeShape(shapeSteps(objc, glassView, radius), 2),
                 {
                     target: layer,
                     selector: 'setBackgroundColor:',
@@ -719,7 +759,7 @@ function makeCorners(objc, radius) {
         lines.push(`${objc.className(view)} [${isHandle(effect) ? objc.className(effect) : 'none'}] < ${names}`);
     }
     return lines.join('\n');
-}var ios=/*#__PURE__*/Object.freeze({__proto__:null,addGlassUnit:addGlassUnit,describeLayout:describeLayout,isGlassShape:isGlassShape,keyWindow:keyWindow,makeGlass:makeGlass,packUnits:packUnits,removeControlGlass:removeControlGlass,scanStats:scanStats,sizeOf:sizeOf,startGlass:startGlass$1});/** Liquid Glass; iOS only. */ var glass = unbound.native.definePlatform({
+}var ios=/*#__PURE__*/Object.freeze({__proto__:null,addGlassUnit:addGlassUnit,describeLayout:describeLayout,isGlassShape:isGlassShape,keyWindow:keyWindow,makeGlass:makeGlass,packUnits:packUnits,removeControlGlass:removeControlGlass,scanStats:scanStats,shapeSteps:shapeSteps,sizeOf:sizeOf,startGlass:startGlass$1});/** Liquid Glass; iOS only. */ var glass = unbound.native.definePlatform({
     ios
 });var TINT = {
     none: 0,

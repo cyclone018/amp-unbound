@@ -8,7 +8,7 @@
 			"id": "000000000000000000"
 		}
 	],
-	"version": "0.2.7",
+	"version": "0.2.8",
 	"main": "index.js",
 	"platforms": {
 		"ios": {
