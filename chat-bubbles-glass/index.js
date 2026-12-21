@@ -9710,8 +9710,8 @@ var shiftContent = function() {
     shiftContent.__stackDetails = _e;
     return shiftContent;
 }();
-var _worklet_15894286961331_init_data = {
-    code: "(function setAvatarShown_uiCellTs32(objc,cell,shown){for(const name of['_avatarWrapperView','_avatarView','_decorationView']){const view=objc.getIvar(cell,name);if(!view)continue;objc.invoke(view,'setAlpha:',[shown?1:0]);objc.invoke(view,'setHidden:',[!shown]);}})",
+var _worklet_15553186659014_init_data = {
+    code: "(function setAvatarShown_uiCellTs32(objc,cell,shown){const wrapper=objc.getIvar(cell,'_avatarWrapperView');if(wrapper)objc.invoke(wrapper,'setAlpha:',[shown?1:0]);})",
     location: "src/native/ios/ui-cell.ts",
     version: "3.19.4"
 };
@@ -9722,34 +9722,53 @@ var setAvatarShown = function() {
         -27
     ];
     var setAvatarShown = function setAvatarShown(objc, cell, shown) {
-        // The wrapper, and the picture and decoration, which can draw outside it.
-        for (var name of [
-            '_avatarWrapperView',
-            '_avatarView',
-            '_decorationView'
-        ]){
-            var view = objc.getIvar(cell, name);
-            if (!view) continue;
-            // Hidden as well as transparent: Discord resets the alpha when it lays the cell out again, but not `hidden`.
-            objc.invoke(view, 'setAlpha:', [
-                shown ? 1 : 0
-            ]);
-            objc.invoke(view, 'setHidden:', [
-                !shown
-            ]);
-        }
+        var wrapper = objc.getIvar(cell, '_avatarWrapperView');
+        if (wrapper) objc.invoke(wrapper, 'setAlpha:', [
+            shown ? 1 : 0
+        ]);
     };
     setAvatarShown.__closure = {};
-    setAvatarShown.__workletHash = 15894286961331;
-    setAvatarShown.__initData = _worklet_15894286961331_init_data;
+    setAvatarShown.__workletHash = 15553186659014;
+    setAvatarShown.__initData = _worklet_15553186659014_init_data;
     setAvatarShown.__stackDetails = _e;
     return setAvatarShown;
 }();
 /**
+ * @description Hides or shows the avatar beside the user's own messages. It hides the wrapper as well as making it
+ * transparent, since Discord resets the alpha when it lays the cell out again but not `hidden`. Only the wrapper, so
+ * the picture and decoration the last-bubble avatar copies from stay as they are.
+ */ var _worklet_4864901455601_init_data = {
+    code: "(function setOwnAvatarHidden_uiCellTs33(objc,cell,hidden){const wrapper=objc.getIvar(cell,'_avatarWrapperView');if(!wrapper)return;if(hidden)objc.invoke(wrapper,'setAlpha:',[0]);objc.invoke(wrapper,'setHidden:',[hidden]);})",
+    location: "src/native/ios/ui-cell.ts",
+    version: "3.19.4"
+};
+var setOwnAvatarHidden = function() {
+    var _e = [
+        new global.Error(),
+        1,
+        -27
+    ];
+    var setOwnAvatarHidden = function setOwnAvatarHidden(objc, cell, hidden) {
+        var wrapper = objc.getIvar(cell, '_avatarWrapperView');
+        if (!wrapper) return;
+        if (hidden) objc.invoke(wrapper, 'setAlpha:', [
+            0
+        ]);
+        objc.invoke(wrapper, 'setHidden:', [
+            hidden
+        ]);
+    };
+    setOwnAvatarHidden.__closure = {};
+    setOwnAvatarHidden.__workletHash = 4864901455601;
+    setOwnAvatarHidden.__initData = _worklet_4864901455601_init_data;
+    setOwnAvatarHidden.__stackDetails = _e;
+    return setOwnAvatarHidden;
+}();
+/**
  * @description Shows the user's own label in place of the name row: hides Discord's name, badges and time, and draws
  * "12:57 · You" right-aligned at the top of the bubble. Without a label, puts the name row back.
- */ var _worklet_1061525003204_init_data = {
-    code: "(function paintOwnLabel_uiCellTs33(objc,cell,fill,label){const{OWN_LABEL_TAG,ALIGN_RIGHT,OWN_LABEL_FONT_SIZE,cgRect}=this.__closure;const header=objc.getIvar(cell,'_messageHeaderView');const bubble=fill?objc.invoke(fill,'superview',[]):null;const existing=bubble?objc.invoke(bubble,'viewWithTag:',[OWN_LABEL_TAG]):null;if(header)objc.invoke(header,'setAlpha:',[label?0:1]);if(!label||!bubble){if(existing)objc.invoke(existing,'setHidden:',[true]);return;}const time=objc.getIvar(cell,'_timestampLabel');if(time)objc.invoke(time,'setAlpha:',[0]);let view=existing;if(!view){view=objc.call(objc.getClass('UILabel'),'new');if(!view)return;const UIFont=objc.getClass('UIFont');const UIColor=objc.getClass('UIColor');objc.invoke(view,'setTag:',[OWN_LABEL_TAG]);objc.invoke(view,'setUserInteractionEnabled:',[false]);objc.invoke(view,'setTextAlignment:',[ALIGN_RIGHT]);objc.invoke(view,'setFont:',[objc.call(UIFont,'systemFontOfSize:',OWN_LABEL_FONT_SIZE)]);objc.invoke(view,'setTextColor:',[objc.call(UIColor,'secondaryLabelColor')]);objc.invoke(bubble,'addSubview:',[view]);}if(label.frame.y<0)objc.invoke(bubble,'setClipsToBounds:',[false]);objc.invoke(view,'setText:',[label.text]);objc.invoke(view,'setFrame:',[cgRect(objc,label.frame)]);objc.invoke(view,'setHidden:',[false]);})",
+ */ var _worklet_5539278896643_init_data = {
+    code: "(function paintOwnLabel_uiCellTs34(objc,cell,fill,label){const{OWN_LABEL_TAG,ALIGN_RIGHT,OWN_LABEL_FONT_SIZE,cgRect}=this.__closure;const header=objc.getIvar(cell,'_messageHeaderView');const bubble=fill?objc.invoke(fill,'superview',[]):null;const existing=bubble?objc.invoke(bubble,'viewWithTag:',[OWN_LABEL_TAG]):null;if(header)objc.invoke(header,'setAlpha:',[label?0:1]);if(!label||!bubble){if(existing)objc.invoke(existing,'setHidden:',[true]);return;}const time=objc.getIvar(cell,'_timestampLabel');if(time)objc.invoke(time,'setAlpha:',[0]);let view=existing;if(!view){view=objc.call(objc.getClass('UILabel'),'new');if(!view)return;const UIFont=objc.getClass('UIFont');const UIColor=objc.getClass('UIColor');objc.invoke(view,'setTag:',[OWN_LABEL_TAG]);objc.invoke(view,'setUserInteractionEnabled:',[false]);objc.invoke(view,'setTextAlignment:',[ALIGN_RIGHT]);objc.invoke(view,'setFont:',[objc.call(UIFont,'systemFontOfSize:',OWN_LABEL_FONT_SIZE)]);objc.invoke(view,'setTextColor:',[objc.call(UIColor,'secondaryLabelColor')]);objc.invoke(bubble,'addSubview:',[view]);}if(label.frame.y<0)objc.invoke(bubble,'setClipsToBounds:',[false]);objc.invoke(view,'setText:',[label.text]);objc.invoke(view,'setFrame:',[cgRect(objc,label.frame)]);objc.invoke(view,'setHidden:',[false]);})",
     location: "src/native/ios/ui-cell.ts",
     version: "3.19.4"
 };
@@ -9823,13 +9842,13 @@ var paintOwnLabel = function() {
         OWN_LABEL_FONT_SIZE,
         cgRect
     };
-    paintOwnLabel.__workletHash = 1061525003204;
-    paintOwnLabel.__initData = _worklet_1061525003204_init_data;
+    paintOwnLabel.__workletHash = 5539278896643;
+    paintOwnLabel.__initData = _worklet_5539278896643_init_data;
     paintOwnLabel.__stackDetails = _e;
     return paintOwnLabel;
 }();
-var _worklet_17038703378225_init_data = {
-    code: "(function unqueue_uiCellTs34(state,messageId){for(const[author,rows]of state.waiting){rows.delete(messageId);if(!rows.size)state.waiting.delete(author);}})",
+var _worklet_5586351883184_init_data = {
+    code: "(function unqueue_uiCellTs35(state,messageId){for(const[author,rows]of state.waiting){rows.delete(messageId);if(!rows.size)state.waiting.delete(author);}})",
     location: "src/native/ios/ui-cell.ts",
     version: "3.19.4"
 };
@@ -9847,13 +9866,13 @@ var unqueue = function() {
         }
     };
     unqueue.__closure = {};
-    unqueue.__workletHash = 17038703378225;
-    unqueue.__initData = _worklet_17038703378225_init_data;
+    unqueue.__workletHash = 5586351883184;
+    unqueue.__initData = _worklet_5586351883184_init_data;
     unqueue.__stackDetails = _e;
     return unqueue;
 }(); // Each first row keeps its own copy of the picture, so a new copy only draws the last rows waiting for it.
-var _worklet_12583620909474_init_data = {
-    code: "(function remember_uiCellTs35(objc,state,cache,author,picture){const{MAX_PICTURES,messageIdOf,showPicture}=this.__closure;state.pictures.delete(author);state.pictures.set(author,picture);if(state.pictures.size>MAX_PICTURES){state.pictures.delete(state.pictures.keys().next().value);}const rows=state.waiting.get(author);state.waiting.delete(author);for(const[messageId,cell]of rows!==null&&rows!==void 0?rows:[]){var _painted$paint;const painted=cache.get(messageId);if(painted!==null&&painted!==void 0&&(_painted$paint=painted.paint)!==null&&_painted$paint!==void 0&&(_painted$paint=_painted$paint.picture)!==null&&_painted$paint!==void 0&&_painted$paint.end&&messageIdOf(objc,cell)===messageId){showPicture(objc,cell,picture,painted);}}})",
+var _worklet_2703563153345_init_data = {
+    code: "(function remember_uiCellTs36(objc,state,cache,author,picture){const{MAX_PICTURES,messageIdOf,showPicture}=this.__closure;state.pictures.delete(author);state.pictures.set(author,picture);if(state.pictures.size>MAX_PICTURES){state.pictures.delete(state.pictures.keys().next().value);}const rows=state.waiting.get(author);state.waiting.delete(author);for(const[messageId,cell]of rows!==null&&rows!==void 0?rows:[]){var _painted$paint;const painted=cache.get(messageId);if(painted!==null&&painted!==void 0&&(_painted$paint=painted.paint)!==null&&_painted$paint!==void 0&&(_painted$paint=_painted$paint.picture)!==null&&_painted$paint!==void 0&&_painted$paint.end&&messageIdOf(objc,cell)===messageId){showPicture(objc,cell,picture,painted);}}})",
     location: "src/native/ios/ui-cell.ts",
     version: "3.19.4"
 };
@@ -9884,13 +9903,13 @@ var remember$1 = function() {
         messageIdOf,
         showPicture
     };
-    remember.__workletHash = 12583620909474;
-    remember.__initData = _worklet_12583620909474_init_data;
+    remember.__workletHash = 2703563153345;
+    remember.__initData = _worklet_2703563153345_init_data;
     remember.__stackDetails = _e;
     return remember;
 }();
-var _worklet_13218731035443_init_data = {
-    code: "(function paintPicture_uiCellTs36(objc,state,cache,cell,painted,messageId){const{unqueue,setAvatarShown,hidePicture,capture,remember,showPicture}=this.__closure;var _painted$paint;const place=(_painted$paint=painted.paint)===null||_painted$paint===void 0?void 0:_painted$paint.picture;if(messageId)unqueue(state,messageId);setAvatarShown(objc,cell,!(place!==null&&place!==void 0&&place.start));if(!place)return hidePicture(objc,cell);if(place.start){const picture=capture(objc,cell);if(picture)remember(objc,state,cache,place.author,picture);}const picture=place.end?state.pictures.get(place.author):undefined;if(picture)return showPicture(objc,cell,picture,painted);hidePicture(objc,cell);if(place.end&&messageId){var _state$waiting$get;state.waiting.set(place.author,((_state$waiting$get=state.waiting.get(place.author))!==null&&_state$waiting$get!==void 0?_state$waiting$get:new Map()).set(messageId,cell));}})",
+var _worklet_12260526364306_init_data = {
+    code: "(function paintPicture_uiCellTs37(objc,state,cache,cell,painted,messageId){const{unqueue,setAvatarShown,hidePicture,capture,remember,showPicture}=this.__closure;var _painted$paint;const place=(_painted$paint=painted.paint)===null||_painted$paint===void 0?void 0:_painted$paint.picture;if(messageId)unqueue(state,messageId);setAvatarShown(objc,cell,!(place!==null&&place!==void 0&&place.start));if(!place)return hidePicture(objc,cell);if(place.start){const picture=capture(objc,cell);if(picture)remember(objc,state,cache,place.author,picture);}const picture=place.end?state.pictures.get(place.author):undefined;if(picture)return showPicture(objc,cell,picture,painted);hidePicture(objc,cell);if(place.end&&messageId){var _state$waiting$get;state.waiting.set(place.author,((_state$waiting$get=state.waiting.get(place.author))!==null&&_state$waiting$get!==void 0?_state$waiting$get:new Map()).set(messageId,cell));}})",
     location: "src/native/ios/ui-cell.ts",
     version: "3.19.4"
 };
@@ -9924,8 +9943,8 @@ var paintPicture = function() {
         remember: remember$1,
         showPicture
     };
-    paintPicture.__workletHash = 13218731035443;
-    paintPicture.__initData = _worklet_13218731035443_init_data;
+    paintPicture.__workletHash = 12260526364306;
+    paintPicture.__initData = _worklet_12260526364306_init_data;
     paintPicture.__stackDetails = _e;
     return paintPicture;
 }();
@@ -9938,8 +9957,8 @@ var paintPicture = function() {
  * @param fill The bubble's fill view, which holds the quote box.
  * @param painted The bubble's frame and what else the cell shows.
  * @param messageId The message the cell shows.
- */ var _worklet_8749981989312_init_data = {
-    code: "(function paintCell_uiCellTs37(objc,state,cache,cell,fill,painted,messageId){const{moveViews,NO_MOVE,cgRect,fitNameRow,clipName,paintQuote,paintPicture,shiftContent,paintOwnLabel,setAvatarShown}=this.__closure;var _painted$contentShift;const paint=painted.paint;moveViews(objc,cell,paint!==null&&paint!==void 0?paint:{name:NO_MOVE,avatar:NO_MOVE,reply:NO_MOVE});const time=objc.getIvar(cell,'_timestampLabel');if(time&&paint!==null&&paint!==void 0&&paint.time)objc.invoke(time,'setFrame:',[cgRect(objc,paint.time)]);if(time)objc.invoke(time,'setAlpha:',[paint!==null&&paint!==void 0&&paint.hideTime?0:1]);fitNameRow(objc,cell,paint===null||paint===void 0?void 0:paint.nameRoom);clipName(objc,cell,paint===null||paint===void 0?void 0:paint.nameClip);paintQuote(objc,cell,fill,paint===null||paint===void 0?void 0:paint.quote,true,paint===null||paint===void 0?void 0:paint.replyBubble,!paint);paintPicture(objc,state,cache,cell,painted,messageId);shiftContent(objc,cell,(_painted$contentShift=painted.contentShift)!==null&&_painted$contentShift!==void 0?_painted$contentShift:0);paintOwnLabel(objc,cell,fill,painted.ownLabel);if(painted.hideAvatar)setAvatarShown(objc,cell,false);})",
+ */ var _worklet_9423069489561_init_data = {
+    code: "(function paintCell_uiCellTs38(objc,state,cache,cell,fill,painted,messageId){const{moveViews,NO_MOVE,cgRect,fitNameRow,clipName,paintQuote,paintPicture,shiftContent,paintOwnLabel,setOwnAvatarHidden}=this.__closure;var _painted$contentShift;const paint=painted.paint;moveViews(objc,cell,paint!==null&&paint!==void 0?paint:{name:NO_MOVE,avatar:NO_MOVE,reply:NO_MOVE});const time=objc.getIvar(cell,'_timestampLabel');if(time&&paint!==null&&paint!==void 0&&paint.time)objc.invoke(time,'setFrame:',[cgRect(objc,paint.time)]);if(time)objc.invoke(time,'setAlpha:',[paint!==null&&paint!==void 0&&paint.hideTime?0:1]);fitNameRow(objc,cell,paint===null||paint===void 0?void 0:paint.nameRoom);clipName(objc,cell,paint===null||paint===void 0?void 0:paint.nameClip);paintQuote(objc,cell,fill,paint===null||paint===void 0?void 0:paint.quote,true,paint===null||paint===void 0?void 0:paint.replyBubble,!paint);paintPicture(objc,state,cache,cell,painted,messageId);shiftContent(objc,cell,(_painted$contentShift=painted.contentShift)!==null&&_painted$contentShift!==void 0?_painted$contentShift:0);paintOwnLabel(objc,cell,fill,painted.ownLabel);setOwnAvatarHidden(objc,cell,Boolean(painted.hideAvatar));})",
     location: "src/native/ios/ui-cell.ts",
     version: "3.19.4"
 };
@@ -9969,7 +9988,7 @@ var paintCell = function() {
         paintPicture(objc, state, cache, cell, painted, messageId);
         shiftContent(objc, cell, painted.contentShift ?? 0);
         paintOwnLabel(objc, cell, fill, painted.ownLabel);
-        if (painted.hideAvatar) setAvatarShown(objc, cell, false);
+        setOwnAvatarHidden(objc, cell, Boolean(painted.hideAvatar));
     };
     paintCell.__closure = {
         moveViews,
@@ -9981,10 +10000,10 @@ var paintCell = function() {
         paintPicture,
         shiftContent,
         paintOwnLabel,
-        setAvatarShown
+        setOwnAvatarHidden
     };
-    paintCell.__workletHash = 8749981989312;
-    paintCell.__initData = _worklet_8749981989312_init_data;
+    paintCell.__workletHash = 9423069489561;
+    paintCell.__initData = _worklet_9423069489561_init_data;
     paintCell.__stackDetails = _e;
     return paintCell;
 }();
@@ -9993,8 +10012,8 @@ var paintCell = function() {
  * @param objc The Objective-C bridge.
  * @param cell The message cell.
  * @param fallback The moves of a first row without a reply, and whether its avatar hides.
- */ var _worklet_13689534426541_init_data = {
-    code: "(function paintUnmeasured_uiCellTs38(objc,cell,fallback){const{readBox,moveViews,setAvatarShown}=this.__closure;const header=objc.getIvar(cell,'_messageHeaderView');const holder=objc.getIvar(cell,'_headerView');if(!header||objc.invoke(header,'isHidden',[]))return;if(holder&&readBox(objc.invoke(holder,'frame',[])).height>0)return;moveViews(objc,cell,fallback);setAvatarShown(objc,cell,!fallback.hideStart);})",
+ */ var _worklet_6343750815468_init_data = {
+    code: "(function paintUnmeasured_uiCellTs39(objc,cell,fallback){const{readBox,moveViews,setAvatarShown}=this.__closure;const header=objc.getIvar(cell,'_messageHeaderView');const holder=objc.getIvar(cell,'_headerView');if(!header||objc.invoke(header,'isHidden',[]))return;if(holder&&readBox(objc.invoke(holder,'frame',[])).height>0)return;moveViews(objc,cell,fallback);setAvatarShown(objc,cell,!fallback.hideStart);})",
     location: "src/native/ios/ui-cell.ts",
     version: "3.19.4"
 };
@@ -10018,8 +10037,8 @@ var paintUnmeasured = function() {
         moveViews,
         setAvatarShown
     };
-    paintUnmeasured.__workletHash = 13689534426541;
-    paintUnmeasured.__initData = _worklet_13689534426541_init_data;
+    paintUnmeasured.__workletHash = 6343750815468;
+    paintUnmeasured.__initData = _worklet_6343750815468_init_data;
     paintUnmeasured.__stackDetails = _e;
     return paintUnmeasured;
 }();
@@ -10027,15 +10046,15 @@ var paintUnmeasured = function() {
  * @description Gives a cell back Discord's own layout: views unmoved, the reply preview unclipped and Discord's avatar shown.
  * @param objc The Objective-C bridge.
  * @param cell The message cell.
- */ var _worklet_17212759818044_init_data = {
-    code: "(function resetCell_uiCellTs39(objc,cell){const{shiftContent,moveViews,NO_MOVE,clipName,restoreNameRow,paintQuote,setAvatarShown,hidePicture}=this.__closure;shiftContent(objc,cell,0);const header=objc.getIvar(cell,'_messageHeaderView');if(header)objc.invoke(header,'setAlpha:',[1]);moveViews(objc,cell,{name:NO_MOVE,avatar:NO_MOVE,reply:NO_MOVE});clipName(objc,cell,undefined);restoreNameRow(objc,cell);const time=objc.getIvar(cell,'_timestampLabel');if(time)objc.invoke(time,'setAlpha:',[1]);paintQuote(objc,cell,null,undefined,false);setAvatarShown(objc,cell,true);hidePicture(objc,cell);})",
+ */ var _worklet_5130327012795_init_data = {
+    code: "(function resetCell_uiCellTs40(objc,cell){const{shiftContent,moveViews,NO_MOVE,clipName,restoreNameRow,paintQuote,setAvatarShown,setOwnAvatarHidden,hidePicture}=this.__closure;shiftContent(objc,cell,0);const header=objc.getIvar(cell,'_messageHeaderView');if(header)objc.invoke(header,'setAlpha:',[1]);moveViews(objc,cell,{name:NO_MOVE,avatar:NO_MOVE,reply:NO_MOVE});clipName(objc,cell,undefined);restoreNameRow(objc,cell);const time=objc.getIvar(cell,'_timestampLabel');if(time)objc.invoke(time,'setAlpha:',[1]);paintQuote(objc,cell,null,undefined,false);setAvatarShown(objc,cell,true);setOwnAvatarHidden(objc,cell,false);hidePicture(objc,cell);})",
     location: "src/native/ios/ui-cell.ts",
     version: "3.19.4"
 };
 var resetCell = function() {
     var _e = [
         new global.Error(),
-        -9,
+        -10,
         -27
     ];
     var resetCell = function resetCell(objc, cell) {
@@ -10057,6 +10076,7 @@ var resetCell = function() {
         ]);
         paintQuote(objc, cell, null, undefined, false);
         setAvatarShown(objc, cell, true);
+        setOwnAvatarHidden(objc, cell, false);
         hidePicture(objc, cell);
     };
     resetCell.__closure = {
@@ -10067,10 +10087,11 @@ var resetCell = function() {
         restoreNameRow,
         paintQuote,
         setAvatarShown,
+        setOwnAvatarHidden,
         hidePicture
     };
-    resetCell.__workletHash = 17212759818044;
-    resetCell.__initData = _worklet_17212759818044_init_data;
+    resetCell.__workletHash = 5130327012795;
+    resetCell.__initData = _worklet_5130327012795_init_data;
     resetCell.__stackDetails = _e;
     return resetCell;
 }();var STANDALONE_HOST = 'DCDMessageView';

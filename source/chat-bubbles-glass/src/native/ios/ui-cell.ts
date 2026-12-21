@@ -893,16 +893,24 @@ function shiftContent(objc: NativeObjCBridge, cell: NativeObjectHandle, shift: n
 
 function setAvatarShown(objc: NativeObjCBridge, cell: NativeObjectHandle, shown: boolean) {
 	'worklet';
-	// The wrapper, and the picture and decoration, which can draw outside it.
-	for (const name of ['_avatarWrapperView', '_avatarView', '_decorationView']) {
-		const view = objc.getIvar(cell, name) as NativeObjectHandle | null;
+	const wrapper = objc.getIvar(cell, '_avatarWrapperView') as NativeObjectHandle | null;
 
-		if (!view) continue;
+	if (wrapper) objc.invoke(wrapper, 'setAlpha:', [shown ? 1 : 0]);
+}
 
-		// Hidden as well as transparent: Discord resets the alpha when it lays the cell out again, but not `hidden`.
-		objc.invoke(view, 'setAlpha:', [shown ? 1 : 0]);
-		objc.invoke(view, 'setHidden:', [!shown]);
-	}
+/**
+ * @description Hides or shows the avatar beside the user's own messages. It hides the wrapper as well as making it
+ * transparent, since Discord resets the alpha when it lays the cell out again but not `hidden`. Only the wrapper, so
+ * the picture and decoration the last-bubble avatar copies from stay as they are.
+ */
+function setOwnAvatarHidden(objc: NativeObjCBridge, cell: NativeObjectHandle, hidden: boolean) {
+	'worklet';
+	const wrapper = objc.getIvar(cell, '_avatarWrapperView') as NativeObjectHandle | null;
+
+	if (!wrapper) return;
+
+	if (hidden) objc.invoke(wrapper, 'setAlpha:', [0]);
+	objc.invoke(wrapper, 'setHidden:', [hidden]);
 }
 
 /**
@@ -1073,7 +1081,7 @@ export function paintCell(
 	shiftContent(objc, cell, painted.contentShift ?? 0);
 	paintOwnLabel(objc, cell, fill, painted.ownLabel);
 
-	if (painted.hideAvatar) setAvatarShown(objc, cell, false);
+	setOwnAvatarHidden(objc, cell, Boolean(painted.hideAvatar));
 }
 
 /**
@@ -1121,6 +1129,7 @@ export function resetCell(objc: NativeObjCBridge, cell: NativeObjectHandle) {
 	if (time) objc.invoke(time, 'setAlpha:', [1]);
 	paintQuote(objc, cell, null, undefined, false);
 	setAvatarShown(objc, cell, true);
+	setOwnAvatarHidden(objc, cell, false);
 	hidePicture(objc, cell);
 }
 
