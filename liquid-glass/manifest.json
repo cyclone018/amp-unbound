@@ -1,0 +1,25 @@
+{
+	"id": "abyssal.liquid-glass",
+	"name": "Liquid Glass",
+	"description": "Gives Discord iOS 26's Liquid Glass look: glass bars, message box and sheets.",
+	"authors": [
+		{
+			"name": "Abyssal",
+			"id": "000000000000000000"
+		}
+	],
+	"version": "0.1.0",
+	"main": "index.js",
+	"platforms": {
+		"ios": {
+			"capabilities": [
+				"native.objc.batch",
+				"native.objc.classes",
+				"native.objc.hooks",
+				"native.objc.invoke",
+				"native.objc.invokeAsync",
+				"native.objc.snapshot"
+			]
+		}
+	}
+}
