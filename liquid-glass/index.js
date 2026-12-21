@@ -161,6 +161,19 @@ var SEARCH = {
     attachedOnly: true
 };
 var MAX_BATCH = 64;
+/** What the last scan did, for the layout report. */ var scanStats = {
+    scans: 0,
+    windows: 0,
+    walked: 0,
+    reactViews: 0,
+    sampleSizes: [],
+    qualifying: 0,
+    added: 0,
+    refreshed: 0,
+    blursSwapped: 0,
+    stage: 'not started',
+    lastError: ''
+};
 /** An effect worth turning into glass: any blur, not vibrancy or an existing glass effect. */ var isBlur = (name)=>Boolean(name && /Blur/i.test(name) && !/Glass/i.test(name));
 var isHandle = (value)=>Boolean(value) && typeof value === 'object';
 var ref = (index)=>({
@@ -295,6 +308,7 @@ function chunks(items, size) {
                     var name = objc.className(child);
                     if (!name || SKIPPED.has(name)) continue;
                     walked += 1;
+                    scanStats.walked = walked;
                     if (name === 'RCTViewComponentView') found.push(child);
                     next.push(child);
                 }
@@ -325,6 +339,7 @@ function chunks(items, size) {
             return isHandle(effect) && isBlur(objc.className(effect)) && !(parentName && PROTECTED_PARENTS.test(parentName));
         });
         if (blurred.length) {
+            scanStats.blursSwapped += blurred.length;
             await objc.batch(blurred.map((view)=>({
                     target: view,
                     selector: 'setEffect:',
@@ -427,6 +442,9 @@ function chunks(items, size) {
             var _sizeOf = sizeOf(results[i * 3]), width = _sizeOf.width, height = _sizeOf.height;
             var layer = results[i * 3 + 1];
             var radius = Number(results[i * 3 + 2] ?? 0);
+            if (scanStats.sampleSizes.length < 6 && radius > 0) {
+                scanStats.sampleSizes.push(`${Math.round(width)}x${Math.round(height)} r${Math.round(radius)} raw=${JSON.stringify(results[i * 3]).slice(0, 80)}`);
+            }
             if (isHandle(layer) && isGlassShape(width, height, radius)) {
                 qualifying.push({
                     view,
@@ -485,15 +503,27 @@ function chunks(items, size) {
                 }
             ] : addGlassUnit(EffectView, view, layer, glass, frame);
         });
+        scanStats.added += units.filter((unit)=>unit.length > 3).length;
+        scanStats.refreshed += units.filter((unit)=>unit.length <= 3).length;
         for (var batch of packUnits(units))await objc.batch(batch);
     };
     var EffectView = objc.getClass('UIVisualEffectView');
     if (!EffectView) return;
-    var views = await reactViews(objc, await allWindows(objc));
+    scanStats.stage = 'windows';
+    var windows = await allWindows(objc);
+    scanStats.windows = windows.length;
+    scanStats.stage = 'walk';
+    var views = await reactViews(objc, windows);
+    scanStats.reactViews = views.length;
+    scanStats.sampleSizes = [];
+    scanStats.stage = 'measure';
     var qualifying = [];
     // Three reads per view: its bounds, its layer and the layer's radius.
     for (var group of chunks(views, Math.floor(MAX_BATCH / 3)))await _loop(group);
+    scanStats.qualifying = qualifying.length;
+    scanStats.stage = 'apply';
     for (var group1 of chunks(qualifying, MAX_BATCH))await _loop1(group1);
+    scanStats.stage = 'done';
 }
 /** Removes glass from views that no longer qualify, such as views React Native recycled for something else. */ async function pruneGlass(objc) {
     for (var window of (await allWindows(objc))){
@@ -574,6 +604,7 @@ function chunks(items, size) {
     async function scan() {
         if (busy || stopped) return;
         busy = true;
+        scanStats.scans += 1;
         try {
             if (!glass) return;
             if (options.blur) {
@@ -584,6 +615,7 @@ function chunks(items, size) {
                 await pruneGlass(objc);
             }
         } catch (error) {
+            scanStats.lastError = `${scanStats.stage}: ${error instanceof Error ? error.message : String(error)}`;
             logger.warn('Failed to scan for glass:', error);
         } finally{
             busy = false;
@@ -603,6 +635,12 @@ function chunks(items, size) {
     var window = await keyWindow(objc);
     if (!window) return 'no window';
     var lines = [
+        '# scan',
+        `version: ${addon.version}`,
+        ...Object.entries(scanStats).map((param)=>{
+            var _param = _sliced_to_array(param, 2), key = _param[0], value = _param[1];
+            return `${key}: ${Array.isArray(value) ? value.join(' | ') : String(value)}`;
+        }),
         '# tree'
     ];
     var nodes = await objc.snapshot(window, {
@@ -637,7 +675,7 @@ function chunks(items, size) {
         lines.push(`${objc.className(view)} [${isHandle(effect) ? objc.className(effect) : 'none'}] < ${names}`);
     }
     return lines.join('\n');
-}var ios=/*#__PURE__*/Object.freeze({__proto__:null,describeLayout:describeLayout,isGlassShape:isGlassShape,keyWindow:keyWindow,makeGlass:makeGlass,packUnits:packUnits,removeControlGlass:removeControlGlass,sizeOf:sizeOf,startGlass:startGlass$1});/** Liquid Glass; iOS only. */ var glass = unbound.native.definePlatform({
+}var ios=/*#__PURE__*/Object.freeze({__proto__:null,describeLayout:describeLayout,isGlassShape:isGlassShape,keyWindow:keyWindow,makeGlass:makeGlass,packUnits:packUnits,removeControlGlass:removeControlGlass,scanStats:scanStats,sizeOf:sizeOf,startGlass:startGlass$1});/** Liquid Glass; iOS only. */ var glass = unbound.native.definePlatform({
     ios
 });var TINT = {
     none: 0,
@@ -649,7 +687,10 @@ var stopScans;
 /**
  * @description Swaps Discord's blurs and rounded controls for Liquid Glass, now and for everything drawn later.
  */ function startGlass(native) {
-    if (!settings.convertBlur && !settings.glassControls) return;
+    if (!settings.convertBlur && !settings.glassControls) {
+        glass.scanStats.stage = 'off in settings';
+        return;
+    }
     var theme = unbound.flux.getStore('Theme').theme;
     stopScans = glass.startGlass(native, {
         style: settings.glassStyle,
@@ -658,7 +699,10 @@ var stopScans;
         blur: settings.convertBlur,
         controls: settings.glassControls
     });
-    if (!stopScans) unbound.toasts.warning('NEEDS_IOS_26');
+    if (!stopScans) {
+        glass.scanStats.stage = 'no UIGlassEffect';
+        unbound.toasts.warning('NEEDS_IOS_26');
+    }
 }
 /** Stops the scans and takes the plugin's glass back out. */ async function stopGlass(native) {
     stopScans?.();
