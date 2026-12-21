@@ -61,6 +61,8 @@ import { isStandaloneCellAsync } from '~/native/ios/standalone-cell';
 import { AVATAR_TAG } from '~/native/ios/ui-cell';
 
 const BUBBLE_TAG = 0x0b0b1e;
+/** The own-message label's tag, as `ui-cell.ts` sets it. */
+const OWN_LABEL_TAG = 0x0b0b2c;
 const MAX_NESTED_CHECKS = 256;
 const REUSE_SETTLE_MS = 150;
 const PLACEMENT_WORKERS = 3;
@@ -415,7 +417,12 @@ export function drawIOSBubbles({ objc, ui }: NativeBridge) {
 		const drawn = {
 			...frame,
 			x: frame.x + contentShift,
-			contentShift,
+			// Under a label wider than the message, the text moves right too, to line up under the label's right edge.
+			contentShift:
+				contentShift +
+				(ownLabel
+					? Math.max(0, Math.round(frame.width - style.horizontalPadding * 2 - measured.bodyWidth))
+					: 0),
 			hideAvatar: rightAligned && style.hideOwnAvatar,
 			cellWidth,
 			...shape,
@@ -558,6 +565,8 @@ export function drawIOSBubbles({ objc, ui }: NativeBridge) {
 	ui.run(installRowPadding, scope, IOSClass.messageCell, IOSClass.contentView, [
 		BUBBLE_TAG,
 		AVATAR_TAG,
+		// The "12:57 · You" label slides with swipe to reply too.
+		OWN_LABEL_TAG,
 	]);
 	ui.run(installMovedTaps, scope, IOSClass.messageCell);
 	let resizeQueued = false;

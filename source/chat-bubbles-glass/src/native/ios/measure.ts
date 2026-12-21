@@ -30,6 +30,8 @@ export type Measured = MeasuredHeading & {
 	/** How far down the row a bubble may stretch to meet the next one of its group: the reactions' top in the dynamic layout, which puts them below the bubble. */
 	reach: number;
 	contentWidth: number;
+	/** How wide the message's own content draws (text, media, footer), not counting room the name row asks for. */
+	bodyWidth: number;
 	startsGroup: boolean;
 	radius: number;
 	avatar: Box;
@@ -130,6 +132,7 @@ export function createMeasure({ objc, media, highlight, inset: readInset }: Meas
 				height,
 				reach: height,
 				contentWidth: layout.column.width,
+				bodyWidth: layout.column.width,
 				startsGroup,
 				radius: style.radius,
 				avatar: layout.avatar,
@@ -166,12 +169,11 @@ export function createMeasure({ objc, media, highlight, inset: readInset }: Meas
 			x: layout.body.x + inset,
 			width: layout.body.width - inset * 2,
 		};
-		const contentWidth = Math.max(
+		const bodyWidth = Math.max(
 			0,
-			Math.max(text, layout.footerRight ?? 0, layout.labelRight ?? 0, layout.mediaRight) -
-				inset,
-			room ? room.minWidth - padding * 2 : 0,
+			Math.max(text, layout.footerRight ?? 0, layout.labelRight ?? 0, layout.mediaRight) - inset,
 		);
+		const contentWidth = Math.max(bodyWidth, room ? room.minWidth - padding * 2 : 0);
 		const wrapped = bubbleFrame(
 			body,
 			contentWidth,
@@ -193,6 +195,7 @@ export function createMeasure({ objc, media, highlight, inset: readInset }: Meas
 			height,
 			reach: Math.min(height, layout.reactionsTop ?? height),
 			contentWidth,
+			bodyWidth,
 			startsGroup,
 			radius: fitted.radius,
 			avatar: layout.avatar,

@@ -241,12 +241,13 @@ describe('own messages', () => {
 
 		expect((row.ivars._messageHeaderView as FakeView).alpha).toBe(0);
 		expect(time.alpha).toBe(0);
-		expect(find(bubble, 0x0b0b2c)).not.toBeNull();
+		// Drawn on the cell above Discord's content, at the bubble's position plus the label's offset.
+		expect(find(row, 0x0b0b2c)?.frame).toEqual(rect(270, 10, 90, 18));
 
 		// A row that isn't the user's gets its name row back.
 		paintCell(objc, state(), new Map(), handle(row), handle(fill), { x: 0, y: 0, width: 10, height: 10 }, '9');
 		expect((row.ivars._messageHeaderView as FakeView).alpha).toBe(1);
-		expect(find(bubble, 0x0b0b2c)?.hidden).toBe(true);
+		expect(find(row, 0x0b0b2c)?.hidden).toBe(true);
 	});
 
 	test('show the avatar again only after hiding it themselves', () => {

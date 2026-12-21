@@ -19,8 +19,6 @@ const REPLY_BUBBLE_TAG = 0x0b0b2b;
 const OWN_LABEL_TAG = 0x0b0b2c;
 /** Marks an avatar holder this plugin hid, so it knows to show it again. */
 const OWN_AVATAR_HIDDEN_TAG = 0x0b0b2d;
-/** The bubble view's tag, as `views.ts` sets it. */
-const BUBBLE_VIEW_TAG = 0x0b0b1e;
 const OWN_LABEL_FONT_SIZE = 13;
 /** `NSTextAlignmentRight`. */
 const ALIGN_RIGHT = 2;
@@ -933,17 +931,13 @@ function setOwnAvatarHidden(objc: NativeObjCBridge, cell: NativeObjectHandle, hi
 function paintOwnLabel(
 	objc: NativeObjCBridge,
 	cell: NativeObjectHandle,
-	_fill: NativeObjectHandle | null,
-	label: PaintedCell['ownLabel'],
+	painted: PaintedCell,
 ) {
 	'worklet';
+	const label = painted.ownLabel;
 	const header = objc.getIvar(cell, '_messageHeaderView') as NativeObjectHandle | null;
 	const time = objc.getIvar(cell, '_timestampLabel') as NativeObjectHandle | null;
-
-	const bubble = objc.invoke(cell, 'viewWithTag:', [BUBBLE_VIEW_TAG]) as NativeObjectHandle | null;
-	const existing = bubble
-		? (objc.invoke(bubble, 'viewWithTag:', [OWN_LABEL_TAG]) as NativeObjectHandle | null)
-		: null;
+	const existing = objc.invoke(cell, 'viewWithTag:', [OWN_LABEL_TAG]) as NativeObjectHandle | null;
 
 	if (!label) {
 		// Only a cell this label hid the name row of gets it back; other rows stay as Discord drew them.
@@ -958,8 +952,6 @@ function paintOwnLabel(
 	// Discord's name, badges and time hide first, so they stay hidden even if the label can't be drawn.
 	if (header) objc.invoke(header, 'setAlpha:', [0]);
 	if (time) objc.invoke(time, 'setAlpha:', [0]);
-
-	if (!bubble) return;
 
 	let view = existing;
 
@@ -976,15 +968,21 @@ function paintOwnLabel(
 		objc.invoke(view, 'setTextAlignment:', [ALIGN_RIGHT]);
 		objc.invoke(view, 'setFont:', [objc.call(UIFont, 'systemFontOfSize:', OWN_LABEL_FONT_SIZE)]);
 		objc.invoke(view, 'setTextColor:', [objc.call(UIColor, 'secondaryLabelColor')]);
-		objc.invoke(bubble, 'addSubview:', [view]);
+		objc.invoke(cell, 'addSubview:', [view]);
 	}
 
+	// On the cell itself, above Discord's content, which can cover anything drawn in the bubble behind it.
+	objc.invoke(cell, 'bringSubviewToFront:', [view]);
 	objc.invoke(view, 'setText:', [label.text]);
-	objc.invoke(view, 'setFrame:', [cgRect(objc, label.frame)]);
+	objc.invoke(view, 'setFrame:', [
+		cgRect(objc, {
+			x: painted.x + label.frame.x,
+			y: painted.y + label.frame.y,
+			width: label.frame.width,
+			height: label.frame.height,
+		}),
+	]);
 	objc.invoke(view, 'setHidden:', [false]);
-
-	// A label above the bubble draws outside its bounds.
-	if (label.frame.y < 0) objc.invoke(bubble, 'setClipsToBounds:', [false]);
 }
 
 function unqueue(state: CellState, messageId: string) {
@@ -1098,7 +1096,7 @@ export function paintCell(
 	paintQuote(objc, cell, fill, paint?.quote, true, paint?.replyBubble, !paint);
 	paintPicture(objc, state, cache, cell, painted, messageId);
 	shiftContent(objc, cell, painted.contentShift ?? 0);
-	paintOwnLabel(objc, cell, fill, painted.ownLabel);
+	paintOwnLabel(objc, cell, painted);
 
 	setOwnAvatarHidden(objc, cell, Boolean(painted.hideAvatar));
 }
@@ -1149,6 +1147,10 @@ export function resetCell(objc: NativeObjCBridge, cell: NativeObjectHandle) {
 	paintQuote(objc, cell, null, undefined, false);
 	setAvatarShown(objc, cell, true);
 	setOwnAvatarHidden(objc, cell, false);
+
+	const label = objc.invoke(cell, 'viewWithTag:', [OWN_LABEL_TAG]) as NativeObjectHandle | null;
+
+	if (label) objc.invoke(label, 'setHidden:', [true]);
 	hidePicture(objc, cell);
 }
 
