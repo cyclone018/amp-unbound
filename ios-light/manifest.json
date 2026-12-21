@@ -1,0 +1,14 @@
+{
+	"id": "abyssal.ios-light",
+	"name": "iOS Light",
+	"description": "iOS Light: Apple's iOS 26 system colors for Discord. Pairs with the Liquid Glass plugin.",
+	"authors": [
+		{
+			"name": "Abyssal",
+			"id": "000000000000000000"
+		}
+	],
+	"version": "1.0.0",
+	"icon": "PaintPaletteIcon",
+	"main": "bundle.json"
+}

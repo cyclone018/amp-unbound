@@ -1,0 +1,14 @@
+{
+	"id": "abyssal.ios-dark",
+	"name": "iOS Dark",
+	"description": "iOS Dark: Apple's iOS 26 system colors for Discord. Pairs with the Liquid Glass plugin.",
+	"authors": [
+		{
+			"name": "Abyssal",
+			"id": "000000000000000000"
+		}
+	],
+	"version": "1.0.0",
+	"icon": "PaintPaletteIcon",
+	"main": "bundle.json"
+}
