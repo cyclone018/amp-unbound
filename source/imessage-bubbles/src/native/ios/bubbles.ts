@@ -13,6 +13,16 @@ const CELL = 'DCDMessageTableViewCell';
 /** The tags of the views this plugin adds. */
 const BUBBLE_TAG = 0x1b5b1e;
 const TIME_TAG = 0x1b5b1f;
+const GLOW_TAG = 0x1b5b20;
+const PILL_TAG = 0x1b5b21;
+
+/** The avatar beside other people's bubbles, a little smaller than Discord's 40 points. */
+const AVATAR_SIZE = 32;
+const DISCORD_AVATAR_SIZE = 40;
+/** Discord's mention gold, as channels from 0 to 1, and how strongly it tints and glows. */
+const MENTION = [240 / 255, 178 / 255, 50 / 255];
+const MENTION_TINT = 0.3;
+const MENTION_GLOW = 10;
 
 /** Room added above and below every row, so bubbles keep their padding without touching. */
 const ROW_PAD = 4;
@@ -20,8 +30,6 @@ const ROW_PAD = 4;
 const TIME_ROOM = 24;
 /** Extra room above the first message of a run, so runs stand apart like in Messages. */
 const RUN_GAP = 8;
-/** Padding around a message that is only media, which needs just a thin glass rim. */
-const MEDIA_PAD = 4;
 /** The space kept between a bubble and the reply preview above it or the reactions below it. */
 const ACCESSORY_GAP = 4;
 /** Padding between a message's text and its bubble's edge. */
@@ -58,6 +66,8 @@ type Touched = {
 	time?: boolean;
 	reply?: boolean;
 	reactions?: NativeObjectHandle | null;
+	highlight?: NativeObjectHandle | null;
+	mediaHolder?: NativeObjectHandle | null;
 	/** The message the row was last sized for, and the room it was given then. */
 	sized?: { id: string | undefined; top: number; time: number };
 	effect?: string;
@@ -391,6 +401,28 @@ function union(a: Rect | undefined, b: Rect): Rect {
  * Finds where a row's message draws, in its content view's coordinates: its text, as wide as the text runs, and its
  * media. The name row, avatar, reply preview, time and reactions are left out.
  */
+/** The reaction pills under a message: the children of its reactions row, past any single wrapping view. */
+function pillsOf(objc: NativeObjCBridge, reactions: NativeObjectHandle): NativeObjectHandle[] {
+	'worklet';
+	let node = reactions;
+
+	for (let step = 0; step < 4; step++) {
+		const children = listOf(objc, objc.call(node, 'subviews')).filter((child) => !Boolean(objc.call(child, 'isHidden')));
+
+		if (children.length !== 1) break;
+
+		node = children[0]!;
+	}
+
+	return listOf(objc, objc.call(node, 'subviews')).filter((pill) => {
+		if (Boolean(objc.call(pill, 'isHidden')) || Number(objc.call(pill, 'tag')) === PILL_TAG) return false;
+
+		const frame = rectOf(objc.call(pill, 'frame'));
+
+		return frame.width > 0 && frame.width < 220 && frame.height > 0;
+	});
+}
+
 type Found = {
 	rect?: Rect;
 	/** Whether any of it is text; a message of only media gets a thinner rim. */
@@ -398,6 +430,8 @@ type Found = {
 	/** The reactions row, and where its pills draw. */
 	reactions?: NativeObjectHandle;
 	reactionsRect?: Rect;
+	/** The outermost media view, when there is any. */
+	media?: NativeObjectHandle;
 };
 
 function contentRect(
@@ -425,6 +459,7 @@ function contentRect(
 	let text = false;
 	let reactions: NativeObjectHandle | undefined;
 	let reactionsRect: Rect | undefined;
+	let media: NativeObjectHandle | undefined;
 	let visited = 0;
 
 	while (stack.length && visited < MAX_NODES) {
@@ -443,9 +478,7 @@ function contentRect(
 			if (!reactions) {
 				reactions = view;
 
-				for (const pill of listOf(objc, objc.call(view, 'subviews'))) {
-					if (Boolean(objc.call(pill, 'isHidden'))) continue;
-
+				for (const pill of pillsOf(objc, view)) {
 					const frame = rectOf(objc.call(pill, 'convertRect:toView:', objc.call(pill, 'bounds'), content));
 
 					if (frame.width > 0 && frame.height > 0) reactionsRect = union(reactionsRect, frame);
@@ -457,7 +490,10 @@ function contentRect(
 			continue;
 		}
 
-		if (isText(objc, view, name) || isMedia(name)) {
+		// In a reply preview, its little avatar counts too, so the preview's left edge is the avatar's.
+		const avatar = within !== undefined && name.toLowerCase().includes('avatarview');
+
+		if (isText(objc, view, name) || isMedia(name) || avatar) {
 			const frame = rectOf(objc.call(view, 'convertRect:toView:', objc.call(view, 'bounds'), content));
 
 			if (frame.width <= 0 || frame.height <= 0) continue;
@@ -465,8 +501,9 @@ function contentRect(
 			if (isText(objc, view, name)) {
 				found = union(found, { ...frame, width: textWidth(objc, view, frame.width) });
 				text = true;
-			} else if (frame.width >= 24 && frame.height >= 24) {
+			} else if (avatar || (frame.width >= 24 && frame.height >= 24)) {
 				found = union(found, frame);
+				if (!avatar) media ??= view;
 			}
 
 			continue;
@@ -477,53 +514,47 @@ function contentRect(
 		}
 	}
 
-	return { rect: found, text, ...(reactions ? { reactions } : {}), ...(reactionsRect ? { reactionsRect } : {}) };
+	return {
+		rect: found,
+		text,
+		...(reactions ? { reactions } : {}),
+		...(reactionsRect ? { reactionsRect } : {}),
+		...(media ? { media } : {}),
+	};
 }
 
-/**
- * Moves the children of a row's accessory, such as the reply preview or the reactions, so their right edge meets the
- * bubble's, never further left than Discord put them. Its own bounds already move its children, so they are measured
- * back to where Discord put them first.
- */
-function alignRight(
-	objc: NativeObjCBridge,
-	view: NativeObjectHandle,
-	drawn: Rect,
-	bubbleRight: number,
-	shift: number,
-) {
-	'worklet';
-	const bounds = rectOf(objc.call(view, 'bounds'));
-	const right = drawn.x + drawn.width + bounds.x;
-	const offset = Math.min(shift, Math.round(right - bubbleRight));
+type GlassKind = 'own' | 'other' | 'mention';
 
-	setBoundsOrigin(objc, view, offset, bounds.y);
+function uiColor(objc: NativeObjCBridge, [red, green, blue]: number[], alpha: number): NativeObjectHandle {
+	'worklet';
+
+	return objc.call(objc.getClass('UIColor')!, 'colorWithRed:green:blue:alpha:', red, green, blue, alpha) as NativeObjectHandle;
 }
 
-function glassEffect(state: BubbleState, own: boolean): NativeObjectHandle | null {
+function glassEffect(state: BubbleState, kind: GlassKind): NativeObjectHandle | null {
 	'worklet';
-	const key = own ? 'own' : 'other';
-
-	if (key in state.effects) return state.effects[key]!;
+	if (kind in state.effects) return state.effects[kind]!;
 
 	const { objc, options } = state;
 	const Glass = objc.getClass('UIGlassEffect');
-	let effect: NativeObjectHandle | null = null;
-	const tint = own ? options.ownTint : null;
-	const color = tint
-		? (objc.call(objc.getClass('UIColor')!, 'colorWithRed:green:blue:alpha:', tint[0], tint[1], tint[2], tint[3]) as NativeObjectHandle)
-		: null;
+	const tint =
+		kind === 'own' && options.ownTint
+			? uiColor(objc, options.ownTint, options.ownTint[3] ?? 0.55)
+			: kind === 'mention'
+				? uiColor(objc, MENTION, MENTION_TINT)
+				: null;
+	let effect: NativeObjectHandle | null;
 
 	if (Glass) {
 		effect = objc.call(Glass, 'effectWithStyle:', options.clear ? 1 : 0) as NativeObjectHandle | null;
 
-		if (effect && color) send(objc, effect, 'setTintColor:', color);
+		if (effect && tint) send(objc, effect, 'setTintColor:', tint);
 	} else {
 		// Before iOS 26 the bubble is a thin material.
 		effect = objc.call(objc.getClass('UIBlurEffect')!, 'effectWithStyle:', 6) as NativeObjectHandle | null;
 	}
 
-	state.effects[key] = effect;
+	state.effects[kind] = effect;
 
 	return effect;
 }
@@ -585,7 +616,7 @@ function bubbleOf(state: BubbleState, content: NativeObjectHandle): NativeObject
 
 	if (existing) return existing;
 
-	const bubble = objc.create('UIVisualEffectView', 'initWithEffect:', [glassEffect(state, false)]);
+	const bubble = objc.create('UIVisualEffectView', 'initWithEffect:', [glassEffect(state, 'other')]);
 
 	objc.call(bubble, 'setTag:', BUBBLE_TAG);
 	objc.call(bubble, 'setUserInteractionEnabled:', false);
@@ -610,6 +641,153 @@ function timeLabelOf(objc: NativeObjCBridge, cell: NativeObjectHandle, create: b
 	objc.call(cell, 'addSubview:', label);
 
 	return label;
+}
+
+/** Discord's mention highlight: a full-width view holding only the thin bar at its left edge. */
+function highlightOf(objc: NativeObjCBridge, content: NativeObjectHandle): NativeObjectHandle | undefined {
+	'worklet';
+	const width = rectOf(objc.call(content, 'bounds')).width;
+
+	for (const view of listOf(objc, objc.call(content, 'subviews'))) {
+		const tag = Number(objc.call(view, 'tag'));
+
+		if (tag === BUBBLE_TAG || tag === GLOW_TAG) continue;
+
+		const children = listOf(objc, objc.call(view, 'subviews'));
+
+		if (
+			children.length === 1 &&
+			rectOf(objc.call(children[0]!, 'frame')).width <= 3 &&
+			rectOf(objc.call(view, 'frame')).width >= width - 1
+		) {
+			return view;
+		}
+	}
+
+	return undefined;
+}
+
+/** The soft glow behind a bubble that mentions you. */
+function paintGlow(objc: NativeObjCBridge, content: NativeObjectHandle, frame: Rect | undefined, radius: number) {
+	'worklet';
+	let glow = objc.call(content, 'viewWithTag:', GLOW_TAG) as NativeObjectHandle | null;
+
+	if (!frame) {
+		if (glow) objc.call(glow, 'setHidden:', true);
+		return;
+	}
+
+	if (!glow) {
+		glow = objc.alloc('UIView');
+		objc.call(glow, 'setTag:', GLOW_TAG);
+		objc.call(glow, 'setUserInteractionEnabled:', false);
+		objc.call(glow, 'setBackgroundColor:', uiColor(objc, MENTION, 0.18));
+		objc.call(content, 'insertSubview:atIndex:', glow, 0);
+
+		const layer = objc.call(glow, 'layer') as NativeObjectHandle;
+
+		objc.call(layer, 'setCornerRadius:', radius);
+		send(objc, layer, 'setCornerCurve:', 'continuous');
+		objc.call(layer, 'setShadowOpacity:', 1);
+		objc.call(layer, 'setShadowRadius:', MENTION_GLOW);
+		objc.call(layer, 'setShadowOffset:', objc.struct('CGSize', { width: 0, height: 0 }));
+
+		try {
+			objc.call(layer, 'setShadowColor:', objc.call(uiColor(objc, MENTION, 0.9), 'CGColor'));
+		} catch {
+			// Without a shadow color the tinted fill still marks the mention.
+		}
+	}
+
+	objc.call(glow, 'setFrame:', cgRect(objc, frame));
+	objc.call(glow, 'setHidden:', false);
+
+	try {
+		const path = objc.call(
+			objc.getClass('UIBezierPath')!,
+			'bezierPathWithRoundedRect:cornerRadius:',
+			cgRect(objc, { x: 0, y: 0, width: frame.width, height: frame.height }),
+			radius,
+		) as NativeObjectHandle;
+
+		objc.call(objc.call(glow, 'layer') as NativeObjectHandle, 'setShadowPath:', objc.call(path, 'CGPath'));
+	} catch {
+		// The glow then follows the fill's shape.
+	}
+}
+
+/** Puts glass behind each reaction pill, in place of Discord's grey fill. */
+function glassPills(state: BubbleState, reactions: NativeObjectHandle) {
+	'worklet';
+	const { objc } = state;
+	const clear = objc.call(objc.getClass('UIColor')!, 'clearColor');
+
+	for (const pill of pillsOf(objc, reactions)) {
+		const bounds = rectOf(objc.call(pill, 'bounds'));
+		let glass = listOf(objc, objc.call(pill, 'subviews')).find((child) => Number(objc.call(child, 'tag')) === PILL_TAG);
+
+		if (!glass) {
+			glass = objc.create('UIVisualEffectView', 'initWithEffect:', [glassEffect(state, 'other')]);
+			objc.call(glass, 'setTag:', PILL_TAG);
+			objc.call(glass, 'setUserInteractionEnabled:', false);
+			objc.call(glass, 'setClipsToBounds:', true);
+			objc.call(pill, 'insertSubview:atIndex:', glass, 0);
+		}
+
+		objc.call(pill, 'setBackgroundColor:', clear);
+		objc.call(glass, 'setFrame:', cgRect(objc, { ...bounds, x: 0, y: 0 }));
+
+		const layer = objc.call(glass, 'layer') as NativeObjectHandle;
+
+		objc.call(layer, 'setCornerRadius:', bounds.height / 2);
+		send(objc, layer, 'setCornerCurve:', 'continuous');
+	}
+}
+
+/** Sizes the avatar through Discord's layout, so the row is laid out around the smaller avatar. */
+function sizeAvatar(objc: NativeObjCBridge, cell: NativeObjectHandle, size: number) {
+	'worklet';
+	const avatar = ivar(objc, cell, '_avatarView');
+	const yoga = avatar ? (send(objc, avatar, 'yoga') as NativeObjectHandle | null | undefined) : null;
+
+	if (!yoga) return;
+
+	const value = objc.struct('YGValue', { value: size, unit: 1 });
+
+	send(objc, yoga, 'setWidth:', value);
+	send(objc, yoga, 'setHeight:', value);
+}
+
+/** Hides the corner line that joins a reply preview to its message; in a bubble the preview sits inside it. */
+function hideSpine(objc: NativeObjCBridge, reply: NativeObjectHandle) {
+	'worklet';
+	const stack = listOf(objc, objc.call(reply, 'subviews'));
+
+	for (let visited = 0; stack.length && visited < 24; visited++) {
+		const view = stack.pop()!;
+
+		if ((objc.className(view) ?? '').includes('Spine')) {
+			objc.call(view, 'setAlpha:', 0);
+			continue;
+		}
+
+		stack.push(...listOf(objc, objc.call(view, 'subviews')));
+	}
+}
+
+function restoreHolders(objc: NativeObjCBridge, touched: Touched) {
+	'worklet';
+	for (const key of ['reactions', 'mediaHolder'] as const) {
+		const view = touched[key];
+
+		if (view) setBoundsOrigin(objc, view, 0, rectOf(objc.call(view, 'bounds')).y);
+
+		touched[key] = null;
+	}
+
+	if (touched.highlight) objc.call(touched.highlight, 'setAlpha:', 1);
+
+	touched.highlight = null;
 }
 
 /** Styles one row after Discord lays it out. */
@@ -637,33 +815,77 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 	setAlpha(objc, ivar(objc, cell, '_avatarWrapperView') ?? ivar(objc, cell, '_avatarView'), touched, 'avatar', own || bare);
 
 	const measured = contentRect(objc, cell, content);
-	const found = measured.rect;
 	const bubble = bubbleOf(state, content);
 	const emoji = Boolean(id && state.emoji.has(id));
+	const reply = ivar(objc, cell, '_headerView');
+	const header = ivar(objc, cell, '_messageHeaderView');
+	// The name row and the reply preview sit inside the bubble, above the message.
+	const nameRect =
+		header && !hideName && !Boolean(objc.call(header, 'isHidden'))
+			? contentRect(objc, cell, content, header).rect
+			: undefined;
+	const replyShown = Boolean(reply && !Boolean(objc.call(reply, 'isHidden')));
+	const preview = reply && replyShown ? contentRect(objc, cell, content, reply).rect : undefined;
+
+	if (reply && replyShown) hideSpine(objc, reply);
+
+	let found = measured.rect;
+
+	if (found && nameRect) found = union(found, nameRect);
+	if (found && preview) found = union(found, preview);
+
+	restoreHolders(objc, touched);
 
 	if (!found || !bubble) {
 		if (bubble) objc.call(bubble, 'setHidden:', true);
+		paintGlow(objc, content, undefined, RADIUS);
 		setBoundsOrigin(objc, content, 0, -extra.top);
 		touched.last = found ? 'no bubble view' : 'no content found';
 		return;
 	}
 
+	// A message of only media is its own bubble, like a photo in Messages: rounded, with no glass rim.
+	const mediaOnly = Boolean(measured.media && !measured.text && !nameRect && !preview);
+	const highlight = highlightOf(objc, content);
+	const mentioned = Boolean(highlight && !Boolean(objc.call(highlight, 'isHidden')) && Number(objc.call(highlight, 'alpha')) > 0.01);
+
+	if (mentioned && highlight) {
+		objc.call(highlight, 'setAlpha:', 0);
+		touched.highlight = highlight;
+	}
+
 	const gap = options.tight ? 1 : 3;
-	const reply = ivar(objc, cell, '_headerView');
-	const replyShown = Boolean(reply && !Boolean(objc.call(reply, 'isHidden')));
-	const preview = reply && replyShown ? contentRect(objc, cell, content, reply).rect : undefined;
-	const hPad = measured.text ? H_PAD : MEDIA_PAD;
-	const vPad = measured.text ? V_PAD : MEDIA_PAD;
+	const hPad = mediaOnly ? 0 : H_PAD;
+	const vPad = mediaOnly ? 0 : V_PAD;
 	const below = measured.reactionsRect ? measured.reactionsRect.y - ACCESSORY_GAP : Number.POSITIVE_INFINITY;
-	const above = preview ? preview.y + preview.height + ACCESSORY_GAP : Number.NEGATIVE_INFINITY;
-	const top = Math.max(found.y - vPad, -extra.top + extra.time + gap, Math.min(above, found.y - 1));
+	const top = Math.max(found.y - vPad, -extra.top + extra.time + gap);
 	const bottom = Math.min(
 		found.y + found.height + vPad,
 		cellBounds.height - extra.top - gap,
 		Math.max(below, found.y + found.height + 1),
 	);
-	const width = Math.max(MIN_WIDTH, found.width + hPad * 2);
-	const frame = { x: found.x - hPad, y: top, width, height: Math.max(0, bottom - top) };
+	const width = Math.max(mediaOnly ? 0 : MIN_WIDTH, found.width + hPad * 2);
+	let frame = { x: found.x - hPad, y: top, width, height: Math.max(0, bottom - top) };
+
+	// Other people's photos move left to line up with their text bubbles.
+	if (mediaOnly && !own && !bare && measured.media) {
+		const holder = objc.call(measured.media, 'superview') as NativeObjectHandle | null;
+
+		if (holder) {
+			setBoundsOrigin(objc, holder, H_PAD, rectOf(objc.call(holder, 'bounds')).y);
+			touched.mediaHolder = holder;
+			frame = { ...frame, x: frame.x - H_PAD };
+		}
+	}
+
+	if (mediaOnly && measured.media) {
+		const layer = objc.call(measured.media, 'layer') as NativeObjectHandle;
+
+		objc.call(layer, 'setCornerRadius:', RADIUS);
+		send(objc, layer, 'setCornerCurve:', 'continuous');
+		objc.call(measured.media, 'setClipsToBounds:', true);
+	}
+
 	const shift = own
 		? Math.round(cellBounds.width - MARGIN - (frame.x + frame.width))
 		: bare
@@ -672,31 +894,23 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 
 	setBoundsOrigin(objc, content, -shift, -extra.top);
 
-	// Over your own bubble, the reply preview and the reactions line up with its right edge, like in Messages.
-	const bubbleRight = frame.x + frame.width;
+	// Reactions line up with the bubble: under its left edge, or its right edge on your own messages.
+	if (measured.reactions && measured.reactionsRect) {
+		const bounds = rectOf(objc.call(measured.reactions, 'bounds'));
+		const drawn = measured.reactionsRect;
+		const offset = own
+			? Math.min(shift, Math.round(drawn.x + drawn.width + bounds.x - (frame.x + frame.width)))
+			: Math.round(drawn.x + bounds.x - frame.x);
 
-	if (reply && own && preview) {
-		alignRight(objc, reply, preview, bubbleRight, shift);
-		touched.reply = true;
-	} else if (reply && touched.reply) {
-		setBoundsOrigin(objc, reply, 0, rectOf(objc.call(reply, 'bounds')).y);
-		touched.reply = false;
-	}
-
-	if (touched.reactions && (!own || !measured.reactions || hashOf(objc, touched.reactions) !== hashOf(objc, measured.reactions))) {
-		setBoundsOrigin(objc, touched.reactions, 0, rectOf(objc.call(touched.reactions, 'bounds')).y);
-		touched.reactions = null;
-	}
-
-	if (own && measured.reactions && measured.reactionsRect) {
-		alignRight(objc, measured.reactions, measured.reactionsRect, bubbleRight, shift);
+		setBoundsOrigin(objc, measured.reactions, offset, bounds.y);
 		touched.reactions = measured.reactions;
+		glassPills(state, measured.reactions);
 	}
 
-	const kind = own ? 'own' : 'other';
+	const kind: GlassKind = mentioned ? 'mention' : own ? 'own' : 'other';
 
 	if (touched.effect !== kind) {
-		objc.call(bubble, 'setEffect:', glassEffect(state, own));
+		objc.call(bubble, 'setEffect:', glassEffect(state, kind));
 		touched.effect = kind;
 	}
 
@@ -711,8 +925,13 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 
 	shapeBubble(state, bubble, touched, corners);
 	objc.call(bubble, 'setFrame:', cgRect(objc, frame));
-	objc.call(bubble, 'setHidden:', emoji);
+	objc.call(bubble, 'setHidden:', emoji || mediaOnly);
 	objc.call(content, 'sendSubviewToBack:', bubble);
+	paintGlow(objc, content, mentioned && !emoji ? frame : undefined, RADIUS);
+
+	const glow = objc.call(content, 'viewWithTag:', GLOW_TAG) as NativeObjectHandle | null;
+
+	if (glow) objc.call(content, 'sendSubviewToBack:', glow);
 	touched.last = `content ${Math.round(found.x)},${Math.round(found.y)} ${Math.round(found.width)}x${Math.round(found.height)} → bubble ${Math.round(frame.x)},${Math.round(frame.y)} ${Math.round(frame.width)}x${Math.round(frame.height)}, shift ${shift}`;
 
 	const text = id && extra.time >= TIME_ROOM ? state.times.get(id) : undefined;
@@ -746,14 +965,11 @@ function reset(state: BubbleState, cell: NativeObjectHandle) {
 	if (reply && touched.reply) setBoundsOrigin(objc, reply, 0, rectOf(objc.call(reply, 'bounds')).y);
 
 	touched.reply = false;
-
-	if (touched.reactions) {
-		setBoundsOrigin(objc, touched.reactions, 0, rectOf(objc.call(touched.reactions, 'bounds')).y);
-		touched.reactions = null;
-	}
+	restoreHolders(objc, touched);
 
 	if (content) {
 		setBoundsOrigin(objc, content, 0, 0);
+		paintGlow(objc, content, undefined, RADIUS);
 
 		const bubble = objc.call(content, 'viewWithTag:', BUBBLE_TAG) as NativeObjectHandle | null;
 
@@ -829,6 +1045,7 @@ export function installBubbles(scope: NativeUIScope, options: BubbleOptions) {
 				const room = extraHeight(state, id);
 
 				setNameHidden(objc, self, touched, Boolean(id && state.hiddenNames.has(id)), true);
+				sizeAvatar(objc, self, AVATAR_SIZE);
 				touched.sized = { id, top: room.top, time: room.time };
 				extra = room.total;
 			} catch (error) {
@@ -904,6 +1121,7 @@ export function removeBubbles() {
 	for (const cell of visibleCells(state.objc)) {
 		try {
 			reset(state, cell);
+			sizeAvatar(state.objc, cell, DISCORD_AVATAR_SIZE);
 
 			const content = state.objc.call(cell, 'contentView') as NativeObjectHandle | null;
 			const bubble = content
@@ -924,7 +1142,7 @@ function describeTree(objc: NativeObjCBridge, root: NativeObjectHandle, lines: s
 	const stack: { view: NativeObjectHandle; depth: number }[] = [{ view: root, depth: 0 }];
 	let count = 0;
 
-	while (stack.length && count < 70) {
+	while (stack.length && count < 140) {
 		const { view, depth } = stack.pop()!;
 		const frame = rectOf(objc.call(view, 'frame'));
 		const hidden = Boolean(objc.call(view, 'isHidden'));
@@ -944,7 +1162,7 @@ function describeTree(objc: NativeObjCBridge, root: NativeObjectHandle, lines: s
 			`${'  '.repeat(depth + 1)}${name} ${Math.round(frame.x)},${Math.round(frame.y)} ${Math.round(frame.width)}x${Math.round(frame.height)}${flags ? ` [${flags}]` : ''}`,
 		);
 
-		if (depth < 9) {
+		if (depth < 12) {
 			const children = listOf(objc, objc.call(view, 'subviews'));
 
 			for (let index = children.length - 1; index >= 0; index--) stack.push({ view: children[index]!, depth: depth + 1 });
@@ -964,7 +1182,7 @@ export function describeBubbles(): string {
 
 	const { objc } = state;
 	const lines = [
-		'# iMessage Bubbles 2.1.1',
+		'# iMessage Bubbles 2.2.0',
 		`known ${state.known} dm ${state.dm} own ${state.own.size} hiddenNames ${state.hiddenNames.size} runs ${state.runStarts.size}/${state.runEnds.size} emoji ${state.emoji.size} times ${state.times.size}`,
 		`glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))}`,
 		...state.errors.map((error) => `error: ${error}`),
