@@ -176,9 +176,18 @@ var MAX_BATCH = 64;
 };
 /** An effect worth turning into glass: any blur, not vibrancy or an existing glass effect. */ var isBlur = (name)=>Boolean(name && /Blur/i.test(name) && !/Glass/i.test(name));
 var isHandle = (value)=>Boolean(value) && typeof value === 'object';
-var ref = (index)=>({
+/**
+ * References this file made. Native handles are host objects that answer `in` checks for any key, so a reference is
+ * recognised by identity, never by its shape.
+ */ var refs = new WeakSet();
+function ref(index) {
+    var value = {
         $nativeBatchResult: index
-    });
+    };
+    refs.add(value);
+    return value;
+}
+var isRef = (value)=>typeof value === 'object' && value !== null && refs.has(value);
 /** The bridge returns an `NSArray` as a JS array or as a handle; this gives a JS array either way. */ function listOf(objc, value) {
     var list = Array.isArray(value) ? value : isHandle(value) ? objc.array(value) : [];
     return list.filter(isHandle);
@@ -204,7 +213,7 @@ function chunks(items, size) {
     return !isIcon && short >= 24 && width <= MAX_CONTROL_WIDTH && radius >= 8 && radius >= short * MIN_ROUNDING;
 }
 /** Shifts a step's references by `offset`, for a unit placed `offset` steps into a batch. */ function shifted(step, offset) {
-    var move = (value)=>typeof value === 'object' && value !== null && '$nativeBatchResult' in value ? ref(value.$nativeBatchResult + offset) : value;
+    var move = (value)=>isRef(value) ? ref(value.$nativeBatchResult + offset) : value;
     return {
         target: move(step.target),
         selector: step.selector,
@@ -503,9 +512,9 @@ function chunks(items, size) {
                 }
             ] : addGlassUnit(EffectView, view, layer, glass, frame);
         });
+        for (var batch of packUnits(units))await objc.batch(batch);
         scanStats.added += units.filter((unit)=>unit.length > 3).length;
         scanStats.refreshed += units.filter((unit)=>unit.length <= 3).length;
-        for (var batch of packUnits(units))await objc.batch(batch);
     };
     var EffectView = objc.getClass('UIVisualEffectView');
     if (!EffectView) return;
@@ -675,7 +684,7 @@ function chunks(items, size) {
         lines.push(`${objc.className(view)} [${isHandle(effect) ? objc.className(effect) : 'none'}] < ${names}`);
     }
     return lines.join('\n');
-}var ios=/*#__PURE__*/Object.freeze({__proto__:null,describeLayout:describeLayout,isGlassShape:isGlassShape,keyWindow:keyWindow,makeGlass:makeGlass,packUnits:packUnits,removeControlGlass:removeControlGlass,scanStats:scanStats,sizeOf:sizeOf,startGlass:startGlass$1});/** Liquid Glass; iOS only. */ var glass = unbound.native.definePlatform({
+}var ios=/*#__PURE__*/Object.freeze({__proto__:null,addGlassUnit:addGlassUnit,describeLayout:describeLayout,isGlassShape:isGlassShape,keyWindow:keyWindow,makeGlass:makeGlass,packUnits:packUnits,removeControlGlass:removeControlGlass,scanStats:scanStats,sizeOf:sizeOf,startGlass:startGlass$1});/** Liquid Glass; iOS only. */ var glass = unbound.native.definePlatform({
     ios
 });var TINT = {
     none: 0,
