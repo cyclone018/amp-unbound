@@ -1,0 +1,24 @@
+{
+	"id": "abyssal.apple-music-presence",
+	"name": "Apple Music Presence",
+	"description": "Shows what you're playing in Apple Music as your Discord status.",
+	"authors": [
+		{
+			"name": "Abyssal",
+			"id": "000000000000000000"
+		}
+	],
+	"version": "1.0.0",
+	"main": "index.js",
+	"platforms": {
+		"ios": {
+			"capabilities": [
+				"native.objc.batch",
+				"native.objc.blocks",
+				"native.objc.classes",
+				"native.objc.invoke",
+				"native.objc.invokeAsync"
+			]
+		}
+	}
+}
