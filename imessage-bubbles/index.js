@@ -305,6 +305,9 @@ var CELL = 'DCDMessageTableViewCell';
 var TIME_TAG = 0x1b5b1f;
 /** Room added above and below every row, so bubbles keep their padding without touching. */ var ROW_PAD = 4;
 /** Room added above a row for its centered time. */ var TIME_ROOM = 24;
+/** Extra room above the first message of a run, so runs stand apart like in Messages. */ var RUN_GAP = 8;
+/** Padding around a message that is only media, which needs just a thin glass rim. */ var MEDIA_PAD = 4;
+/** The space kept between a bubble and the reply preview above it or the reactions below it. */ var ACCESSORY_GAP = 4;
 /** Padding between a message's text and its bubble's edge. */ var H_PAD = 12;
 var V_PAD = 7;
 /** The narrowest and lowest a bubble gets. */ var MIN_WIDTH = 36;
@@ -775,31 +778,35 @@ var setAlpha = function() {
     setAlpha.__stackDetails = _e;
     return setAlpha;
 }();
-/** How much taller the plugin makes a row: its padding, and room for a centered time. */ var _worklet_6912221752007_init_data = {
-    code: "(function extraHeight_bubblesTs17(state,id){const{TIME_ROOM,ROW_PAD}=this.__closure;const time=id&&state.times.has(id)?TIME_ROOM:0;return{top:ROW_PAD+time,time:time,total:ROW_PAD*2+time};})",
+/** How much taller the plugin makes a row: its padding, and room for a centered time. */ var _worklet_9902962756985_init_data = {
+    code: "(function extraHeight_bubblesTs17(state,id){const{TIME_ROOM,RUN_GAP,ROW_PAD}=this.__closure;const time=id&&state.times.has(id)?TIME_ROOM:0;const run=!time&&id&&state.known&&state.runStarts.has(id)?RUN_GAP:0;const top=ROW_PAD+time+run;return{top:top,time:time+run,total:top+ROW_PAD};})",
     location: "src/native/ios/bubbles.ts",
     version: "3.19.4"
 };
 var extraHeight = function() {
     var _e = [
         new global.Error(),
-        -3,
+        -4,
         -27
     ];
     var extraHeight = function extraHeight(state, id) {
         var time = id && state.times.has(id) ? TIME_ROOM : 0;
+        // A centered time already sets a run apart.
+        var run = !time && id && state.known && state.runStarts.has(id) ? RUN_GAP : 0;
+        var top = ROW_PAD + time + run;
         return {
-            top: ROW_PAD + time,
-            time,
-            total: ROW_PAD * 2 + time
+            top,
+            time: time + run,
+            total: top + ROW_PAD
         };
     };
     extraHeight.__closure = {
         TIME_ROOM,
+        RUN_GAP,
         ROW_PAD
     };
-    extraHeight.__workletHash = 6912221752007;
-    extraHeight.__initData = _worklet_6912221752007_init_data;
+    extraHeight.__workletHash = 9902962756985;
+    extraHeight.__initData = _worklet_9902962756985_init_data;
     extraHeight.__stackDetails = _e;
     return extraHeight;
 }();
@@ -938,8 +945,8 @@ var union = function() {
 /**
  * Finds where a row's message draws, in its content view's coordinates: its text, as wide as the text runs, and its
  * media. The name row, avatar, reply preview, time and reactions are left out.
- */ var _worklet_11462914452472_init_data = {
-    code: "(function contentRect_bubblesTs22(objc,cell,content,within){const{ivar,hashOf,listOf,MAX_NODES,BUBBLE_TAG,isText,isMedia,rectOf,union,textWidth,MAX_DEPTH}=this.__closure;const skip=new Set();if(!within){for(const name of['_messageHeaderView','_avatarWrapperView','_avatarView','_headerView','_timestampLabel','_decorationView']){const view=ivar(objc,cell,name);if(view)skip.add(hashOf(objc,view));}}const stack=listOf(objc,objc.call(within!==null&&within!==void 0?within:content,'subviews')).map(function(view){return{view:view,depth:0};});let found;let visited=0;while(stack.length&&visited<MAX_NODES){var _objc$className;const{view:view,depth:depth}=stack.pop();visited+=1;if(skip.has(hashOf(objc,view)))continue;if(Number(objc.call(view,'tag'))===BUBBLE_TAG)continue;if(Boolean(objc.call(view,'isHidden'))||Number(objc.call(view,'alpha'))<0.02)continue;const name=(_objc$className=objc.className(view))!==null&&_objc$className!==void 0?_objc$className:'';if(name.toLowerCase().includes('reaction'))continue;if(isText(objc,view,name)||isMedia(name)){const frame=rectOf(objc.call(view,'convertRect:toView:',objc.call(view,'bounds'),content));if(frame.width<=0||frame.height<=0)continue;if(isText(objc,view,name)){found=union(found,{...frame,width:textWidth(objc,view,frame.width)});}else if(frame.width>=24&&frame.height>=24){found=union(found,frame);}continue;}if(depth<MAX_DEPTH){for(const child of listOf(objc,objc.call(view,'subviews')))stack.push({view:child,depth:depth+1});}}return found;})",
+ */ var _worklet_10958557714164_init_data = {
+    code: "(function contentRect_bubblesTs22(objc,cell,content,within){const{ivar,hashOf,listOf,MAX_NODES,BUBBLE_TAG,rectOf,union,isText,isMedia,textWidth,MAX_DEPTH}=this.__closure;const skip=new Set();if(!within){for(const name of['_messageHeaderView','_avatarWrapperView','_avatarView','_headerView','_timestampLabel','_decorationView']){const view=ivar(objc,cell,name);if(view)skip.add(hashOf(objc,view));}}const stack=listOf(objc,objc.call(within!==null&&within!==void 0?within:content,'subviews')).map(function(view){return{view:view,depth:0};});let found;let text=false;let reactions;let reactionsRect;let visited=0;while(stack.length&&visited<MAX_NODES){var _objc$className;const{view:view,depth:depth}=stack.pop();visited+=1;if(skip.has(hashOf(objc,view)))continue;if(Number(objc.call(view,'tag'))===BUBBLE_TAG)continue;if(Boolean(objc.call(view,'isHidden'))||Number(objc.call(view,'alpha'))<0.02)continue;const name=(_objc$className=objc.className(view))!==null&&_objc$className!==void 0?_objc$className:'';if(name.toLowerCase().includes('reaction')){if(!reactions){reactions=view;for(const pill of listOf(objc,objc.call(view,'subviews'))){if(Boolean(objc.call(pill,'isHidden')))continue;const frame=rectOf(objc.call(pill,'convertRect:toView:',objc.call(pill,'bounds'),content));if(frame.width>0&&frame.height>0)reactionsRect=union(reactionsRect,frame);}reactionsRect??=rectOf(objc.call(view,'convertRect:toView:',objc.call(view,'bounds'),content));}continue;}if(isText(objc,view,name)||isMedia(name)){const frame=rectOf(objc.call(view,'convertRect:toView:',objc.call(view,'bounds'),content));if(frame.width<=0||frame.height<=0)continue;if(isText(objc,view,name)){found=union(found,{...frame,width:textWidth(objc,view,frame.width)});text=true;}else if(frame.width>=24&&frame.height>=24){found=union(found,frame);}continue;}if(depth<MAX_DEPTH){for(const child of listOf(objc,objc.call(view,'subviews')))stack.push({view:child,depth:depth+1});}}return{rect:found,text:text,...(reactions?{reactions:reactions}:{}),...(reactionsRect?{reactionsRect:reactionsRect}:{})};})",
     location: "src/native/ios/bubbles.ts",
     version: "3.19.4"
 };
@@ -969,6 +976,9 @@ var contentRect = function() {
                 depth: 0
             }));
         var found;
+        var text = false;
+        var reactions;
+        var reactionsRect;
         var visited = 0;
         while(stack.length && visited < MAX_NODES){
             var _stack_pop = stack.pop(), view1 = _stack_pop.view, depth = _stack_pop.depth;
@@ -977,17 +987,30 @@ var contentRect = function() {
             if (Number(objc.call(view1, 'tag')) === BUBBLE_TAG) continue;
             if (Boolean(objc.call(view1, 'isHidden')) || Number(objc.call(view1, 'alpha')) < 0.02) continue;
             var name1 = objc.className(view1) ?? '';
-            if (name1.toLowerCase().includes('reaction')) continue;
+            if (name1.toLowerCase().includes('reaction')) {
+                // The first reactions view found is the row holding them; its pills are its children.
+                if (!reactions) {
+                    reactions = view1;
+                    for (var pill of listOf(objc, objc.call(view1, 'subviews'))){
+                        if (Boolean(objc.call(pill, 'isHidden'))) continue;
+                        var frame = rectOf(objc.call(pill, 'convertRect:toView:', objc.call(pill, 'bounds'), content));
+                        if (frame.width > 0 && frame.height > 0) reactionsRect = union(reactionsRect, frame);
+                    }
+                    reactionsRect ??= rectOf(objc.call(view1, 'convertRect:toView:', objc.call(view1, 'bounds'), content));
+                }
+                continue;
+            }
             if (isText(objc, view1, name1) || isMedia(name1)) {
-                var frame = rectOf(objc.call(view1, 'convertRect:toView:', objc.call(view1, 'bounds'), content));
-                if (frame.width <= 0 || frame.height <= 0) continue;
+                var frame1 = rectOf(objc.call(view1, 'convertRect:toView:', objc.call(view1, 'bounds'), content));
+                if (frame1.width <= 0 || frame1.height <= 0) continue;
                 if (isText(objc, view1, name1)) {
                     found = union(found, {
-                        ...frame,
-                        width: textWidth(objc, view1, frame.width)
+                        ...frame1,
+                        width: textWidth(objc, view1, frame1.width)
                     });
-                } else if (frame.width >= 24 && frame.height >= 24) {
-                    found = union(found, frame);
+                    text = true;
+                } else if (frame1.width >= 24 && frame1.height >= 24) {
+                    found = union(found, frame1);
                 }
                 continue;
             }
@@ -998,7 +1021,16 @@ var contentRect = function() {
                 });
             }
         }
-        return found;
+        return {
+            rect: found,
+            text,
+            ...reactions ? {
+                reactions
+            } : {},
+            ...reactionsRect ? {
+                reactionsRect
+            } : {}
+        };
     };
     contentRect.__closure = {
         ivar,
@@ -1006,20 +1038,50 @@ var contentRect = function() {
         listOf,
         MAX_NODES,
         BUBBLE_TAG,
-        isText,
-        isMedia,
         rectOf,
         union,
+        isText,
+        isMedia,
         textWidth,
         MAX_DEPTH
     };
-    contentRect.__workletHash = 11462914452472;
-    contentRect.__initData = _worklet_11462914452472_init_data;
+    contentRect.__workletHash = 10958557714164;
+    contentRect.__initData = _worklet_10958557714164_init_data;
     contentRect.__stackDetails = _e;
     return contentRect;
 }();
-var _worklet_3401055575517_init_data = {
-    code: "(function glassEffect_bubblesTs23(state,own){const{send}=this.__closure;const key=own?'own':'other';if(key in state.effects)return state.effects[key];const{objc:objc,options:options}=state;const Glass=objc.getClass('UIGlassEffect');let effect=null;const tint=own?options.ownTint:null;const color=tint?objc.call(objc.getClass('UIColor'),'colorWithRed:green:blue:alpha:',tint[0],tint[1],tint[2],tint[3]):null;if(Glass){effect=objc.call(Glass,'effectWithStyle:',options.clear?1:0);if(effect&&color)send(objc,effect,'setTintColor:',color);}else{effect=objc.call(objc.getClass('UIBlurEffect'),'effectWithStyle:',6);}state.effects[key]=effect;return effect;})",
+/**
+ * Moves the children of a row's accessory, such as the reply preview or the reactions, so their right edge meets the
+ * bubble's, never further left than Discord put them. Its own bounds already move its children, so they are measured
+ * back to where Discord put them first.
+ */ var _worklet_6471435952047_init_data = {
+    code: "(function alignRight_bubblesTs23(objc,view,drawn,bubbleRight,shift){const{rectOf,setBoundsOrigin}=this.__closure;const bounds=rectOf(objc.call(view,'bounds'));const right=drawn.x+drawn.width+bounds.x;const offset=Math.min(shift,Math.round(right-bubbleRight));setBoundsOrigin(objc,view,offset,bounds.y);})",
+    location: "src/native/ios/bubbles.ts",
+    version: "3.19.4"
+};
+var alignRight = function() {
+    var _e = [
+        new global.Error(),
+        -3,
+        -27
+    ];
+    var alignRight = function alignRight(objc, view, drawn, bubbleRight, shift) {
+        var bounds = rectOf(objc.call(view, 'bounds'));
+        var right = drawn.x + drawn.width + bounds.x;
+        var offset = Math.min(shift, Math.round(right - bubbleRight));
+        setBoundsOrigin(objc, view, offset, bounds.y);
+    };
+    alignRight.__closure = {
+        rectOf,
+        setBoundsOrigin
+    };
+    alignRight.__workletHash = 6471435952047;
+    alignRight.__initData = _worklet_6471435952047_init_data;
+    alignRight.__stackDetails = _e;
+    return alignRight;
+}();
+var _worklet_11325060631354_init_data = {
+    code: "(function glassEffect_bubblesTs24(state,own){const{send}=this.__closure;const key=own?'own':'other';if(key in state.effects)return state.effects[key];const{objc:objc,options:options}=state;const Glass=objc.getClass('UIGlassEffect');let effect=null;const tint=own?options.ownTint:null;const color=tint?objc.call(objc.getClass('UIColor'),'colorWithRed:green:blue:alpha:',tint[0],tint[1],tint[2],tint[3]):null;if(Glass){effect=objc.call(Glass,'effectWithStyle:',options.clear?1:0);if(effect&&color)send(objc,effect,'setTintColor:',color);}else{effect=objc.call(objc.getClass('UIBlurEffect'),'effectWithStyle:',6);}state.effects[key]=effect;return effect;})",
     location: "src/native/ios/bubbles.ts",
     version: "3.19.4"
 };
@@ -1050,13 +1112,13 @@ var glassEffect = function() {
     glassEffect.__closure = {
         send
     };
-    glassEffect.__workletHash = 3401055575517;
-    glassEffect.__initData = _worklet_3401055575517_init_data;
+    glassEffect.__workletHash = 11325060631354;
+    glassEffect.__initData = _worklet_11325060631354_init_data;
     glassEffect.__stackDetails = _e;
     return glassEffect;
 }();
-var _worklet_8770081190591_init_data = {
-    code: "(function cornerRadius_bubblesTs24(objc,radius){const Radius=objc.getClass('UICornerRadius');return Radius?objc.call(Radius,'fixedRadius:',radius):null;})",
+var _worklet_190657968574_init_data = {
+    code: "(function cornerRadius_bubblesTs25(objc,radius){const Radius=objc.getClass('UICornerRadius');return Radius?objc.call(Radius,'fixedRadius:',radius):null;})",
     location: "src/native/ios/bubbles.ts",
     version: "3.19.4"
 };
@@ -1071,13 +1133,13 @@ var cornerRadius = function() {
         return Radius ? objc.call(Radius, 'fixedRadius:', radius) : null;
     };
     cornerRadius.__closure = {};
-    cornerRadius.__workletHash = 8770081190591;
-    cornerRadius.__initData = _worklet_8770081190591_init_data;
+    cornerRadius.__workletHash = 190657968574;
+    cornerRadius.__initData = _worklet_190657968574_init_data;
     cornerRadius.__stackDetails = _e;
     return cornerRadius;
 }();
-/** Rounds a bubble, with smaller corners on the side where it joins the bubbles above and below it in a run. */ var _worklet_11771148988020_init_data = {
-    code: "(function shapeBubble_bubblesTs25(state,bubble,touched,corners){const{cornerRadius,RADIUS,send}=this.__closure;const{objc:objc}=state;const key=corners.join(',');if(touched.corners===key)return;touched.corners=key;const Configuration=objc.getClass('UICornerConfiguration');if(Configuration&&objc.respondsTo(bubble,'setCornerConfiguration:')){const[topLeft,topRight,bottomLeft,bottomRight]=corners;const configuration=objc.respondsTo(Configuration,'configurationWithTopLeftRadius:topRightRadius:bottomLeftRadius:bottomRightRadius:')?objc.call(Configuration,'configurationWithTopLeftRadius:topRightRadius:bottomLeftRadius:bottomRightRadius:',cornerRadius(objc,topLeft),cornerRadius(objc,topRight),cornerRadius(objc,bottomLeft),cornerRadius(objc,bottomRight)):objc.call(Configuration,'configurationWithUniformRadius:',cornerRadius(objc,RADIUS));if(configuration)objc.call(bubble,'setCornerConfiguration:',configuration);}const layer=objc.call(bubble,'layer');if(layer){objc.call(layer,'setCornerRadius:',RADIUS);send(objc,layer,'setCornerCurve:','continuous');}objc.call(bubble,'setClipsToBounds:',true);})",
+/** Rounds a bubble, with smaller corners on the side where it joins the bubbles above and below it in a run. */ var _worklet_4656548505815_init_data = {
+    code: "(function shapeBubble_bubblesTs26(state,bubble,touched,corners){const{cornerRadius,RADIUS,send}=this.__closure;const{objc:objc}=state;const key=corners.join(',');if(touched.corners===key)return;touched.corners=key;const Configuration=objc.getClass('UICornerConfiguration');if(Configuration&&objc.respondsTo(bubble,'setCornerConfiguration:')){const[topLeft,topRight,bottomLeft,bottomRight]=corners;const configuration=objc.respondsTo(Configuration,'configurationWithTopLeftRadius:topRightRadius:bottomLeftRadius:bottomRightRadius:')?objc.call(Configuration,'configurationWithTopLeftRadius:topRightRadius:bottomLeftRadius:bottomRightRadius:',cornerRadius(objc,topLeft),cornerRadius(objc,topRight),cornerRadius(objc,bottomLeft),cornerRadius(objc,bottomRight)):objc.call(Configuration,'configurationWithUniformRadius:',cornerRadius(objc,RADIUS));if(configuration)objc.call(bubble,'setCornerConfiguration:',configuration);}const layer=objc.call(bubble,'layer');if(layer){objc.call(layer,'setCornerRadius:',RADIUS);send(objc,layer,'setCornerCurve:','continuous');}objc.call(bubble,'setClipsToBounds:',true);})",
     location: "src/native/ios/bubbles.ts",
     version: "3.19.4"
 };
@@ -1110,13 +1172,13 @@ var shapeBubble = function() {
         RADIUS,
         send
     };
-    shapeBubble.__workletHash = 11771148988020;
-    shapeBubble.__initData = _worklet_11771148988020_init_data;
+    shapeBubble.__workletHash = 4656548505815;
+    shapeBubble.__initData = _worklet_4656548505815_init_data;
     shapeBubble.__stackDetails = _e;
     return shapeBubble;
 }();
-var _worklet_2607076883427_init_data = {
-    code: "(function bubbleOf_bubblesTs26(state,content){const{BUBBLE_TAG,glassEffect}=this.__closure;const{objc:objc}=state;const existing=objc.call(content,'viewWithTag:',BUBBLE_TAG);if(existing)return existing;const bubble=objc.create('UIVisualEffectView','initWithEffect:',[glassEffect(state,false)]);objc.call(bubble,'setTag:',BUBBLE_TAG);objc.call(bubble,'setUserInteractionEnabled:',false);objc.call(content,'insertSubview:atIndex:',bubble,0);return bubble;})",
+var _worklet_9895018384482_init_data = {
+    code: "(function bubbleOf_bubblesTs27(state,content){const{BUBBLE_TAG,glassEffect}=this.__closure;const{objc:objc}=state;const existing=objc.call(content,'viewWithTag:',BUBBLE_TAG);if(existing)return existing;const bubble=objc.create('UIVisualEffectView','initWithEffect:',[glassEffect(state,false)]);objc.call(bubble,'setTag:',BUBBLE_TAG);objc.call(bubble,'setUserInteractionEnabled:',false);objc.call(content,'insertSubview:atIndex:',bubble,0);return bubble;})",
     location: "src/native/ios/bubbles.ts",
     version: "3.19.4"
 };
@@ -1142,13 +1204,13 @@ var bubbleOf = function() {
         BUBBLE_TAG,
         glassEffect
     };
-    bubbleOf.__workletHash = 2607076883427;
-    bubbleOf.__initData = _worklet_2607076883427_init_data;
+    bubbleOf.__workletHash = 9895018384482;
+    bubbleOf.__initData = _worklet_9895018384482_init_data;
     bubbleOf.__stackDetails = _e;
     return bubbleOf;
 }();
-var _worklet_2347034825793_init_data = {
-    code: "(function timeLabelOf_bubblesTs27(objc,cell,create){const{TIME_TAG}=this.__closure;const existing=objc.call(cell,'viewWithTag:',TIME_TAG);if(existing||!create)return existing;const label=objc.alloc('UILabel');objc.call(label,'setTag:',TIME_TAG);objc.call(label,'setTextAlignment:',1);objc.call(label,'setFont:',objc.call(objc.getClass('UIFont'),'systemFontOfSize:weight:',11,0.23));objc.call(label,'setTextColor:',objc.call(objc.getClass('UIColor'),'secondaryLabelColor'));objc.call(label,'setUserInteractionEnabled:',false);objc.call(cell,'addSubview:',label);return label;})",
+var _worklet_14929593734062_init_data = {
+    code: "(function timeLabelOf_bubblesTs28(objc,cell,create){const{TIME_TAG}=this.__closure;const existing=objc.call(cell,'viewWithTag:',TIME_TAG);if(existing||!create)return existing;const label=objc.alloc('UILabel');objc.call(label,'setTag:',TIME_TAG);objc.call(label,'setTextAlignment:',1);objc.call(label,'setFont:',objc.call(objc.getClass('UIFont'),'systemFontOfSize:weight:',11,0.23));objc.call(label,'setTextColor:',objc.call(objc.getClass('UIColor'),'secondaryLabelColor'));objc.call(label,'setUserInteractionEnabled:',false);objc.call(cell,'addSubview:',label);return label;})",
     location: "src/native/ios/bubbles.ts",
     version: "3.19.4"
 };
@@ -1173,13 +1235,13 @@ var timeLabelOf = function() {
     timeLabelOf.__closure = {
         TIME_TAG
     };
-    timeLabelOf.__workletHash = 2347034825793;
-    timeLabelOf.__initData = _worklet_2347034825793_init_data;
+    timeLabelOf.__workletHash = 14929593734062;
+    timeLabelOf.__initData = _worklet_14929593734062_init_data;
     timeLabelOf.__stackDetails = _e;
     return timeLabelOf;
 }();
-var _worklet_11617775292173_init_data = {
-    code: "(function setBoundsOrigin_bubblesTs28(objc,view,x,y){const{rectOf,cgRect}=this.__closure;const bounds=rectOf(objc.call(view,'bounds'));if(Math.abs(bounds.x-x)<0.5&&Math.abs(bounds.y-y)<0.5)return;objc.call(view,'setBounds:',cgRect(objc,{...bounds,x:x,y:y}));})",
+var _worklet_9053721140076_init_data = {
+    code: "(function setBoundsOrigin_bubblesTs29(objc,view,x,y){const{rectOf,cgRect}=this.__closure;const bounds=rectOf(objc.call(view,'bounds'));if(Math.abs(bounds.x-x)<0.5&&Math.abs(bounds.y-y)<0.5)return;objc.call(view,'setBounds:',cgRect(objc,{...bounds,x:x,y:y}));})",
     location: "src/native/ios/bubbles.ts",
     version: "3.19.4"
 };
@@ -1202,20 +1264,20 @@ var setBoundsOrigin = function() {
         rectOf,
         cgRect
     };
-    setBoundsOrigin.__workletHash = 11617775292173;
-    setBoundsOrigin.__initData = _worklet_11617775292173_init_data;
+    setBoundsOrigin.__workletHash = 9053721140076;
+    setBoundsOrigin.__initData = _worklet_9053721140076_init_data;
     setBoundsOrigin.__stackDetails = _e;
     return setBoundsOrigin;
 }();
-/** Styles one row after Discord lays it out. */ var _worklet_14475821447558_init_data = {
-    code: "(function decorate_bubblesTs29(state,cell){const{touchedOf,messageIdOf,rectOf,extraHeight,setNameHidden,setAlpha,ivar,contentRect,bubbleOf,setBoundsOrigin,V_PAD,MIN_WIDTH,H_PAD,MARGIN,glassEffect,JOIN_RADIUS,RADIUS,shapeBubble,cgRect,timeLabelOf,ROW_PAD}=this.__closure;var _ivar;const{objc:objc,options:options}=state;const content=objc.call(cell,'contentView');if(!content)return;const touched=touchedOf(state,objc,cell);const{id:id}=messageIdOf(objc,cell);const own=Boolean(id&&state.own.has(id));const hideName=Boolean(id&&state.hiddenNames.has(id));const bare=state.dm&&hideName&&!own;const cellBounds=rectOf(objc.call(cell,'bounds'));const extra=extraHeight(state,id);setNameHidden(objc,cell,touched,hideName,false);setAlpha(objc,ivar(objc,cell,'_timestampLabel'),touched,'time',options.centeredTimes);setAlpha(objc,(_ivar=ivar(objc,cell,'_avatarWrapperView'))!==null&&_ivar!==void 0?_ivar:ivar(objc,cell,'_avatarView'),touched,'avatar',own||bare);const found=contentRect(objc,cell,content);const bubble=bubbleOf(state,content);const emoji=Boolean(id&&state.emoji.has(id));if(!found||!bubble){if(bubble)objc.call(bubble,'setHidden:',true);setBoundsOrigin(objc,content,0,-extra.top);touched.last=found?'no bubble view':'no content found';return;}const gap=options.tight?1:3;const top=Math.max(found.y-V_PAD,-extra.top+extra.time+gap);const bottom=Math.min(found.y+found.height+V_PAD,cellBounds.height-extra.top-gap);const width=Math.max(MIN_WIDTH,found.width+H_PAD*2);const frame={x:found.x-H_PAD,y:top,width:width,height:Math.max(0,bottom-top)};const shift=own?Math.round(cellBounds.width-MARGIN-(frame.x+frame.width)):bare?Math.round(MARGIN-frame.x):0;setBoundsOrigin(objc,content,-shift,-extra.top);const reply=ivar(objc,cell,'_headerView');if(reply&&own&&!Boolean(objc.call(reply,'isHidden'))){const preview=contentRect(objc,cell,content,reply);const offset=preview?Math.min(shift,Math.round(preview.x+preview.width-(frame.x+frame.width))):0;setBoundsOrigin(objc,reply,offset,rectOf(objc.call(reply,'bounds')).y);touched.reply=true;}else if(reply&&touched.reply){setBoundsOrigin(objc,reply,0,rectOf(objc.call(reply,'bounds')).y);touched.reply=false;}const kind=own?'own':'other';if(touched.effect!==kind){objc.call(bubble,'setEffect:',glassEffect(state,own));touched.effect=kind;}const start=!state.known||!id||state.runStarts.has(id);const end=!state.known||!id||state.runEnds.has(id);const join=options.tight?JOIN_RADIUS:RADIUS;const near=function(first){return first?RADIUS:join;};const corners=own?[RADIUS,near(start),RADIUS,near(end)]:[near(start),RADIUS,near(end),RADIUS];shapeBubble(state,bubble,touched,corners);objc.call(bubble,'setFrame:',cgRect(objc,frame));objc.call(bubble,'setHidden:',emoji);objc.call(content,'sendSubviewToBack:',bubble);touched.last=\"content \"+Math.round(found.x)+\",\"+Math.round(found.y)+\" \"+Math.round(found.width)+\"x\"+Math.round(found.height)+\" \\u2192 bubble \"+Math.round(frame.x)+\",\"+Math.round(frame.y)+\" \"+Math.round(frame.width)+\"x\"+Math.round(frame.height)+\", shift \"+shift;const label=timeLabelOf(objc,cell,extra.time>0);if(label){const text=id?state.times.get(id):undefined;objc.call(label,'setHidden:',!text);if(text){objc.call(label,'setText:',text);objc.call(label,'setFrame:',cgRect(objc,{x:0,y:ROW_PAD+5,width:cellBounds.width,height:14}));objc.call(cell,'bringSubviewToFront:',label);}}})",
+/** Styles one row after Discord lays it out. */ var _worklet_5325208568391_init_data = {
+    code: "(function decorate_bubblesTs30(state,cell){const{touchedOf,messageIdOf,rectOf,extraHeight,setNameHidden,setAlpha,ivar,contentRect,bubbleOf,setBoundsOrigin,H_PAD,MEDIA_PAD,V_PAD,ACCESSORY_GAP,MIN_WIDTH,MARGIN,alignRight,hashOf,glassEffect,JOIN_RADIUS,RADIUS,shapeBubble,cgRect,TIME_ROOM,timeLabelOf,ROW_PAD}=this.__closure;var _ivar;const{objc:objc,options:options}=state;const content=objc.call(cell,'contentView');if(!content)return;const touched=touchedOf(state,objc,cell);const{id:id}=messageIdOf(objc,cell);const own=Boolean(id&&state.own.has(id));const hideName=Boolean(id&&state.hiddenNames.has(id));const bare=state.dm&&hideName&&!own;const cellBounds=rectOf(objc.call(cell,'bounds'));const extra=touched.sized&&touched.sized.id===id?{top:touched.sized.top,time:touched.sized.time}:extraHeight(state,id);setNameHidden(objc,cell,touched,hideName,false);setAlpha(objc,ivar(objc,cell,'_timestampLabel'),touched,'time',options.centeredTimes);setAlpha(objc,(_ivar=ivar(objc,cell,'_avatarWrapperView'))!==null&&_ivar!==void 0?_ivar:ivar(objc,cell,'_avatarView'),touched,'avatar',own||bare);const measured=contentRect(objc,cell,content);const found=measured.rect;const bubble=bubbleOf(state,content);const emoji=Boolean(id&&state.emoji.has(id));if(!found||!bubble){if(bubble)objc.call(bubble,'setHidden:',true);setBoundsOrigin(objc,content,0,-extra.top);touched.last=found?'no bubble view':'no content found';return;}const gap=options.tight?1:3;const reply=ivar(objc,cell,'_headerView');const replyShown=Boolean(reply&&!Boolean(objc.call(reply,'isHidden')));const preview=reply&&replyShown?contentRect(objc,cell,content,reply).rect:undefined;const hPad=measured.text?H_PAD:MEDIA_PAD;const vPad=measured.text?V_PAD:MEDIA_PAD;const below=measured.reactionsRect?measured.reactionsRect.y-ACCESSORY_GAP:Number.POSITIVE_INFINITY;const above=preview?preview.y+preview.height+ACCESSORY_GAP:Number.NEGATIVE_INFINITY;const top=Math.max(found.y-vPad,-extra.top+extra.time+gap,Math.min(above,found.y-1));const bottom=Math.min(found.y+found.height+vPad,cellBounds.height-extra.top-gap,Math.max(below,found.y+found.height+1));const width=Math.max(MIN_WIDTH,found.width+hPad*2);const frame={x:found.x-hPad,y:top,width:width,height:Math.max(0,bottom-top)};const shift=own?Math.round(cellBounds.width-MARGIN-(frame.x+frame.width)):bare?Math.round(MARGIN-frame.x):0;setBoundsOrigin(objc,content,-shift,-extra.top);const bubbleRight=frame.x+frame.width;if(reply&&own&&preview){alignRight(objc,reply,preview,bubbleRight,shift);touched.reply=true;}else if(reply&&touched.reply){setBoundsOrigin(objc,reply,0,rectOf(objc.call(reply,'bounds')).y);touched.reply=false;}if(touched.reactions&&(!own||!measured.reactions||hashOf(objc,touched.reactions)!==hashOf(objc,measured.reactions))){setBoundsOrigin(objc,touched.reactions,0,rectOf(objc.call(touched.reactions,'bounds')).y);touched.reactions=null;}if(own&&measured.reactions&&measured.reactionsRect){alignRight(objc,measured.reactions,measured.reactionsRect,bubbleRight,shift);touched.reactions=measured.reactions;}const kind=own?'own':'other';if(touched.effect!==kind){objc.call(bubble,'setEffect:',glassEffect(state,own));touched.effect=kind;}const start=!state.known||!id||state.runStarts.has(id);const end=!state.known||!id||state.runEnds.has(id);const join=options.tight?JOIN_RADIUS:RADIUS;const near=function(first){return first?RADIUS:join;};const corners=own?[RADIUS,near(start),RADIUS,near(end)]:[near(start),RADIUS,near(end),RADIUS];shapeBubble(state,bubble,touched,corners);objc.call(bubble,'setFrame:',cgRect(objc,frame));objc.call(bubble,'setHidden:',emoji);objc.call(content,'sendSubviewToBack:',bubble);touched.last=\"content \"+Math.round(found.x)+\",\"+Math.round(found.y)+\" \"+Math.round(found.width)+\"x\"+Math.round(found.height)+\" \\u2192 bubble \"+Math.round(frame.x)+\",\"+Math.round(frame.y)+\" \"+Math.round(frame.width)+\"x\"+Math.round(frame.height)+\", shift \"+shift;const text=id&&extra.time>=TIME_ROOM?state.times.get(id):undefined;const label=timeLabelOf(objc,cell,Boolean(text));if(label){objc.call(label,'setHidden:',!text);if(text){objc.call(label,'setText:',text);objc.call(label,'setFrame:',cgRect(objc,{x:0,y:ROW_PAD+5,width:cellBounds.width,height:14}));objc.call(cell,'bringSubviewToFront:',label);}}})",
     location: "src/native/ios/bubbles.ts",
     version: "3.19.4"
 };
 var decorate = function() {
     var _e = [
         new global.Error(),
-        -22,
+        -27,
         -27
     ];
     var decorate = function decorate(state, cell) {
@@ -1228,11 +1290,16 @@ var decorate = function() {
         var hideName = Boolean(id && state.hiddenNames.has(id));
         var bare = state.dm && hideName && !own;
         var cellBounds = rectOf(objc.call(cell, 'bounds'));
-        var extra = extraHeight(state, id);
+        // The row lays out in the room it was sized with, even if what the channel says has changed since.
+        var extra = touched.sized && touched.sized.id === id ? {
+            top: touched.sized.top,
+            time: touched.sized.time
+        } : extraHeight(state, id);
         setNameHidden(objc, cell, touched, hideName, false);
         setAlpha(objc, ivar(objc, cell, '_timestampLabel'), touched, 'time', options.centeredTimes);
         setAlpha(objc, ivar(objc, cell, '_avatarWrapperView') ?? ivar(objc, cell, '_avatarView'), touched, 'avatar', own || bare);
-        var found = contentRect(objc, cell, content);
+        var measured = contentRect(objc, cell, content);
+        var found = measured.rect;
         var bubble = bubbleOf(state, content);
         var emoji = Boolean(id && state.emoji.has(id));
         if (!found || !bubble) {
@@ -1242,27 +1309,40 @@ var decorate = function() {
             return;
         }
         var gap = options.tight ? 1 : 3;
-        var top = Math.max(found.y - V_PAD, -extra.top + extra.time + gap);
-        var bottom = Math.min(found.y + found.height + V_PAD, cellBounds.height - extra.top - gap);
-        var width = Math.max(MIN_WIDTH, found.width + H_PAD * 2);
+        var reply = ivar(objc, cell, '_headerView');
+        var replyShown = Boolean(reply && !Boolean(objc.call(reply, 'isHidden')));
+        var preview = reply && replyShown ? contentRect(objc, cell, content, reply).rect : undefined;
+        var hPad = measured.text ? H_PAD : MEDIA_PAD;
+        var vPad = measured.text ? V_PAD : MEDIA_PAD;
+        var below = measured.reactionsRect ? measured.reactionsRect.y - ACCESSORY_GAP : Number.POSITIVE_INFINITY;
+        var above = preview ? preview.y + preview.height + ACCESSORY_GAP : Number.NEGATIVE_INFINITY;
+        var top = Math.max(found.y - vPad, -extra.top + extra.time + gap, Math.min(above, found.y - 1));
+        var bottom = Math.min(found.y + found.height + vPad, cellBounds.height - extra.top - gap, Math.max(below, found.y + found.height + 1));
+        var width = Math.max(MIN_WIDTH, found.width + hPad * 2);
         var frame = {
-            x: found.x - H_PAD,
+            x: found.x - hPad,
             y: top,
             width,
             height: Math.max(0, bottom - top)
         };
         var shift = own ? Math.round(cellBounds.width - MARGIN - (frame.x + frame.width)) : bare ? Math.round(MARGIN - frame.x) : 0;
         setBoundsOrigin(objc, content, -shift, -extra.top);
-        // A reply's preview above your own bubble ends at the bubble's right edge, but starts no further left than Discord put it.
-        var reply = ivar(objc, cell, '_headerView');
-        if (reply && own && !Boolean(objc.call(reply, 'isHidden'))) {
-            var preview = contentRect(objc, cell, content, reply);
-            var offset = preview ? Math.min(shift, Math.round(preview.x + preview.width - (frame.x + frame.width))) : 0;
-            setBoundsOrigin(objc, reply, offset, rectOf(objc.call(reply, 'bounds')).y);
+        // Over your own bubble, the reply preview and the reactions line up with its right edge, like in Messages.
+        var bubbleRight = frame.x + frame.width;
+        if (reply && own && preview) {
+            alignRight(objc, reply, preview, bubbleRight, shift);
             touched.reply = true;
         } else if (reply && touched.reply) {
             setBoundsOrigin(objc, reply, 0, rectOf(objc.call(reply, 'bounds')).y);
             touched.reply = false;
+        }
+        if (touched.reactions && (!own || !measured.reactions || hashOf(objc, touched.reactions) !== hashOf(objc, measured.reactions))) {
+            setBoundsOrigin(objc, touched.reactions, 0, rectOf(objc.call(touched.reactions, 'bounds')).y);
+            touched.reactions = null;
+        }
+        if (own && measured.reactions && measured.reactionsRect) {
+            alignRight(objc, measured.reactions, measured.reactionsRect, bubbleRight, shift);
+            touched.reactions = measured.reactions;
         }
         var kind = own ? 'own' : 'other';
         if (touched.effect !== kind) {
@@ -1290,9 +1370,9 @@ var decorate = function() {
         objc.call(bubble, 'setHidden:', emoji);
         objc.call(content, 'sendSubviewToBack:', bubble);
         touched.last = `content ${Math.round(found.x)},${Math.round(found.y)} ${Math.round(found.width)}x${Math.round(found.height)} → bubble ${Math.round(frame.x)},${Math.round(frame.y)} ${Math.round(frame.width)}x${Math.round(frame.height)}, shift ${shift}`;
-        var label = timeLabelOf(objc, cell, extra.time > 0);
+        var text = id && extra.time >= TIME_ROOM ? state.times.get(id) : undefined;
+        var label = timeLabelOf(objc, cell, Boolean(text));
         if (label) {
-            var text = id ? state.times.get(id) : undefined;
             objc.call(label, 'setHidden:', !text);
             if (text) {
                 objc.call(label, 'setText:', text);
@@ -1317,25 +1397,30 @@ var decorate = function() {
         contentRect,
         bubbleOf,
         setBoundsOrigin,
-        V_PAD,
-        MIN_WIDTH,
         H_PAD,
+        MEDIA_PAD,
+        V_PAD,
+        ACCESSORY_GAP,
+        MIN_WIDTH,
         MARGIN,
+        alignRight,
+        hashOf,
         glassEffect,
         JOIN_RADIUS,
         RADIUS,
         shapeBubble,
         cgRect,
+        TIME_ROOM,
         timeLabelOf,
         ROW_PAD
     };
-    decorate.__workletHash = 14475821447558;
-    decorate.__initData = _worklet_14475821447558_init_data;
+    decorate.__workletHash = 5325208568391;
+    decorate.__initData = _worklet_5325208568391_init_data;
     decorate.__stackDetails = _e;
     return decorate;
 }();
-/** Puts back what the plugin changed on a row, before Discord reuses it for another message. */ var _worklet_5757251397955_init_data = {
-    code: "(function reset_bubblesTs30(state,cell){const{touchedOf,setNameHidden,setAlpha,ivar,setBoundsOrigin,rectOf,BUBBLE_TAG,timeLabelOf}=this.__closure;var _ivar;const{objc:objc}=state;const touched=touchedOf(state,objc,cell);const content=objc.call(cell,'contentView');setNameHidden(objc,cell,touched,false,false);setAlpha(objc,ivar(objc,cell,'_timestampLabel'),touched,'time',false);setAlpha(objc,(_ivar=ivar(objc,cell,'_avatarWrapperView'))!==null&&_ivar!==void 0?_ivar:ivar(objc,cell,'_avatarView'),touched,'avatar',false);const reply=ivar(objc,cell,'_headerView');if(reply&&touched.reply)setBoundsOrigin(objc,reply,0,rectOf(objc.call(reply,'bounds')).y);touched.reply=false;if(content){setBoundsOrigin(objc,content,0,0);const bubble=objc.call(content,'viewWithTag:',BUBBLE_TAG);if(bubble)objc.call(bubble,'setHidden:',true);}const label=timeLabelOf(objc,cell,false);if(label)objc.call(label,'setHidden:',true);})",
+/** Puts back what the plugin changed on a row, before Discord reuses it for another message. */ var _worklet_15431548835129_init_data = {
+    code: "(function reset_bubblesTs31(state,cell){const{touchedOf,setNameHidden,setAlpha,ivar,setBoundsOrigin,rectOf,BUBBLE_TAG,timeLabelOf}=this.__closure;var _ivar;const{objc:objc}=state;const touched=touchedOf(state,objc,cell);const content=objc.call(cell,'contentView');setNameHidden(objc,cell,touched,false,false);setAlpha(objc,ivar(objc,cell,'_timestampLabel'),touched,'time',false);setAlpha(objc,(_ivar=ivar(objc,cell,'_avatarWrapperView'))!==null&&_ivar!==void 0?_ivar:ivar(objc,cell,'_avatarView'),touched,'avatar',false);const reply=ivar(objc,cell,'_headerView');if(reply&&touched.reply)setBoundsOrigin(objc,reply,0,rectOf(objc.call(reply,'bounds')).y);touched.reply=false;if(touched.reactions){setBoundsOrigin(objc,touched.reactions,0,rectOf(objc.call(touched.reactions,'bounds')).y);touched.reactions=null;}if(content){setBoundsOrigin(objc,content,0,0);const bubble=objc.call(content,'viewWithTag:',BUBBLE_TAG);if(bubble)objc.call(bubble,'setHidden:',true);}const label=timeLabelOf(objc,cell,false);if(label)objc.call(label,'setHidden:',true);})",
     location: "src/native/ios/bubbles.ts",
     version: "3.19.4"
 };
@@ -1355,6 +1440,10 @@ var reset = function() {
         var reply = ivar(objc, cell, '_headerView');
         if (reply && touched.reply) setBoundsOrigin(objc, reply, 0, rectOf(objc.call(reply, 'bounds')).y);
         touched.reply = false;
+        if (touched.reactions) {
+            setBoundsOrigin(objc, touched.reactions, 0, rectOf(objc.call(touched.reactions, 'bounds')).y);
+            touched.reactions = null;
+        }
         if (content) {
             setBoundsOrigin(objc, content, 0, 0);
             var bubble = objc.call(content, 'viewWithTag:', BUBBLE_TAG);
@@ -1373,13 +1462,13 @@ var reset = function() {
         BUBBLE_TAG,
         timeLabelOf
     };
-    reset.__workletHash = 5757251397955;
-    reset.__initData = _worklet_5757251397955_init_data;
+    reset.__workletHash = 15431548835129;
+    reset.__initData = _worklet_15431548835129_init_data;
     reset.__stackDetails = _e;
     return reset;
 }();
-var _worklet_12086484316825_init_data = {
-    code: "(function visibleCells_bubblesTs31(objc){const{listOf,CELL}=this.__closure;const app=objc.call(objc.getClass('UIApplication'),'sharedApplication');const stack=listOf(objc,objc.call(app,'windows'));const cells=[];let visited=0;while(stack.length&&visited<6000){const view=stack.pop();visited+=1;if(objc.className(view)===CELL){cells.push(view);continue;}for(const child of listOf(objc,objc.call(view,'subviews')))stack.push(child);}return cells;})",
+var _worklet_14129149163034_init_data = {
+    code: "(function visibleCells_bubblesTs32(objc){const{listOf,CELL}=this.__closure;const app=objc.call(objc.getClass('UIApplication'),'sharedApplication');const stack=listOf(objc,objc.call(app,'windows'));const cells=[];let visited=0;while(stack.length&&visited<6000){const view=stack.pop();visited+=1;if(objc.className(view)===CELL){cells.push(view);continue;}for(const child of listOf(objc,objc.call(view,'subviews')))stack.push(child);}return cells;})",
     location: "src/native/ios/bubbles.ts",
     version: "3.19.4"
 };
@@ -1409,8 +1498,8 @@ var visibleCells = function() {
         listOf,
         CELL
     };
-    visibleCells.__workletHash = 12086484316825;
-    visibleCells.__initData = _worklet_12086484316825_init_data;
+    visibleCells.__workletHash = 14129149163034;
+    visibleCells.__initData = _worklet_14129149163034_init_data;
     visibleCells.__stackDetails = _e;
     return visibleCells;
 }();
@@ -1418,8 +1507,8 @@ var visibleCells = function() {
  * @description Hooks Discord's message rows so each one is sized and styled as an iMessage bubble.
  * @param scope The UI scope whose hooks go when the plugin stops.
  * @param options The settings that shape the bubbles.
- */ var _worklet_5943198084332_init_data = {
-    code: "(function installBubbles_bubblesTs32(scope,options){const{holder,STATE_KEY,CELL,messageIdOf,setNameHidden,touchedOf,extraHeight,note,sizeOf,decorate,reset}=this.__closure;const objc=scope.objc;if(!objc)return;const state={objc:objc,options:options,known:false,dm:false,own:new Set(),hiddenNames:new Set(),runStarts:new Set(),runEnds:new Set(),emoji:new Set(),times:new Map(),touched:new Map(),effects:{},errors:[]};holder()[STATE_KEY]=state;objc.hook(CELL,'sizeThatFits:',{replace:function({self:self,args:args,original:original}){let extra=0;try{const{id:id}=messageIdOf(objc,self);setNameHidden(objc,self,touchedOf(state,objc,self),Boolean(id&&state.hiddenNames.has(id)),true);extra=extraHeight(state,id).total;}catch(error){note(state,error);}const size=sizeOf(original(...args));return objc.struct('CGSize',{width:size.width,height:size.height+extra});}});objc.hook(CELL,'layoutSubviews',{after:function({self:self}){try{decorate(state,self);}catch(error){note(state,error);}}});objc.hook(CELL,'prepareForReuse',{after:function({self:self}){try{reset(state,self);}catch(error){note(state,error);}}});})",
+ */ var _worklet_17347161047164_init_data = {
+    code: "(function installBubbles_bubblesTs33(scope,options){const{holder,STATE_KEY,CELL,messageIdOf,touchedOf,extraHeight,setNameHidden,note,sizeOf,decorate,reset}=this.__closure;const objc=scope.objc;if(!objc)return;const state={objc:objc,options:options,known:false,dm:false,own:new Set(),hiddenNames:new Set(),runStarts:new Set(),runEnds:new Set(),emoji:new Set(),times:new Map(),touched:new Map(),effects:{},errors:[]};holder()[STATE_KEY]=state;objc.hook(CELL,'sizeThatFits:',{replace:function({self:self,args:args,original:original}){let extra=0;try{const{id:id}=messageIdOf(objc,self);const touched=touchedOf(state,objc,self);const room=extraHeight(state,id);setNameHidden(objc,self,touched,Boolean(id&&state.hiddenNames.has(id)),true);touched.sized={id:id,top:room.top,time:room.time};extra=room.total;}catch(error){note(state,error);}const size=sizeOf(original(...args));return objc.struct('CGSize',{width:size.width,height:size.height+extra});}});objc.hook(CELL,'layoutSubviews',{after:function({self:self}){try{decorate(state,self);}catch(error){note(state,error);}}});objc.hook(CELL,'prepareForReuse',{after:function({self:self}){try{reset(state,self);}catch(error){note(state,error);}}});})",
     location: "src/native/ios/bubbles.ts",
     version: "3.19.4"
 };
@@ -1455,8 +1544,15 @@ var installBubbles = function() {
                 try {
                     var id = messageIdOf(objc, self).id;
                     // The name row leaves Discord's layout before it sizes the row, so the row closes up where it was.
-                    setNameHidden(objc, self, touchedOf(state, objc, self), Boolean(id && state.hiddenNames.has(id)), true);
-                    extra = extraHeight(state, id).total;
+                    var touched = touchedOf(state, objc, self);
+                    var room = extraHeight(state, id);
+                    setNameHidden(objc, self, touched, Boolean(id && state.hiddenNames.has(id)), true);
+                    touched.sized = {
+                        id,
+                        top: room.top,
+                        time: room.time
+                    };
+                    extra = room.total;
                 } catch (error) {
                     note(state, error);
                 }
@@ -1493,24 +1589,24 @@ var installBubbles = function() {
         STATE_KEY,
         CELL,
         messageIdOf,
-        setNameHidden,
         touchedOf,
         extraHeight,
+        setNameHidden,
         note,
         sizeOf,
         decorate,
         reset
     };
-    installBubbles.__workletHash = 5943198084332;
-    installBubbles.__initData = _worklet_5943198084332_init_data;
+    installBubbles.__workletHash = 17347161047164;
+    installBubbles.__initData = _worklet_17347161047164_init_data;
     installBubbles.__stackDetails = _e;
     return installBubbles;
 }();
 /**
  * @description Hands the UI thread what the open channel's messages say, and lays the rows on screen out again.
  * @param conversation Whose messages are whose, where runs start and end, emoji-only messages and centered times.
- */ var _worklet_17142784708481_init_data = {
-    code: "(function setConversation_bubblesTs33(conversation){const{holder,STATE_KEY,visibleCells,note}=this.__closure;const state=holder()[STATE_KEY];if(!state)return;state.known=true;state.dm=conversation.dm;state.own=new Set(conversation.own);state.hiddenNames=new Set(conversation.hiddenNames);state.runStarts=new Set(conversation.runStarts);state.runEnds=new Set(conversation.runEnds);state.emoji=new Set(conversation.emoji);state.times=new Map(Object.entries(conversation.times));try{for(const cell of visibleCells(state.objc))state.objc.call(cell,'setNeedsLayout');}catch(error){note(state,error);}})",
+ */ var _worklet_13712224540070_init_data = {
+    code: "(function setConversation_bubblesTs34(conversation){const{holder,STATE_KEY,visibleCells,note}=this.__closure;const state=holder()[STATE_KEY];if(!state)return;state.known=true;state.dm=conversation.dm;state.own=new Set(conversation.own);state.hiddenNames=new Set(conversation.hiddenNames);state.runStarts=new Set(conversation.runStarts);state.runEnds=new Set(conversation.runEnds);state.emoji=new Set(conversation.emoji);state.times=new Map(Object.entries(conversation.times));try{for(const cell of visibleCells(state.objc))state.objc.call(cell,'setNeedsLayout');}catch(error){note(state,error);}})",
     location: "src/native/ios/bubbles.ts",
     version: "3.19.4"
 };
@@ -1543,15 +1639,15 @@ var setConversation = function() {
         visibleCells,
         note
     };
-    setConversation.__workletHash = 17142784708481;
-    setConversation.__initData = _worklet_17142784708481_init_data;
+    setConversation.__workletHash = 13712224540070;
+    setConversation.__initData = _worklet_13712224540070_init_data;
     setConversation.__stackDetails = _e;
     return setConversation;
 }();
 /**
  * @description Gives every row on screen back Discord's own look, when the plugin stops.
- */ var _worklet_801536083447_init_data = {
-    code: "(function removeBubbles_bubblesTs34(){const{holder,STATE_KEY,visibleCells,reset,BUBBLE_TAG,note}=this.__closure;const state=holder()[STATE_KEY];if(!state)return;for(const cell of visibleCells(state.objc)){try{reset(state,cell);const content=state.objc.call(cell,'contentView');const bubble=content?state.objc.call(content,'viewWithTag:',BUBBLE_TAG):null;if(bubble)state.objc.call(bubble,'removeFromSuperview');}catch(error){note(state,error);}}holder()[STATE_KEY]=undefined;})",
+ */ var _worklet_3451569295638_init_data = {
+    code: "(function removeBubbles_bubblesTs35(){const{holder,STATE_KEY,visibleCells,reset,BUBBLE_TAG,note}=this.__closure;const state=holder()[STATE_KEY];if(!state)return;for(const cell of visibleCells(state.objc)){try{reset(state,cell);const content=state.objc.call(cell,'contentView');const bubble=content?state.objc.call(content,'viewWithTag:',BUBBLE_TAG):null;if(bubble)state.objc.call(bubble,'removeFromSuperview');}catch(error){note(state,error);}}holder()[STATE_KEY]=undefined;})",
     location: "src/native/ios/bubbles.ts",
     version: "3.19.4"
 };
@@ -1584,13 +1680,13 @@ var removeBubbles = function() {
         BUBBLE_TAG,
         note
     };
-    removeBubbles.__workletHash = 801536083447;
-    removeBubbles.__initData = _worklet_801536083447_init_data;
+    removeBubbles.__workletHash = 3451569295638;
+    removeBubbles.__initData = _worklet_3451569295638_init_data;
     removeBubbles.__stackDetails = _e;
     return removeBubbles;
 }();
-var _worklet_5707070086670_init_data = {
-    code: "(function describeTree_bubblesTs35(objc,root,lines){const{rectOf,listOf}=this.__closure;const stack=[{view:root,depth:0}];let count=0;while(stack.length&&count<70){var _objc$className;const{view:view,depth:depth}=stack.pop();const frame=rectOf(objc.call(view,'frame'));const hidden=Boolean(objc.call(view,'isHidden'));const alpha=Number(objc.call(view,'alpha'));const name=(_objc$className=objc.className(view))!==null&&_objc$className!==void 0?_objc$className:'?';const flags=[hidden?'hidden':'',alpha<1?\"alpha \"+alpha.toFixed(2):'',objc.respondsTo(view,'layoutManager')?'layoutManager':'',objc.respondsTo(view,'attributedText')?'attributedText':''].filter(Boolean).join(' ');count+=1;lines.push(\"\"+'  '.repeat(depth+1)+name+\" \"+Math.round(frame.x)+\",\"+Math.round(frame.y)+\" \"+Math.round(frame.width)+\"x\"+Math.round(frame.height)+(flags?\" [\"+flags+\"]\":''));if(depth<9){const children=listOf(objc,objc.call(view,'subviews'));for(let index=children.length-1;index>=0;index--)stack.push({view:children[index],depth:depth+1});}}})",
+var _worklet_4280318358925_init_data = {
+    code: "(function describeTree_bubblesTs36(objc,root,lines){const{rectOf,listOf}=this.__closure;const stack=[{view:root,depth:0}];let count=0;while(stack.length&&count<70){var _objc$className;const{view:view,depth:depth}=stack.pop();const frame=rectOf(objc.call(view,'frame'));const hidden=Boolean(objc.call(view,'isHidden'));const alpha=Number(objc.call(view,'alpha'));const name=(_objc$className=objc.className(view))!==null&&_objc$className!==void 0?_objc$className:'?';const flags=[hidden?'hidden':'',alpha<1?\"alpha \"+alpha.toFixed(2):'',objc.respondsTo(view,'layoutManager')?'layoutManager':'',objc.respondsTo(view,'attributedText')?'attributedText':''].filter(Boolean).join(' ');count+=1;lines.push(\"\"+'  '.repeat(depth+1)+name+\" \"+Math.round(frame.x)+\",\"+Math.round(frame.y)+\" \"+Math.round(frame.width)+\"x\"+Math.round(frame.height)+(flags?\" [\"+flags+\"]\":''));if(depth<9){const children=listOf(objc,objc.call(view,'subviews'));for(let index=children.length-1;index>=0;index--)stack.push({view:children[index],depth:depth+1});}}})",
     location: "src/native/ios/bubbles.ts",
     version: "3.19.4"
 };
@@ -1635,16 +1731,16 @@ var describeTree = function() {
         rectOf,
         listOf
     };
-    describeTree.__workletHash = 5707070086670;
-    describeTree.__initData = _worklet_5707070086670_init_data;
+    describeTree.__workletHash = 4280318358925;
+    describeTree.__initData = _worklet_4280318358925_init_data;
     describeTree.__stackDetails = _e;
     return describeTree;
 }();
 /**
  * @description Describes the message rows on screen, for pasting to Claude when bubbles look wrong. Message text is left out.
  * @returns The report.
- */ var _worklet_14579186400319_init_data = {
-    code: "(function describeBubbles_bubblesTs36(){const{holder,STATE_KEY,visibleCells,messageIdOf,hashOf,ivar,send,rectOf,describeTree}=this.__closure;const state=holder()[STATE_KEY];if(!state)return'iMessage Bubbles is not running on this thread.';const{objc:objc}=state;const lines=['# iMessage Bubbles 2.0.0',\"known \"+state.known+\" dm \"+state.dm+\" own \"+state.own.size+\" hiddenNames \"+state.hiddenNames.size+\" runs \"+state.runStarts.size+\"/\"+state.runEnds.size+\" emoji \"+state.emoji.size+\" times \"+state.times.size,\"glass \"+Boolean(objc.getClass('UIGlassEffect'))+\" corners \"+Boolean(objc.getClass('UICornerConfiguration')),...state.errors.map(function(error){return\"error: \"+error;})];const cells=visibleCells(objc).slice(0,8);for(const cell of cells){var _touched$last;const{id:id,path:path}=messageIdOf(objc,cell);const touched=state.touched.get(hashOf(objc,cell));const header=ivar(objc,cell,'_messageHeaderView');const content=objc.call(cell,'contentView');const model=send(objc,cell,'viewModel');lines.push('',\"## row \"+Math.round(rectOf(objc.call(cell,'frame')).y)+\" (\"+path+\")\",\"own \"+Boolean(id&&state.own.has(id))+\" hideName \"+Boolean(id&&state.hiddenNames.has(id))+\" start \"+Boolean(id&&state.runStarts.has(id))+\" end \"+Boolean(id&&state.runEnds.has(id))+\" header \"+(header?Boolean(objc.call(header,'isHidden'))?'hidden':'shown':'none'),\"viewModel \"+(model?objc.className(model):'none')+(model?\" id selectors: \"+(['messageId','messageID','id','identifier','message'].filter(function(selector){return objc.respondsTo(model,selector);}).join(', ')||'none'):''),\"last: \"+((_touched$last=touched===null||touched===void 0?void 0:touched.last)!==null&&_touched$last!==void 0?_touched$last:'not styled'));if(content)describeTree(objc,content,lines);}return lines.join('\\n');})",
+ */ var _worklet_14361291017631_init_data = {
+    code: "(function describeBubbles_bubblesTs37(){const{holder,STATE_KEY,visibleCells,messageIdOf,hashOf,ivar,send,rectOf,describeTree}=this.__closure;const state=holder()[STATE_KEY];if(!state)return'iMessage Bubbles is not running on this thread.';const{objc:objc}=state;const lines=['# iMessage Bubbles 2.1.0',\"known \"+state.known+\" dm \"+state.dm+\" own \"+state.own.size+\" hiddenNames \"+state.hiddenNames.size+\" runs \"+state.runStarts.size+\"/\"+state.runEnds.size+\" emoji \"+state.emoji.size+\" times \"+state.times.size,\"glass \"+Boolean(objc.getClass('UIGlassEffect'))+\" corners \"+Boolean(objc.getClass('UICornerConfiguration')),...state.errors.map(function(error){return\"error: \"+error;})];const cells=visibleCells(objc).slice(0,8);for(const cell of cells){var _touched$last;const{id:id,path:path}=messageIdOf(objc,cell);const touched=state.touched.get(hashOf(objc,cell));const header=ivar(objc,cell,'_messageHeaderView');const content=objc.call(cell,'contentView');const model=send(objc,cell,'viewModel');lines.push('',\"## row \"+Math.round(rectOf(objc.call(cell,'frame')).y)+\" (\"+path+\")\",\"own \"+Boolean(id&&state.own.has(id))+\" hideName \"+Boolean(id&&state.hiddenNames.has(id))+\" start \"+Boolean(id&&state.runStarts.has(id))+\" end \"+Boolean(id&&state.runEnds.has(id))+\" header \"+(header?Boolean(objc.call(header,'isHidden'))?'hidden':'shown':'none'),\"viewModel \"+(model?objc.className(model):'none')+(model?\" id selectors: \"+(['messageId','messageID','id','identifier','message'].filter(function(selector){return objc.respondsTo(model,selector);}).join(', ')||'none'):''),\"last: \"+((_touched$last=touched===null||touched===void 0?void 0:touched.last)!==null&&_touched$last!==void 0?_touched$last:'not styled'));if(content)describeTree(objc,content,lines);}return lines.join('\\n');})",
     location: "src/native/ios/bubbles.ts",
     version: "3.19.4"
 };
@@ -1674,7 +1770,7 @@ var describeBubbles = function() {
         if (!state) return 'iMessage Bubbles is not running on this thread.';
         var objc = state.objc;
         var lines = [
-            '# iMessage Bubbles 2.0.0',
+            '# iMessage Bubbles 2.1.0',
             `known ${state.known} dm ${state.dm} own ${state.own.size} hiddenNames ${state.hiddenNames.size} runs ${state.runStarts.size}/${state.runEnds.size} emoji ${state.emoji.size} times ${state.times.size}`,
             `glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))}`,
             ...state.errors.map((error)=>`error: ${error}`)
@@ -1694,8 +1790,8 @@ var describeBubbles = function() {
         rectOf,
         describeTree
     };
-    describeBubbles.__workletHash = 14579186400319;
-    describeBubbles.__initData = _worklet_14579186400319_init_data;
+    describeBubbles.__workletHash = 14361291017631;
+    describeBubbles.__initData = _worklet_14361291017631_init_data;
     describeBubbles.__stackDetails = _e;
     return describeBubbles;
 }();
