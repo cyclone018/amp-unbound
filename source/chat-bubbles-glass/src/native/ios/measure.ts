@@ -79,12 +79,12 @@ export function createMeasure({ objc, media, highlight, inset: readInset }: Meas
 	}
 
 	/**
-	 * @param ownHeading The width of the "time · You" label that replaces the name on the user's own messages, when it
-	 * does, so the bubble fits that label instead of the name and badges.
+	 * @param hideName Whether the message's name row is hidden, as on the user's own messages, so the bubble wraps the
+	 * message alone and leaves the name row out.
 	 */
 	return async function measure(
 		cell: NativeObjectHandle,
-		ownHeading?: number,
+		hideName = false,
 	): Promise<Measured | undefined> {
 		const nodes = (await objc.snapshot(cell, SNAPSHOT)) as SnapshotNode[];
 		const measured = messageLayout(nodes);
@@ -99,8 +99,8 @@ export function createMeasure({ objc, media, highlight, inset: readInset }: Meas
 		const dynamic = style.layout === BubbleLayout.dynamic;
 		const spot = headingSpot(style, layout.heading);
 		const { quoted } = spot;
-		// The user's own "12:57 · You" label always sits inside the bubble's top, even where a name would sit outside.
-		const inside = spot.inside || (ownHeading !== undefined && Boolean(layout.heading) && !quoted);
+		// A hidden name row stays out of the bubble, so the bubble wraps the message alone.
+		const inside = spot.inside && !(hideName && !quoted);
 		const lifted = !inside && style.roomyRows && dynamic ? style.verticalPadding : 0;
 		const heading = {
 			heading: layout.heading,
@@ -150,7 +150,7 @@ export function createMeasure({ objc, media, highlight, inset: readInset }: Meas
 		// Discord already lays the content in by the inset, so the bubble's padding sits inside the body.
 		const inset = readInset();
 		const padding = style.horizontalPadding;
-		const named =
+		const room =
 			inside && layout.heading
 				? headingRoom(
 						layout.heading,
@@ -159,11 +159,6 @@ export function createMeasure({ objc, media, highlight, inset: readInset }: Meas
 						quoted,
 					)
 				: undefined;
-		// On the user's own messages the name row shows only the short label, so it needs only that label's room.
-		const room =
-			named && ownHeading !== undefined && !quoted
-				? { ...named, minWidth: ownHeading + padding * 2 }
-				: named;
 		const body = {
 			...layout.body,
 			x: layout.body.x + inset,

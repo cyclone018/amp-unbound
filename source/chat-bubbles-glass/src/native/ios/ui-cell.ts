@@ -16,12 +16,10 @@ const DECORATION_TAG = 0x0b0b28;
 const QUOTE_TAG = 0x0b0b29;
 const REPLY_ICON_TAG = 0x0b0b2a;
 const REPLY_BUBBLE_TAG = 0x0b0b2b;
-const OWN_LABEL_TAG = 0x0b0b2c;
+/** Marks a name row this plugin hid, so it knows to show it again. */
+const OWN_HEADER_HIDDEN_TAG = 0x0b0b2c;
 /** Marks an avatar holder this plugin hid, so it knows to show it again. */
 const OWN_AVATAR_HIDDEN_TAG = 0x0b0b2d;
-const OWN_LABEL_FONT_SIZE = 13;
-/** `NSTextAlignmentRight`. */
-const ALIGN_RIGHT = 2;
 const TRUNCATE_END = 2;
 const MAX_REFITS = 4;
 const WIDTH_SLACK = 0.5;
@@ -91,8 +89,8 @@ export type PaintedCell = Box & {
 	contentShift?: number;
 	/** Hides the cell's avatar, beside a right-aligned own message. */
 	hideAvatar?: boolean;
-	/** The "12:57 · You" label that replaces the name row on the user's own messages, in the bubble's coordinates. */
-	ownLabel?: { text: string; frame: Box };
+	/** Hides the name, badges and time, on the user's own messages. */
+	hideHeader?: boolean;
 };
 
 export type CellState = {
@@ -925,64 +923,27 @@ function setOwnAvatarHidden(objc: NativeObjCBridge, cell: NativeObjectHandle, hi
 }
 
 /**
- * @description Shows the user's own label in place of the name row: hides Discord's name, badges and time, and draws
- * "12:57 · You" right-aligned at the top of the bubble. Without a label, puts the name row back.
+ * @description Hides the name row (name, badges and time) on the user's own messages, and shows it again on a cell
+ * that hid it before, such as one Discord reuses for someone else's message.
  */
-function paintOwnLabel(
-	objc: NativeObjCBridge,
-	cell: NativeObjectHandle,
-	painted: PaintedCell,
-) {
+function paintOwnHeader(objc: NativeObjCBridge, cell: NativeObjectHandle, hide: boolean) {
 	'worklet';
-	const label = painted.ownLabel;
 	const header = objc.getIvar(cell, '_messageHeaderView') as NativeObjectHandle | null;
 	const time = objc.getIvar(cell, '_timestampLabel') as NativeObjectHandle | null;
-	const existing = objc.invoke(cell, 'viewWithTag:', [OWN_LABEL_TAG]) as NativeObjectHandle | null;
 
-	if (!label) {
-		// Only a cell this label hid the name row of gets it back; other rows stay as Discord drew them.
-		if (existing && !objc.invoke(existing, 'isHidden', [])) {
-			objc.invoke(existing, 'setHidden:', [true]);
-			if (header) objc.invoke(header, 'setAlpha:', [1]);
-		}
+	if (!header) return;
 
-		return;
+	const ours = Number(objc.invoke(header, 'tag', [])) === OWN_HEADER_HIDDEN_TAG;
+
+	if (hide) {
+		objc.invoke(header, 'setAlpha:', [0]);
+		objc.invoke(header, 'setTag:', [OWN_HEADER_HIDDEN_TAG]);
+		if (time) objc.invoke(time, 'setAlpha:', [0]);
+	} else if (ours) {
+		objc.invoke(header, 'setAlpha:', [1]);
+		objc.invoke(header, 'setTag:', [0]);
+		if (time) objc.invoke(time, 'setAlpha:', [1]);
 	}
-
-	// Discord's name, badges and time hide first, so they stay hidden even if the label can't be drawn.
-	if (header) objc.invoke(header, 'setAlpha:', [0]);
-	if (time) objc.invoke(time, 'setAlpha:', [0]);
-
-	let view = existing;
-
-	if (!view) {
-		view = objc.call(objc.getClass('UILabel') as NativeObjectHandle, 'new') as NativeObjectHandle | null;
-
-		if (!view) return;
-
-		const UIFont = objc.getClass('UIFont') as NativeObjectHandle;
-		const UIColor = objc.getClass('UIColor') as NativeObjectHandle;
-
-		objc.invoke(view, 'setTag:', [OWN_LABEL_TAG]);
-		objc.invoke(view, 'setUserInteractionEnabled:', [false]);
-		objc.invoke(view, 'setTextAlignment:', [ALIGN_RIGHT]);
-		objc.invoke(view, 'setFont:', [objc.call(UIFont, 'systemFontOfSize:', OWN_LABEL_FONT_SIZE)]);
-		objc.invoke(view, 'setTextColor:', [objc.call(UIColor, 'secondaryLabelColor')]);
-		objc.invoke(cell, 'addSubview:', [view]);
-	}
-
-	// On the cell itself, above Discord's content, which can cover anything drawn in the bubble behind it.
-	objc.invoke(cell, 'bringSubviewToFront:', [view]);
-	objc.invoke(view, 'setText:', [label.text]);
-	objc.invoke(view, 'setFrame:', [
-		cgRect(objc, {
-			x: painted.x + label.frame.x,
-			y: painted.y + label.frame.y,
-			width: label.frame.width,
-			height: label.frame.height,
-		}),
-	]);
-	objc.invoke(view, 'setHidden:', [false]);
 }
 
 function unqueue(state: CellState, messageId: string) {
@@ -1096,7 +1057,7 @@ export function paintCell(
 	paintQuote(objc, cell, fill, paint?.quote, true, paint?.replyBubble, !paint);
 	paintPicture(objc, state, cache, cell, painted, messageId);
 	shiftContent(objc, cell, painted.contentShift ?? 0);
-	paintOwnLabel(objc, cell, painted);
+	paintOwnHeader(objc, cell, Boolean(painted.hideHeader));
 
 	setOwnAvatarHidden(objc, cell, Boolean(painted.hideAvatar));
 }
@@ -1133,10 +1094,6 @@ export function paintUnmeasured(
 export function resetCell(objc: NativeObjCBridge, cell: NativeObjectHandle) {
 	'worklet';
 	shiftContent(objc, cell, 0);
-
-	const header = objc.getIvar(cell, '_messageHeaderView') as NativeObjectHandle | null;
-
-	if (header) objc.invoke(header, 'setAlpha:', [1]);
 	moveViews(objc, cell, { name: NO_MOVE, avatar: NO_MOVE, reply: NO_MOVE });
 	clipName(objc, cell, undefined);
 	restoreNameRow(objc, cell);
@@ -1147,10 +1104,7 @@ export function resetCell(objc: NativeObjCBridge, cell: NativeObjectHandle) {
 	paintQuote(objc, cell, null, undefined, false);
 	setAvatarShown(objc, cell, true);
 	setOwnAvatarHidden(objc, cell, false);
-
-	const label = objc.invoke(cell, 'viewWithTag:', [OWN_LABEL_TAG]) as NativeObjectHandle | null;
-
-	if (label) objc.invoke(label, 'setHidden:', [true]);
+	paintOwnHeader(objc, cell, false);
 	hidePicture(objc, cell);
 }
 

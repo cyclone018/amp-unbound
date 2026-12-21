@@ -64,8 +64,8 @@ export type CachedBubble = {
 	contentShift?: number;
 	/** Hides the avatar beside a right-aligned own message. */
 	hideAvatar?: boolean;
-	/** The "12:57 · You" label that replaces the name row on the user's own messages. */
-	ownLabel?: { text: string; frame: { x: number; y: number; width: number; height: number } };
+	/** Hides the name, badges and time, on the user's own messages. */
+	hideHeader?: boolean;
 };
 
 type ColorEvent = {

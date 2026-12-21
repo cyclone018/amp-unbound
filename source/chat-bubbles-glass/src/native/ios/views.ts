@@ -61,8 +61,6 @@ import { isStandaloneCellAsync } from '~/native/ios/standalone-cell';
 import { AVATAR_TAG } from '~/native/ios/ui-cell';
 
 const BUBBLE_TAG = 0x0b0b1e;
-/** The own-message label's tag, as `ui-cell.ts` sets it. */
-const OWN_LABEL_TAG = 0x0b0b2c;
 const MAX_NESTED_CHECKS = 256;
 const REUSE_SETTLE_MS = 150;
 const PLACEMENT_WORKERS = 3;
@@ -92,23 +90,6 @@ type Sender = {
  */
 const DEFAULT_AVATAR_WIDTH = 40;
 const OWN_AVATAR_GAP = 8;
-const OWN_LABEL_HEIGHT = 18;
-/** Average width of a character of the 13 pt label, in points, with a little slack so the text never truncates. */
-const OWN_LABEL_CHAR_WIDTH = 7.4;
-
-/** The text of the label on the user's own messages: the time and "You", or just "You" without a time. */
-export function ownLabelText(time: string | undefined): string {
-	// Discord's timestamp can carry more after a bullet, such as the platform; the label keeps the time.
-	const clock = time?.split(/\s+[•·]\s+/)[0]?.trim();
-
-	return clock ? `${clock} · You` : 'You';
-}
-
-/** The label's width, estimated from its length. */
-export function ownLabelWidth(text: string): number {
-	return Math.ceil(text.length * OWN_LABEL_CHAR_WIDTH) + 4;
-}
-
 /** Swaps a `CACornerMask`'s left and right corners, for a bubble whose group lines up on the right. */
 export function mirrorCorners(mask: number): number {
 	const minXMinY = 1;
@@ -238,23 +219,6 @@ export function drawIOSBubbles({ objc, ui }: NativeBridge) {
 		return `${Math.round(width)}x${Math.round(height)}@${Math.round(readRect(content).y)}#${nameViews}`;
 	}
 
-	/** Reads the cell's timestamp text, such as "12:57". */
-	/** Reads the cell's timestamp text, such as "12:57"; never throws, so placement always goes on. */
-	async function timeTextOf(cell: NativeObjectHandle): Promise<string | undefined> {
-		try {
-			const label = objc.getIvar(cell, '_timestampLabel') as NativeObjectHandle | null;
-
-			if (!label || !objc.respondsTo(label, 'text')) return undefined;
-
-			const text = await objc.invokeAsync(label, 'text', []);
-
-			return typeof text === 'string' ? text : undefined;
-		} catch {
-			// The label shows "You" alone.
-			return undefined;
-		}
-	}
-
 	async function senderOf(key: string, cell: NativeObjectHandle): Promise<Sender> {
 		const known = senders.get(key);
 
@@ -326,9 +290,9 @@ export function drawIOSBubbles({ objc, ui }: NativeBridge) {
 		const appearance = currentAppearance();
 		const ownRight =
 			sender.own && appearance.ownRight && appearance.layout !== BubbleLayout.card;
-		// On the user's own messages, "12:57 · You" replaces the name and badges; the bubble is measured to fit it.
-		const ownText = ownRight && appearance.ownYou ? ownLabelText(await timeTextOf(cell)) : undefined;
-		const measured = await measure(cell, ownText ? ownLabelWidth(ownText) : undefined);
+		// On the user's own messages the name, badges and time hide, and the bubble wraps the message alone.
+		const hideOwnName = ownRight && appearance.ownYou;
+		const measured = await measure(cell, hideOwnName);
 
 		if (disposed) return;
 
@@ -386,19 +350,7 @@ export function drawIOSBubbles({ objc, ui }: NativeBridge) {
 		const avatarShift = ownAvatar
 			? Math.round(cellWidth - style.ownMargin - avatarWidth - (measured.avatar.x + contentShift))
 			: 0;
-		// The label sits in the bubble's top row, where measuring left room for it.
-		const ownLabel =
-			ownText && startsGroup && measured.inside && measured.heading && !measured.quoted
-				? {
-						text: ownText,
-						frame: {
-							x: frame.width - style.horizontalPadding - ownLabelWidth(ownText),
-							y: style.verticalPadding,
-							width: ownLabelWidth(ownText),
-							height: OWN_LABEL_HEIGHT,
-						},
-					}
-				: undefined;
+		const hideHeader = hideOwnName && startsGroup && !measured.quoted;
 		const tail = bubbleTail(style.tail, { start, end });
 		const color = sender.own ? style.ownColor : style.color;
 		const shape = cornerShape(
@@ -417,12 +369,7 @@ export function drawIOSBubbles({ objc, ui }: NativeBridge) {
 		const drawn = {
 			...frame,
 			x: frame.x + contentShift,
-			// Under a label wider than the message, the text moves right too, to line up under the label's right edge.
-			contentShift:
-				contentShift +
-				(ownLabel
-					? Math.max(0, Math.round(frame.width - style.horizontalPadding * 2 - measured.bodyWidth))
-					: 0),
+			contentShift,
 			hideAvatar: rightAligned && style.hideOwnAvatar,
 			cellWidth,
 			...shape,
@@ -441,7 +388,7 @@ export function drawIOSBubbles({ objc, ui }: NativeBridge) {
 			...(measured.mention
 				? mentionPaint(color, measured.mention, style.mention)
 				: { color }),
-			...(ownLabel ? { ownLabel } : {}),
+			...(hideHeader ? { hideHeader } : {}),
 			paint: {
 				...cellPaint(
 					measured,
@@ -565,8 +512,6 @@ export function drawIOSBubbles({ objc, ui }: NativeBridge) {
 	ui.run(installRowPadding, scope, IOSClass.messageCell, IOSClass.contentView, [
 		BUBBLE_TAG,
 		AVATAR_TAG,
-		// The "12:57 · You" label slides with swipe to reply too.
-		OWN_LABEL_TAG,
 	]);
 	ui.run(installMovedTaps, scope, IOSClass.messageCell);
 	let resizeQueued = false;

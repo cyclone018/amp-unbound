@@ -99,6 +99,6 @@
 	"OWN_RIGHT_SUBTITLE": "Moves your own messages to the right side, like iMessage. Others stay on the left.",
 	"HIDE_OWN_AVATAR": "Hide your avatar",
 	"HIDE_OWN_AVATAR_SUBTITLE": "Hides your avatar beside your own messages. Off puts it on the right, beside your bubbles.",
-	"OWN_YOU": "Show “You” instead of your name",
-	"OWN_YOU_SUBTITLE": "Replaces your name and badges with the time and “You”, right-aligned, on your own messages."
+	"OWN_YOU": "Hide your name and time",
+	"OWN_YOU_SUBTITLE": "Shows only the message on your own messages, like iMessage. Off keeps Discord’s name row."
 }

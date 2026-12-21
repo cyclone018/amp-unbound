@@ -203,9 +203,9 @@ declare module '@unbound-app/i18n' {
 		readonly HIDE_OWN_AVATAR: string;
 		/** Hides your avatar beside your own messages. Off puts it on the right, beside your bubbles. */
 		readonly HIDE_OWN_AVATAR_SUBTITLE: string;
-		/** Show “You” instead of your name */
+		/** Hide your name and time */
 		readonly OWN_YOU: string;
-		/** Replaces your name and badges with the time and “You”, right-aligned, on your own messages. */
+		/** Shows only the message on your own messages, like iMessage. Off keeps Discord’s name row. */
 		readonly OWN_YOU_SUBTITLE: string;
 	};
 

@@ -290,15 +290,3 @@ describe('right-aligned own messages', () => {
 	});
 });
 
-describe('your own label', () => {
-	test('shows the time and "You", dropping anything after the time', async () => {
-		const { ownLabelText, ownLabelWidth } = await import('~/native/ios/views');
-
-		expect(ownLabelText('12:57')).toBe('12:57 · You');
-		expect(ownLabelText('12:57 • Mobile')).toBe('12:57 · You');
-		expect(ownLabelText('Today at 4:02 PM')).toBe('Today at 4:02 PM · You');
-		expect(ownLabelText(undefined)).toBe('You');
-		expect(ownLabelWidth('12:57 · You')).toBeGreaterThan(70);
-		expect(ownLabelWidth('12:57 · You')).toBeLessThan(110);
-	});
-});

@@ -217,49 +217,30 @@ describe('ui cell', () => {
 });
 
 describe('own messages', () => {
-	test('hide the name row and draw the "You" label in the bubble', () => {
+	test('hide the name row and time, and show them again when the cell holds someone else\'s message', () => {
 		const objc = fakeObjC();
 		const row = cell('9');
 		const time = view('UILabel');
 		row.ivars._timestampLabel = time;
-		const content = view('UIView', rect(0, 0, 402, 60));
-		row.ivars.contentView = content;
-		const bubble = view('UIView', rect(200, 0, 180, 60));
-		const fill = view('UIView');
-		bubble.tag = 0x0b0b1e;
-		bubble.subviews.push(fill);
-		row.subviews.push(bubble);
+		const header = row.ivars._messageHeaderView as FakeView;
 
-		paintCell(objc, state(), new Map(), handle(row), handle(fill), {
-			x: 200,
-			y: 0,
-			width: 180,
-			height: 60,
-			contentShift: 120,
-			ownLabel: { text: '13:17 · You', frame: { x: 70, y: 10, width: 90, height: 18 } },
-		}, '9');
-
-		expect((row.ivars._messageHeaderView as FakeView).alpha).toBe(0);
+		paintCell(objc, state(), new Map(), handle(row), null, { x: 200, y: 0, width: 180, height: 60, hideHeader: true }, '9');
+		expect(header.alpha).toBe(0);
 		expect(time.alpha).toBe(0);
-		// Drawn on the cell above Discord's content, at the bubble's position plus the label's offset.
-		expect(find(row, 0x0b0b2c)?.frame).toEqual(rect(270, 10, 90, 18));
 
-		// A row that isn't the user's gets its name row back.
-		paintCell(objc, state(), new Map(), handle(row), handle(fill), { x: 0, y: 0, width: 10, height: 10 }, '9');
-		expect((row.ivars._messageHeaderView as FakeView).alpha).toBe(1);
-		expect(find(row, 0x0b0b2c)?.hidden).toBe(true);
+		paintCell(objc, state(), new Map(), handle(row), null, { x: 0, y: 0, width: 10, height: 10 }, '9');
+		expect(header.alpha).toBe(1);
+		expect(time.alpha).toBe(1);
 	});
 
-	test('show the avatar again only after hiding it themselves', () => {
+	test("leave a name row the plugin didn't hide as it is", () => {
 		const objc = fakeObjC();
-		const row = cell('11');
-		const wrapper = row.ivars._avatarWrapperView as FakeView;
+		const row = cell('12');
+		const header = row.ivars._messageHeaderView as FakeView;
+		header.alpha = 0.5;
 
-		paintCell(objc, state(), new Map(), handle(row), null, { x: 0, y: 0, width: 10, height: 10, hideAvatar: true }, '11');
-		expect(wrapper.hidden).toBe(true);
-
-		paintCell(objc, state(), new Map(), handle(row), null, { x: 0, y: 0, width: 10, height: 10 }, '11');
-		expect(wrapper.hidden).toBe(false);
+		paintCell(objc, state(), new Map(), handle(row), null, { x: 0, y: 0, width: 10, height: 10 }, '12');
+		expect(header.alpha).toBe(0.5);
 	});
 
 	test('leave an avatar Discord hid alone, and only unhide one it hid itself', () => {
