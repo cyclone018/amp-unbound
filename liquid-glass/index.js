@@ -211,9 +211,10 @@ function chunks(items, size) {
 /** A view at least this wide that is only slightly rounded is a list row (channels, DMs, settings), not a control. */ var MIN_ROW_WIDTH = 250;
 /** Rows round their corners by less than this share of their height; pills, buttons and fields round more. */ var ROW_ROUNDING = 0.3;
 /** Whether a rounded view reads as a control or card that should be glass. Icons, avatars and list rows never do. */ function isGlassShape(width, height, radius) {
+    var keep = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : false;
     var short = Math.min(width, height);
     var isIcon = Math.abs(width - height) < 6 && width <= MAX_ICON_SIZE;
-    var isRow = width >= MIN_ROW_WIDTH && radius < height * ROW_ROUNDING;
+    var isRow = !keep && width >= MIN_ROW_WIDTH && radius < height * ROW_ROUNDING;
     return !isIcon && !isRow && short >= 24 && width <= MAX_CONTROL_WIDTH && height <= MAX_CONTROL_HEIGHT && radius >= 8 && radius >= short * MIN_ROUNDING;
 }
 /** Shifts a step's references by `offset`, for a unit placed `offset` steps into a batch. */ function shifted(step, offset) {
@@ -304,32 +305,57 @@ function chunks(items, size) {
 /**
  * @description Walks the whole view tree breadth first, one batch of `subviews` calls per 64 views, and collects every
  * React Native view. Unlike `findViews`, it has no 256-result cap, so deep views like the message box are found.
- */ async function reactViews(objc, roots) {
-    var found = [];
-    var frontier = roots;
-    var walked = 0;
-    while(frontier.length && walked < MAX_WALK){
-        var next = [];
-        for (var group of chunks(frontier, MAX_BATCH)){
-            var lists = await objc.batch(group.map((view)=>({
-                    target: view,
+ */ /** Native views whose rounded React Native containers always get glass, whatever their shape: the message box. */ var KEEP_ANCESTORS_OF = new Set([
+    'DCDChatInputComponentView'
+]);
+/** How far up from such a view to look for its rounded container. */ var KEEP_DEPTH = 5;
+async function reactViews(objc, roots) {
+    var _loop = async function() {
+        var _loop = async function(group) {
+            var lists = await objc.batch(group.map((index)=>({
+                    target: nodes[index].view,
                     selector: 'subviews',
                     args: []
                 })));
-            for (var list of lists){
+            lists.forEach((list, i)=>{
                 for (var child of listOf(objc, list)){
                     var name = objc.className(child);
-                    if (!name || SKIPPED.has(name)) continue;
-                    walked += 1;
-                    scanStats.walked = walked;
-                    if (name === 'RCTViewComponentView') found.push(child);
-                    next.push(child);
+                    if (!name) continue;
+                    if (KEEP_ANCESTORS_OF.has(name)) {
+                        var up = group[i];
+                        for(var depth = 0; depth < KEEP_DEPTH && up >= 0; depth++){
+                            var node = nodes[up];
+                            if (node.name === 'RCTViewComponentView') keep.add(node.view);
+                            up = node.parent;
+                        }
+                    }
+                    if (SKIPPED.has(name)) continue;
+                    nodes.push({
+                        view: child,
+                        parent: group[i],
+                        name
+                    });
+                    next.push(nodes.length - 1);
                 }
-            }
-        }
+            });
+        };
+        var next = [];
+        for (var group of chunks(frontier, MAX_BATCH))await _loop(group);
         frontier = next;
-    }
-    return found;
+    };
+    var nodes = roots.map((view)=>({
+            view,
+            parent: -1,
+            name: ''
+        }));
+    var keep = new Set();
+    var frontier = nodes.map((_, i)=>i);
+    while(frontier.length && nodes.length < MAX_WALK)await _loop();
+    scanStats.walked = nodes.length;
+    return {
+        views: nodes.filter((node)=>node.name === 'RCTViewComponentView').map((node)=>node.view),
+        keep
+    };
 }
 /** Swaps every on-screen blur for glass. */ async function glassBlurs(objc, window, glass) {
     var _loop = async function(group) {
@@ -529,7 +555,7 @@ function makeCorners(objc, radius) {
             if (scanStats.sampleSizes.length < 6 && radius > 0) {
                 scanStats.sampleSizes.push(`${Math.round(width)}x${Math.round(height)} r${Math.round(radius)} raw=${JSON.stringify(results[i * 3]).slice(0, 80)}`);
             }
-            if (isHandle(layer) && isGlassShape(width, height, radius)) {
+            if (isHandle(layer) && isGlassShape(width, height, radius, keep.has(view))) {
                 qualifying.push({
                     view,
                     layer,
@@ -600,7 +626,7 @@ function makeCorners(objc, radius) {
     var windows = await allWindows(objc);
     scanStats.windows = windows.length;
     scanStats.stage = 'walk';
-    var views = await reactViews(objc, windows);
+    var _ref = await reactViews(objc, windows), views = _ref.views, keep = _ref.keep;
     scanStats.reactViews = views.length;
     scanStats.sampleSizes = [];
     scanStats.stage = 'measure';
@@ -611,6 +637,19 @@ function makeCorners(objc, radius) {
     scanStats.stage = 'apply';
     for (var group1 of chunks(qualifying, MAX_BATCH))await _loop1(group1);
     scanStats.stage = 'done';
+}
+/**
+ * @description Asks React Native to repaint views' own backgrounds, which the glass had replaced, so a view that loses
+ * its glass doesn't stay see-through.
+ */ async function repaintHosts(objc, hosts) {
+    var views = hosts.filter((host)=>objc.respondsTo(host, 'invalidateLayer'));
+    for (var group of chunks(views, MAX_BATCH)){
+        await objc.batch(group.map((view)=>({
+                target: view,
+                selector: 'invalidateLayer',
+                args: []
+            })));
+    }
 }
 /** Removes glass from views that no longer qualify, such as views React Native recycled for something else. */ async function pruneGlass(objc) {
     for (var window of (await allWindows(objc))){
@@ -642,17 +681,19 @@ function makeCorners(objc, radius) {
                         args: []
                     }
                 ]));
-            var stale = group.filter((_, i)=>{
+            var staleIndexes = group.map((_, i)=>i).filter((i)=>{
                 if (Number(results[i * 5]) !== CONTROL_GLASS_TAG) return false;
                 var _sizeOf = sizeOf(results[i * 5 + 2]), width = _sizeOf.width, height = _sizeOf.height;
-                return !isGlassShape(width, height, Number(results[i * 5 + 4] ?? 0));
+                // The lenient rule: the scan decides rows itself, so only glass whose host stopped being a rounded control goes.
+                return !isGlassShape(width, height, Number(results[i * 5 + 4] ?? 0), true);
             });
-            if (stale.length) {
-                await objc.batch(stale.map((view)=>({
-                        target: view,
+            if (staleIndexes.length) {
+                await objc.batch(staleIndexes.map((i)=>({
+                        target: group[i],
                         selector: 'removeFromSuperview',
                         args: []
                     })));
+                await repaintHosts(objc, staleIndexes.map((i)=>results[i * 5 + 1]).filter(isHandle));
             }
         };
         var views = await objc.findViews(window, 'UIVisualEffectView', SEARCH);
@@ -661,22 +702,30 @@ function makeCorners(objc, radius) {
 }
 /** Takes the plugin's glass views back out. */ async function removeControlGlass(objc) {
     var _loop = async function(group) {
-        var tags = await objc.batch(group.map((view)=>({
-                target: view,
-                selector: 'tag',
-                args: []
-            })));
-        var ours = group.filter((_, i)=>Number(tags[i]) === CONTROL_GLASS_TAG);
-        if (ours.length) {
-            await objc.batch(ours.map((view)=>({
+        var results = await objc.batch(group.flatMap((view)=>[
+                {
                     target: view,
+                    selector: 'tag',
+                    args: []
+                },
+                {
+                    target: view,
+                    selector: 'superview',
+                    args: []
+                }
+            ]));
+        var ours = group.map((_, i)=>i).filter((i)=>Number(results[i * 2]) === CONTROL_GLASS_TAG);
+        if (ours.length) {
+            await objc.batch(ours.map((i)=>({
+                    target: group[i],
                     selector: 'removeFromSuperview',
                     args: []
                 })));
+            await repaintHosts(objc, ours.map((i)=>results[i * 2 + 1]).filter(isHandle));
         }
     };
     var views = (await Promise.all((await allWindows(objc)).map((w)=>objc.findViews(w, 'UIVisualEffectView', SEARCH)))).flat();
-    for (var group of chunks(views, MAX_BATCH))await _loop(group);
+    for (var group of chunks(views, MAX_BATCH / 2))await _loop(group);
 }
 /**
  * @description Glasses what's on screen now and every 2 seconds after. Everything runs as asynchronous main-thread
