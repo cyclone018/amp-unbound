@@ -725,8 +725,21 @@ function makeCorners(objc, radius) {
         var main = NSBundle ? objc.call(NSBundle, 'mainBundle') : null;
         if (isHandle(main)) {
             var key = 'UIDesignRequiresCompatibility';
-            var info = objc.call(main, 'infoDictionary');
-            lines.push(`bundle: ${String(objc.call(main, 'bundleIdentifier'))} at ${String(objc.call(main, 'bundlePath'))}`, `objectForInfoDictionaryKey: ${JSON.stringify(objc.call(main, 'objectForInfoDictionaryKey:', key))}`, `infoDictionary[key]: ${isHandle(info) ? JSON.stringify(objc.call(info, 'objectForKey:', key)) : 'n/a'}`);
+            var read = (label, value)=>{
+                try {
+                    lines.push(`${label}: ${JSON.stringify(value())}`);
+                } catch (error) {
+                    lines.push(`${label}: failed (${error instanceof Error ? error.message : String(error)})`);
+                }
+            };
+            read('bundle', ()=>objc.call(main, 'bundleIdentifier'));
+            read('path', ()=>objc.call(main, 'bundlePath'));
+            read('objectForInfoDictionaryKey', ()=>objc.call(main, 'objectForInfoDictionaryKey:', key));
+            // The bridge hands an NSDictionary back as a plain object.
+            read('infoDictionary[key]', ()=>{
+                var info = objc.call(main, 'infoDictionary');
+                return info ? info[key] : null;
+            });
         }
     } catch (error) {
         lines.push(`tweak check failed: ${error instanceof Error ? error.message : String(error)}`);
