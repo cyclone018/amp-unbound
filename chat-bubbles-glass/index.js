@@ -5332,6 +5332,7 @@ function flag(value, fallback) {
         ownRight: flag(read('ownRight'), true),
         hideOwnAvatar: flag(read('hideOwnAvatar'), true),
         ownMargin: bounded$2(read('ownMargin'), 12, BubbleLimits.padding),
+        ownYou: flag(read('ownYou'), true),
         nameInside: flag(read('nameInside'), true),
         reply: replyStyle(read('reply'), avatarLast),
         tail: !flag(read('tail'), false) ? TailPosition.off : avatarLast ? TailPosition.last : TailPosition.first,
@@ -6357,7 +6358,7 @@ function changedIds(previous, next) {
         }
         return new Promise((resolve)=>waiting.push(resolve));
     };
-}const locales = unbound.i18n.createLocales({"AVATAR_LAST":"Avatar by the last message","AVATAR_LAST_SUBTITLE":"Move each group's avatar down beside its last bubble, like Messages","BLUR":"Blur","BLUR_LIGHT":"Light","BLUR_MEDIUM":"Medium","BLUR_NEEDS_OPACITY":"Lower the opacity to see the chat background blur behind bubbles","BLUR_OFF":"Off","BLUR_STRONG":"Strong","BLUR_SUBTITLE":"Blurs the chat background behind each bubble","BUBBLE_COLOR":"Bubble color","BUBBLE_COLOR_FALLBACK":"Follows the theme: a shade darker than the chat's background","COLORS":"Colors","CORNER_CURVE":"Corner curve","CORNER_RADIUS":"Corner radius","CURVE_CIRCULAR":"Circular","CURVE_CONTINUOUS":"Continuous","GROUPING":"Consecutive messages","GROUPING_SUBTITLE":"How one author's messages in a row sit together","GROUPS":"Groups","GROUP_SPACING":"Inside a group","GROUPING_GROUPED":"Grouped","GROUPING_JOINED":"Joined","GROUPING_SEPARATE":"Separate","HORIZONTAL_PADDING":"Horizontal padding","JOIN_CURVES":"Curve into wider bubbles","JOIN_CURVES_SUBTITLE":"Fill the step under a wider neighbour's corner with an inward curve, so the group reads as one shape","LAYOUT":"Layout","LAYOUT_CARD":"Full-width cards","LAYOUT_CARD_SUBTITLE":"One card behind each whole message, name and reactions included, like Rosiecord","LAYOUT_FIT":"Fit to message","LAYOUT_FIT_SUBTITLE":"Each bubble wraps just the text and media of its message","MEDIA_CONCENTRIC":"Concentric","MEDIA_CONCENTRIC_SUBTITLE":"The bubble's corners grow to curve around the media's","MEDIA_CORNERS":"Media corners","MEDIA_FLUSH":"Flush","MEDIA_FLUSH_SUBTITLE":"The bubble ends at the media's edge, with the media's corners","MEDIA_NONE":"Unchanged","MEDIA_NONE_SUBTITLE":"The bubble keeps its own corners around the media","MEDIA_REROUND":"Reround media","MEDIA_REROUND_SUBTITLE":"The media's corners shrink or grow to match the bubble's","MENTION_COLOR":"Mention color","NAME_AVATAR":"Name, avatar and replies","NAME_INSIDE":"Name inside the bubble","NAME_INSIDE_NEEDS_ROOM":"Turn on Make room for padding to use this","NAME_INSIDE_SUBTITLE":"Show the author's name and the time at the top of the group's first bubble","MENTION_COLOR_FALLBACK":"Discord's mention color","MENTION_OPACITY":"Outline opacity","MENTION_TINT":"Fill tint","MENTION_WIDTH":"Outline width","MENTIONS":"Mentions","OPACITY":"Opacity","OWN_COLOR":"Your messages","OWN_COLOR_FALLBACK":"Same as the bubble color","PREVIEW_FRIEND":"Alex","PREVIEW_FRIEND_FIRST":"Have you seen the new bubbles?","PREVIEW_FRIEND_SECOND":"So clean","PREVIEW_FRIEND_THIRD":"what do you think?","PREVIEW_YOU":"You","PREVIEW_YOU_FIRST":"Love them","PREVIEW_YOU_SECOND":"Tweaking the corners right now","PRESET_JOINED":"Joined","PRESET_JOINED_SUBTITLE":"A group's bubbles touch and read as one shape","PRESET_MESSAGES":"Messages","PRESET_MESSAGES_SUBTITLE":"Round bubbles a few points apart, square only where they meet by the avatar","PRESET_REPLACE":"Replace your custom style?","PRESET_REPLACE_BODY":"Your shape, grouping and colors change to this preset. Mention settings stay.","PRESET_REPLACE_CONFIRM":"Replace","PRESET_ROUNDED":"Rounded","PRESET_ROUNDED_SUBTITLE":"Every bubble fully round, set apart from the next","PRESETS":"Style","PRESETS_DESCRIPTION":"Start from a look, then fine-tune it below","REPLY":"Replies","REPLY_AUTO":"Automatic","REPLY_BUBBLE":"Bubble","REPLY_ICON":"Above","REPLY_NEEDS_NAME":"Turn on Name inside the bubble to quote replies inside it","REPLY_NEEDS_ROOM":"Turn on Make room for padding to quote replies inside the bubble","REPLY_QUOTE":"Inside","REPLY_SUBTITLE":"Show the message being replied to in a box inside the bubble, above it with a reply icon, or in its own small bubble above it","ROOMY_ROWS":"Make room for padding","ROOMY_ROWS_SUBTITLE":"Spaces messages apart and lines bubbles up with the author's name, so every bubble keeps its full padding","ROUND_EXPOSED":"Round exposed corners","ROUND_EXPOSED_SUBTITLE":"Round a right corner that reaches past the bubble next to it","ROUND_OUTER":"Round the outer side","ROUND_OUTER_SUBTITLE":"Keep every right corner round, squaring only the side by the avatar where bubbles meet","SHAPE":"Shape","SMOOTH_STEPS":"Smooth small steps","SMOOTH_STEPS_SUBTITLE":"Widen a bubble to a neighbour that reaches past it by less than the corner radius","SPACING":"Between groups","SPACING_SECTION":"Spacing","TAIL":"Tail","TAIL_SUBTITLE":"Points the bubble beside the avatar towards it, at the top or bottom of the group with the avatar","TAIL_SIZE":"Tail size","UNIT_PERCENT":"%","UNIT_POINTS":" pt","VERTICAL_PADDING":"Vertical padding","OWN_RIGHT":"Your messages on the right","OWN_RIGHT_SUBTITLE":"Moves your own messages to the right side, like iMessage. Others stay on the left.","HIDE_OWN_AVATAR":"Hide your avatar","HIDE_OWN_AVATAR_SUBTITLE":"Hides your avatar beside your own right-aligned messages."});
+}const locales = unbound.i18n.createLocales({"AVATAR_LAST":"Avatar by the last message","AVATAR_LAST_SUBTITLE":"Move each group's avatar down beside its last bubble, like Messages","BLUR":"Blur","BLUR_LIGHT":"Light","BLUR_MEDIUM":"Medium","BLUR_NEEDS_OPACITY":"Lower the opacity to see the chat background blur behind bubbles","BLUR_OFF":"Off","BLUR_STRONG":"Strong","BLUR_SUBTITLE":"Blurs the chat background behind each bubble","BUBBLE_COLOR":"Bubble color","BUBBLE_COLOR_FALLBACK":"Follows the theme: a shade darker than the chat's background","COLORS":"Colors","CORNER_CURVE":"Corner curve","CORNER_RADIUS":"Corner radius","CURVE_CIRCULAR":"Circular","CURVE_CONTINUOUS":"Continuous","GROUPING":"Consecutive messages","GROUPING_SUBTITLE":"How one author's messages in a row sit together","GROUPS":"Groups","GROUP_SPACING":"Inside a group","GROUPING_GROUPED":"Grouped","GROUPING_JOINED":"Joined","GROUPING_SEPARATE":"Separate","HORIZONTAL_PADDING":"Horizontal padding","JOIN_CURVES":"Curve into wider bubbles","JOIN_CURVES_SUBTITLE":"Fill the step under a wider neighbour's corner with an inward curve, so the group reads as one shape","LAYOUT":"Layout","LAYOUT_CARD":"Full-width cards","LAYOUT_CARD_SUBTITLE":"One card behind each whole message, name and reactions included, like Rosiecord","LAYOUT_FIT":"Fit to message","LAYOUT_FIT_SUBTITLE":"Each bubble wraps just the text and media of its message","MEDIA_CONCENTRIC":"Concentric","MEDIA_CONCENTRIC_SUBTITLE":"The bubble's corners grow to curve around the media's","MEDIA_CORNERS":"Media corners","MEDIA_FLUSH":"Flush","MEDIA_FLUSH_SUBTITLE":"The bubble ends at the media's edge, with the media's corners","MEDIA_NONE":"Unchanged","MEDIA_NONE_SUBTITLE":"The bubble keeps its own corners around the media","MEDIA_REROUND":"Reround media","MEDIA_REROUND_SUBTITLE":"The media's corners shrink or grow to match the bubble's","MENTION_COLOR":"Mention color","NAME_AVATAR":"Name, avatar and replies","NAME_INSIDE":"Name inside the bubble","NAME_INSIDE_NEEDS_ROOM":"Turn on Make room for padding to use this","NAME_INSIDE_SUBTITLE":"Show the author's name and the time at the top of the group's first bubble","MENTION_COLOR_FALLBACK":"Discord's mention color","MENTION_OPACITY":"Outline opacity","MENTION_TINT":"Fill tint","MENTION_WIDTH":"Outline width","MENTIONS":"Mentions","OPACITY":"Opacity","OWN_COLOR":"Your messages","OWN_COLOR_FALLBACK":"Same as the bubble color","PREVIEW_FRIEND":"Alex","PREVIEW_FRIEND_FIRST":"Have you seen the new bubbles?","PREVIEW_FRIEND_SECOND":"So clean","PREVIEW_FRIEND_THIRD":"what do you think?","PREVIEW_YOU":"You","PREVIEW_YOU_FIRST":"Love them","PREVIEW_YOU_SECOND":"Tweaking the corners right now","PRESET_JOINED":"Joined","PRESET_JOINED_SUBTITLE":"A group's bubbles touch and read as one shape","PRESET_MESSAGES":"Messages","PRESET_MESSAGES_SUBTITLE":"Round bubbles a few points apart, square only where they meet by the avatar","PRESET_REPLACE":"Replace your custom style?","PRESET_REPLACE_BODY":"Your shape, grouping and colors change to this preset. Mention settings stay.","PRESET_REPLACE_CONFIRM":"Replace","PRESET_ROUNDED":"Rounded","PRESET_ROUNDED_SUBTITLE":"Every bubble fully round, set apart from the next","PRESETS":"Style","PRESETS_DESCRIPTION":"Start from a look, then fine-tune it below","REPLY":"Replies","REPLY_AUTO":"Automatic","REPLY_BUBBLE":"Bubble","REPLY_ICON":"Above","REPLY_NEEDS_NAME":"Turn on Name inside the bubble to quote replies inside it","REPLY_NEEDS_ROOM":"Turn on Make room for padding to quote replies inside the bubble","REPLY_QUOTE":"Inside","REPLY_SUBTITLE":"Show the message being replied to in a box inside the bubble, above it with a reply icon, or in its own small bubble above it","ROOMY_ROWS":"Make room for padding","ROOMY_ROWS_SUBTITLE":"Spaces messages apart and lines bubbles up with the author's name, so every bubble keeps its full padding","ROUND_EXPOSED":"Round exposed corners","ROUND_EXPOSED_SUBTITLE":"Round a right corner that reaches past the bubble next to it","ROUND_OUTER":"Round the outer side","ROUND_OUTER_SUBTITLE":"Keep every right corner round, squaring only the side by the avatar where bubbles meet","SHAPE":"Shape","SMOOTH_STEPS":"Smooth small steps","SMOOTH_STEPS_SUBTITLE":"Widen a bubble to a neighbour that reaches past it by less than the corner radius","SPACING":"Between groups","SPACING_SECTION":"Spacing","TAIL":"Tail","TAIL_SUBTITLE":"Points the bubble beside the avatar towards it, at the top or bottom of the group with the avatar","TAIL_SIZE":"Tail size","UNIT_PERCENT":"%","UNIT_POINTS":" pt","VERTICAL_PADDING":"Vertical padding","OWN_RIGHT":"Your messages on the right","OWN_RIGHT_SUBTITLE":"Moves your own messages to the right side, like iMessage. Others stay on the left.","HIDE_OWN_AVATAR":"Hide your avatar","HIDE_OWN_AVATAR_SUBTITLE":"Hides your avatar beside your own messages. Off puts it on the right, beside your bubbles.","OWN_YOU":"Show “You” instead of your name","OWN_YOU_SUBTITLE":"Replaces your name and badges with the time and “You”, right-aligned, on your own messages."});
 const messages = locales.messages;
 locales.format;
 const useMessages = locales.useMessages;const defined = unbound.storage.define({
@@ -6582,6 +6583,12 @@ const useMessages = locales.useMessages;const defined = unbound.storage.define({
 			"displayAs": "input",
 			"hidden": true,
 			"default": 12
+		},
+		"ownYou": {
+			"kind": "boolean",
+			"displayAs": "switch",
+			"hidden": true,
+			"default": true
 		},
 		"tailSize": {
 			"kind": "number",
@@ -8453,6 +8460,9 @@ var DECORATION_TAG = 0x0b0b28;
 var QUOTE_TAG = 0x0b0b29;
 var REPLY_ICON_TAG = 0x0b0b2a;
 var REPLY_BUBBLE_TAG = 0x0b0b2b;
+var OWN_LABEL_TAG = 0x0b0b2c;
+var OWN_LABEL_FONT_SIZE = 13;
+/** `NSTextAlignmentRight`. */ var ALIGN_RIGHT = 2;
 var TRUNCATE_END = 2;
 var MAX_REFITS = 4;
 var WIDTH_SLACK = 0.5;
@@ -9700,8 +9710,8 @@ var shiftContent = function() {
     shiftContent.__stackDetails = _e;
     return shiftContent;
 }();
-var _worklet_15553186659014_init_data = {
-    code: "(function setAvatarShown_uiCellTs32(objc,cell,shown){const wrapper=objc.getIvar(cell,'_avatarWrapperView');if(wrapper)objc.invoke(wrapper,'setAlpha:',[shown?1:0]);})",
+var _worklet_14778800828797_init_data = {
+    code: "(function setAvatarShown_uiCellTs32(objc,cell,shown){for(const name of['_avatarWrapperView','_avatarView','_decorationView']){const view=objc.getIvar(cell,name);if(view)objc.invoke(view,'setAlpha:',[shown?1:0]);}})",
     location: "src/native/ios/ui-cell.ts",
     version: "3.19.4"
 };
@@ -9712,19 +9722,105 @@ var setAvatarShown = function() {
         -27
     ];
     var setAvatarShown = function setAvatarShown(objc, cell, shown) {
-        var wrapper = objc.getIvar(cell, '_avatarWrapperView');
-        if (wrapper) objc.invoke(wrapper, 'setAlpha:', [
-            shown ? 1 : 0
-        ]);
+        // The wrapper, and the picture and decoration, which can draw outside it.
+        for (var name of [
+            '_avatarWrapperView',
+            '_avatarView',
+            '_decorationView'
+        ]){
+            var view = objc.getIvar(cell, name);
+            if (view) objc.invoke(view, 'setAlpha:', [
+                shown ? 1 : 0
+            ]);
+        }
     };
     setAvatarShown.__closure = {};
-    setAvatarShown.__workletHash = 15553186659014;
-    setAvatarShown.__initData = _worklet_15553186659014_init_data;
+    setAvatarShown.__workletHash = 14778800828797;
+    setAvatarShown.__initData = _worklet_14778800828797_init_data;
     setAvatarShown.__stackDetails = _e;
     return setAvatarShown;
 }();
-var _worklet_100236041526_init_data = {
-    code: "(function unqueue_uiCellTs33(state,messageId){for(const[author,rows]of state.waiting){rows.delete(messageId);if(!rows.size)state.waiting.delete(author);}})",
+/**
+ * @description Shows the user's own label in place of the name row: hides Discord's name, badges and time, and draws
+ * "12:57 · You" right-aligned at the top of the bubble. Without a label, puts the name row back.
+ */ var _worklet_551875307174_init_data = {
+    code: "(function paintOwnLabel_uiCellTs33(objc,cell,fill,label){const{OWN_LABEL_TAG,ALIGN_RIGHT,OWN_LABEL_FONT_SIZE,cgRect}=this.__closure;const header=objc.getIvar(cell,'_messageHeaderView');const bubble=fill?objc.invoke(fill,'superview',[]):null;const existing=bubble?objc.invoke(bubble,'viewWithTag:',[OWN_LABEL_TAG]):null;if(header)objc.invoke(header,'setAlpha:',[label?0:1]);if(!label||!bubble){if(existing)objc.invoke(existing,'setHidden:',[true]);return;}const time=objc.getIvar(cell,'_timestampLabel');if(time)objc.invoke(time,'setAlpha:',[0]);let view=existing;if(!view){view=objc.call(objc.getClass('UILabel'),'new');if(!view)return;const UIFont=objc.getClass('UIFont');const UIColor=objc.getClass('UIColor');objc.invoke(view,'setTag:',[OWN_LABEL_TAG]);objc.invoke(view,'setUserInteractionEnabled:',[false]);objc.invoke(view,'setTextAlignment:',[ALIGN_RIGHT]);objc.invoke(view,'setFont:',[objc.call(UIFont,'systemFontOfSize:',OWN_LABEL_FONT_SIZE)]);objc.invoke(view,'setTextColor:',[objc.call(UIColor,'secondaryLabelColor')]);objc.invoke(bubble,'addSubview:',[view]);}objc.invoke(view,'setText:',[label.text]);objc.invoke(view,'setFrame:',[cgRect(objc,label.frame)]);objc.invoke(view,'setHidden:',[false]);})",
+    location: "src/native/ios/ui-cell.ts",
+    version: "3.19.4"
+};
+var paintOwnLabel = function() {
+    var _e = [
+        new global.Error(),
+        -5,
+        -27
+    ];
+    var paintOwnLabel = function paintOwnLabel(objc, cell, fill, label) {
+        var header = objc.getIvar(cell, '_messageHeaderView');
+        var bubble = fill ? objc.invoke(fill, 'superview', []) : null;
+        var existing = bubble ? objc.invoke(bubble, 'viewWithTag:', [
+            OWN_LABEL_TAG
+        ]) : null;
+        if (header) objc.invoke(header, 'setAlpha:', [
+            label ? 0 : 1
+        ]);
+        if (!label || !bubble) {
+            if (existing) objc.invoke(existing, 'setHidden:', [
+                true
+            ]);
+            return;
+        }
+        var time = objc.getIvar(cell, '_timestampLabel');
+        if (time) objc.invoke(time, 'setAlpha:', [
+            0
+        ]);
+        var view = existing;
+        if (!view) {
+            view = objc.call(objc.getClass('UILabel'), 'new');
+            if (!view) return;
+            var UIFont = objc.getClass('UIFont');
+            var UIColor = objc.getClass('UIColor');
+            objc.invoke(view, 'setTag:', [
+                OWN_LABEL_TAG
+            ]);
+            objc.invoke(view, 'setUserInteractionEnabled:', [
+                false
+            ]);
+            objc.invoke(view, 'setTextAlignment:', [
+                ALIGN_RIGHT
+            ]);
+            objc.invoke(view, 'setFont:', [
+                objc.call(UIFont, 'systemFontOfSize:', OWN_LABEL_FONT_SIZE)
+            ]);
+            objc.invoke(view, 'setTextColor:', [
+                objc.call(UIColor, 'secondaryLabelColor')
+            ]);
+            objc.invoke(bubble, 'addSubview:', [
+                view
+            ]);
+        }
+        objc.invoke(view, 'setText:', [
+            label.text
+        ]);
+        objc.invoke(view, 'setFrame:', [
+            cgRect(objc, label.frame)
+        ]);
+        objc.invoke(view, 'setHidden:', [
+            false
+        ]);
+    };
+    paintOwnLabel.__closure = {
+        OWN_LABEL_TAG,
+        ALIGN_RIGHT,
+        OWN_LABEL_FONT_SIZE,
+        cgRect
+    };
+    paintOwnLabel.__workletHash = 551875307174;
+    paintOwnLabel.__initData = _worklet_551875307174_init_data;
+    paintOwnLabel.__stackDetails = _e;
+    return paintOwnLabel;
+}();
+var _worklet_17038703378225_init_data = {
+    code: "(function unqueue_uiCellTs34(state,messageId){for(const[author,rows]of state.waiting){rows.delete(messageId);if(!rows.size)state.waiting.delete(author);}})",
     location: "src/native/ios/ui-cell.ts",
     version: "3.19.4"
 };
@@ -9742,13 +9838,13 @@ var unqueue = function() {
         }
     };
     unqueue.__closure = {};
-    unqueue.__workletHash = 100236041526;
-    unqueue.__initData = _worklet_100236041526_init_data;
+    unqueue.__workletHash = 17038703378225;
+    unqueue.__initData = _worklet_17038703378225_init_data;
     unqueue.__stackDetails = _e;
     return unqueue;
 }(); // Each first row keeps its own copy of the picture, so a new copy only draws the last rows waiting for it.
-var _worklet_3381095888899_init_data = {
-    code: "(function remember_uiCellTs34(objc,state,cache,author,picture){const{MAX_PICTURES,messageIdOf,showPicture}=this.__closure;state.pictures.delete(author);state.pictures.set(author,picture);if(state.pictures.size>MAX_PICTURES){state.pictures.delete(state.pictures.keys().next().value);}const rows=state.waiting.get(author);state.waiting.delete(author);for(const[messageId,cell]of rows!==null&&rows!==void 0?rows:[]){var _painted$paint;const painted=cache.get(messageId);if(painted!==null&&painted!==void 0&&(_painted$paint=painted.paint)!==null&&_painted$paint!==void 0&&(_painted$paint=_painted$paint.picture)!==null&&_painted$paint!==void 0&&_painted$paint.end&&messageIdOf(objc,cell)===messageId){showPicture(objc,cell,picture,painted);}}})",
+var _worklet_12583620909474_init_data = {
+    code: "(function remember_uiCellTs35(objc,state,cache,author,picture){const{MAX_PICTURES,messageIdOf,showPicture}=this.__closure;state.pictures.delete(author);state.pictures.set(author,picture);if(state.pictures.size>MAX_PICTURES){state.pictures.delete(state.pictures.keys().next().value);}const rows=state.waiting.get(author);state.waiting.delete(author);for(const[messageId,cell]of rows!==null&&rows!==void 0?rows:[]){var _painted$paint;const painted=cache.get(messageId);if(painted!==null&&painted!==void 0&&(_painted$paint=painted.paint)!==null&&_painted$paint!==void 0&&(_painted$paint=_painted$paint.picture)!==null&&_painted$paint!==void 0&&_painted$paint.end&&messageIdOf(objc,cell)===messageId){showPicture(objc,cell,picture,painted);}}})",
     location: "src/native/ios/ui-cell.ts",
     version: "3.19.4"
 };
@@ -9779,13 +9875,13 @@ var remember$1 = function() {
         messageIdOf,
         showPicture
     };
-    remember.__workletHash = 3381095888899;
-    remember.__initData = _worklet_3381095888899_init_data;
+    remember.__workletHash = 12583620909474;
+    remember.__initData = _worklet_12583620909474_init_data;
     remember.__stackDetails = _e;
     return remember;
 }();
-var _worklet_5140514327888_init_data = {
-    code: "(function paintPicture_uiCellTs35(objc,state,cache,cell,painted,messageId){const{unqueue,setAvatarShown,hidePicture,capture,remember,showPicture}=this.__closure;var _painted$paint;const place=(_painted$paint=painted.paint)===null||_painted$paint===void 0?void 0:_painted$paint.picture;if(messageId)unqueue(state,messageId);setAvatarShown(objc,cell,!(place!==null&&place!==void 0&&place.start));if(!place)return hidePicture(objc,cell);if(place.start){const picture=capture(objc,cell);if(picture)remember(objc,state,cache,place.author,picture);}const picture=place.end?state.pictures.get(place.author):undefined;if(picture)return showPicture(objc,cell,picture,painted);hidePicture(objc,cell);if(place.end&&messageId){var _state$waiting$get;state.waiting.set(place.author,((_state$waiting$get=state.waiting.get(place.author))!==null&&_state$waiting$get!==void 0?_state$waiting$get:new Map()).set(messageId,cell));}})",
+var _worklet_13218731035443_init_data = {
+    code: "(function paintPicture_uiCellTs36(objc,state,cache,cell,painted,messageId){const{unqueue,setAvatarShown,hidePicture,capture,remember,showPicture}=this.__closure;var _painted$paint;const place=(_painted$paint=painted.paint)===null||_painted$paint===void 0?void 0:_painted$paint.picture;if(messageId)unqueue(state,messageId);setAvatarShown(objc,cell,!(place!==null&&place!==void 0&&place.start));if(!place)return hidePicture(objc,cell);if(place.start){const picture=capture(objc,cell);if(picture)remember(objc,state,cache,place.author,picture);}const picture=place.end?state.pictures.get(place.author):undefined;if(picture)return showPicture(objc,cell,picture,painted);hidePicture(objc,cell);if(place.end&&messageId){var _state$waiting$get;state.waiting.set(place.author,((_state$waiting$get=state.waiting.get(place.author))!==null&&_state$waiting$get!==void 0?_state$waiting$get:new Map()).set(messageId,cell));}})",
     location: "src/native/ios/ui-cell.ts",
     version: "3.19.4"
 };
@@ -9819,8 +9915,8 @@ var paintPicture = function() {
         remember: remember$1,
         showPicture
     };
-    paintPicture.__workletHash = 5140514327888;
-    paintPicture.__initData = _worklet_5140514327888_init_data;
+    paintPicture.__workletHash = 13218731035443;
+    paintPicture.__initData = _worklet_13218731035443_init_data;
     paintPicture.__stackDetails = _e;
     return paintPicture;
 }();
@@ -9833,15 +9929,15 @@ var paintPicture = function() {
  * @param fill The bubble's fill view, which holds the quote box.
  * @param painted The bubble's frame and what else the cell shows.
  * @param messageId The message the cell shows.
- */ var _worklet_7515817207275_init_data = {
-    code: "(function paintCell_uiCellTs36(objc,state,cache,cell,fill,painted,messageId){const{moveViews,NO_MOVE,cgRect,fitNameRow,clipName,paintQuote,paintPicture,shiftContent,setAvatarShown}=this.__closure;var _painted$contentShift;const paint=painted.paint;moveViews(objc,cell,paint!==null&&paint!==void 0?paint:{name:NO_MOVE,avatar:NO_MOVE,reply:NO_MOVE});const time=objc.getIvar(cell,'_timestampLabel');if(time&&paint!==null&&paint!==void 0&&paint.time)objc.invoke(time,'setFrame:',[cgRect(objc,paint.time)]);if(time)objc.invoke(time,'setAlpha:',[paint!==null&&paint!==void 0&&paint.hideTime?0:1]);fitNameRow(objc,cell,paint===null||paint===void 0?void 0:paint.nameRoom);clipName(objc,cell,paint===null||paint===void 0?void 0:paint.nameClip);paintQuote(objc,cell,fill,paint===null||paint===void 0?void 0:paint.quote,true,paint===null||paint===void 0?void 0:paint.replyBubble,!paint);paintPicture(objc,state,cache,cell,painted,messageId);shiftContent(objc,cell,(_painted$contentShift=painted.contentShift)!==null&&_painted$contentShift!==void 0?_painted$contentShift:0);if(painted.hideAvatar)setAvatarShown(objc,cell,false);})",
+ */ var _worklet_8749981989312_init_data = {
+    code: "(function paintCell_uiCellTs37(objc,state,cache,cell,fill,painted,messageId){const{moveViews,NO_MOVE,cgRect,fitNameRow,clipName,paintQuote,paintPicture,shiftContent,paintOwnLabel,setAvatarShown}=this.__closure;var _painted$contentShift;const paint=painted.paint;moveViews(objc,cell,paint!==null&&paint!==void 0?paint:{name:NO_MOVE,avatar:NO_MOVE,reply:NO_MOVE});const time=objc.getIvar(cell,'_timestampLabel');if(time&&paint!==null&&paint!==void 0&&paint.time)objc.invoke(time,'setFrame:',[cgRect(objc,paint.time)]);if(time)objc.invoke(time,'setAlpha:',[paint!==null&&paint!==void 0&&paint.hideTime?0:1]);fitNameRow(objc,cell,paint===null||paint===void 0?void 0:paint.nameRoom);clipName(objc,cell,paint===null||paint===void 0?void 0:paint.nameClip);paintQuote(objc,cell,fill,paint===null||paint===void 0?void 0:paint.quote,true,paint===null||paint===void 0?void 0:paint.replyBubble,!paint);paintPicture(objc,state,cache,cell,painted,messageId);shiftContent(objc,cell,(_painted$contentShift=painted.contentShift)!==null&&_painted$contentShift!==void 0?_painted$contentShift:0);paintOwnLabel(objc,cell,fill,painted.ownLabel);if(painted.hideAvatar)setAvatarShown(objc,cell,false);})",
     location: "src/native/ios/ui-cell.ts",
     version: "3.19.4"
 };
 var paintCell = function() {
     var _e = [
         new global.Error(),
-        -10,
+        -11,
         -27
     ];
     var paintCell = function paintCell(objc, state, cache, cell, fill, painted, messageId) {
@@ -9863,6 +9959,7 @@ var paintCell = function() {
         paintQuote(objc, cell, fill, paint?.quote, true, paint?.replyBubble, !paint);
         paintPicture(objc, state, cache, cell, painted, messageId);
         shiftContent(objc, cell, painted.contentShift ?? 0);
+        paintOwnLabel(objc, cell, fill, painted.ownLabel);
         if (painted.hideAvatar) setAvatarShown(objc, cell, false);
     };
     paintCell.__closure = {
@@ -9874,10 +9971,11 @@ var paintCell = function() {
         paintQuote,
         paintPicture,
         shiftContent,
+        paintOwnLabel,
         setAvatarShown
     };
-    paintCell.__workletHash = 7515817207275;
-    paintCell.__initData = _worklet_7515817207275_init_data;
+    paintCell.__workletHash = 8749981989312;
+    paintCell.__initData = _worklet_8749981989312_init_data;
     paintCell.__stackDetails = _e;
     return paintCell;
 }();
@@ -9886,8 +9984,8 @@ var paintCell = function() {
  * @param objc The Objective-C bridge.
  * @param cell The message cell.
  * @param fallback The moves of a first row without a reply, and whether its avatar hides.
- */ var _worklet_8318207070946_init_data = {
-    code: "(function paintUnmeasured_uiCellTs37(objc,cell,fallback){const{readBox,moveViews,setAvatarShown}=this.__closure;const header=objc.getIvar(cell,'_messageHeaderView');const holder=objc.getIvar(cell,'_headerView');if(!header||objc.invoke(header,'isHidden',[]))return;if(holder&&readBox(objc.invoke(holder,'frame',[])).height>0)return;moveViews(objc,cell,fallback);setAvatarShown(objc,cell,!fallback.hideStart);})",
+ */ var _worklet_13689534426541_init_data = {
+    code: "(function paintUnmeasured_uiCellTs38(objc,cell,fallback){const{readBox,moveViews,setAvatarShown}=this.__closure;const header=objc.getIvar(cell,'_messageHeaderView');const holder=objc.getIvar(cell,'_headerView');if(!header||objc.invoke(header,'isHidden',[]))return;if(holder&&readBox(objc.invoke(holder,'frame',[])).height>0)return;moveViews(objc,cell,fallback);setAvatarShown(objc,cell,!fallback.hideStart);})",
     location: "src/native/ios/ui-cell.ts",
     version: "3.19.4"
 };
@@ -9911,8 +10009,8 @@ var paintUnmeasured = function() {
         moveViews,
         setAvatarShown
     };
-    paintUnmeasured.__workletHash = 8318207070946;
-    paintUnmeasured.__initData = _worklet_8318207070946_init_data;
+    paintUnmeasured.__workletHash = 13689534426541;
+    paintUnmeasured.__initData = _worklet_13689534426541_init_data;
     paintUnmeasured.__stackDetails = _e;
     return paintUnmeasured;
 }();
@@ -9920,8 +10018,8 @@ var paintUnmeasured = function() {
  * @description Gives a cell back Discord's own layout: views unmoved, the reply preview unclipped and Discord's avatar shown.
  * @param objc The Objective-C bridge.
  * @param cell The message cell.
- */ var _worklet_6781939995177_init_data = {
-    code: "(function resetCell_uiCellTs38(objc,cell){const{shiftContent,moveViews,NO_MOVE,clipName,restoreNameRow,paintQuote,setAvatarShown,hidePicture}=this.__closure;shiftContent(objc,cell,0);moveViews(objc,cell,{name:NO_MOVE,avatar:NO_MOVE,reply:NO_MOVE});clipName(objc,cell,undefined);restoreNameRow(objc,cell);const time=objc.getIvar(cell,'_timestampLabel');if(time)objc.invoke(time,'setAlpha:',[1]);paintQuote(objc,cell,null,undefined,false);setAvatarShown(objc,cell,true);hidePicture(objc,cell);})",
+ */ var _worklet_17212759818044_init_data = {
+    code: "(function resetCell_uiCellTs39(objc,cell){const{shiftContent,moveViews,NO_MOVE,clipName,restoreNameRow,paintQuote,setAvatarShown,hidePicture}=this.__closure;shiftContent(objc,cell,0);const header=objc.getIvar(cell,'_messageHeaderView');if(header)objc.invoke(header,'setAlpha:',[1]);moveViews(objc,cell,{name:NO_MOVE,avatar:NO_MOVE,reply:NO_MOVE});clipName(objc,cell,undefined);restoreNameRow(objc,cell);const time=objc.getIvar(cell,'_timestampLabel');if(time)objc.invoke(time,'setAlpha:',[1]);paintQuote(objc,cell,null,undefined,false);setAvatarShown(objc,cell,true);hidePicture(objc,cell);})",
     location: "src/native/ios/ui-cell.ts",
     version: "3.19.4"
 };
@@ -9933,6 +10031,10 @@ var resetCell = function() {
     ];
     var resetCell = function resetCell(objc, cell) {
         shiftContent(objc, cell, 0);
+        var header = objc.getIvar(cell, '_messageHeaderView');
+        if (header) objc.invoke(header, 'setAlpha:', [
+            1
+        ]);
         moveViews(objc, cell, {
             name: NO_MOVE,
             avatar: NO_MOVE,
@@ -9958,8 +10060,8 @@ var resetCell = function() {
         setAvatarShown,
         hidePicture
     };
-    resetCell.__workletHash = 6781939995177;
-    resetCell.__initData = _worklet_6781939995177_init_data;
+    resetCell.__workletHash = 17212759818044;
+    resetCell.__initData = _worklet_17212759818044_init_data;
     resetCell.__stackDetails = _e;
     return resetCell;
 }();var STANDALONE_HOST = 'DCDMessageView';
@@ -13049,7 +13151,10 @@ var UNLIMITED_WIDTH = 10000;
     async function drawnHeading(nodes, heading) {
         return heading && await fullName(nodes, await drawnTime(nodes, heading));
     }
-    return async function measure(cell) {
+    /**
+	 * @param ownHeading The width of the "time · You" label that replaces the name on the user's own messages, when it
+	 * does, so the bubble fits that label instead of the name and badges.
+	 */ return async function measure(cell, ownHeading) {
         var nodes = await objc.snapshot(cell, SNAPSHOT);
         var measured = messageLayout(nodes);
         if (!measured) return;
@@ -13096,7 +13201,12 @@ var UNLIMITED_WIDTH = 10000;
         // Discord already lays the content in by the inset, so the bubble's padding sits inside the body.
         var inset = readInset();
         var padding = style.horizontalPadding;
-        var room = inside && layout.heading ? headingRoom(layout.heading, quoted ? await replyTextWidth(nodes, layout.heading.reply?.label) : 0, padding, quoted) : undefined;
+        var named = inside && layout.heading ? headingRoom(layout.heading, quoted ? await replyTextWidth(nodes, layout.heading.reply?.label) : 0, padding, quoted) : undefined;
+        // On the user's own messages the name row shows only the short label, so it needs only that label's room.
+        var room = named && ownHeading !== undefined && !quoted ? {
+            ...named,
+            minWidth: ownHeading + padding * 2
+        } : named;
         var body = {
             ...layout.body,
             x: layout.body.x + inset,
@@ -13197,7 +13307,19 @@ function clearColor(objc) {
  * @description Draws a rounded bubble behind each iOS message, sized to its text and media, or in the card layout one card behind its whole content column.
  * @param objc The Objective-C bridge.
  * @returns `refresh`, which repaints the bubbles on screen, and `dispose`, which removes them.
- */ /** Swaps a `CACornerMask`'s left and right corners, for a bubble whose group lines up on the right. */ function mirrorCorners(mask) {
+ */ var DEFAULT_AVATAR_WIDTH = 40;
+var OWN_AVATAR_GAP = 8;
+var OWN_LABEL_HEIGHT = 18;
+/** Average width of a character of the 13 pt label, in points, with a little slack so the text never truncates. */ var OWN_LABEL_CHAR_WIDTH = 7.4;
+/** The text of the label on the user's own messages: the time and "You", or just "You" without a time. */ function ownLabelText(time) {
+    // Discord's timestamp can carry more after a bullet, such as the platform; the label keeps the time.
+    var clock = time?.split(/\s+[•·]\s+/)[0]?.trim();
+    return clock ? `${clock} · You` : 'You';
+}
+/** The label's width, estimated from its length. */ function ownLabelWidth(text) {
+    return Math.ceil(text.length * OWN_LABEL_CHAR_WIDTH) + 4;
+}
+/** Swaps a `CACornerMask`'s left and right corners, for a bubble whose group lines up on the right. */ function mirrorCorners(mask) {
     var minXMinY = 1;
     var maxXMinY = 2;
     var minXMaxY = 4;
@@ -13344,6 +13466,12 @@ function drawIOSBubbles(param) {
         var _readRect = readRect$1(bounds), width = _readRect.width, height = _readRect.height;
         return `${Math.round(width)}x${Math.round(height)}@${Math.round(readRect$1(content).y)}#${nameViews}`;
     }
+    /** Reads the cell's timestamp text, such as "12:57". */ async function timeTextOf(cell) {
+        var label = objc.getIvar(cell, '_timestampLabel');
+        if (!label) return undefined;
+        var text = await objc.invokeAsync(label, 'text', []).catch(()=>undefined);
+        return typeof text === 'string' ? text : undefined;
+    }
     async function senderOf(key, cell) {
         var known = senders.get(key);
         if (known) return known;
@@ -13395,10 +13523,12 @@ function drawIOSBubbles(param) {
             return;
         }
         var viewModel = objc.getIvar(cell, 'viewModel');
-        var _ref = _sliced_to_array(await Promise.all([
-            measure(cell),
-            senderOf(key, cell)
-        ]), 2), measured = _ref[0], sender = _ref[1];
+        var sender = await senderOf(key, cell);
+        var appearance = currentAppearance();
+        var ownRight = sender.own && appearance.ownRight && appearance.layout !== BubbleLayout.card;
+        // On the user's own messages, "12:57 · You" replaces the name and badges; the bubble is measured to fit it.
+        var ownText = ownRight && appearance.ownYou ? ownLabelText(await timeTextOf(cell)) : undefined;
+        var measured = await measure(cell, ownText ? ownLabelWidth(ownText) : undefined);
         if (disposed) return;
         if (!measured) {
             var existing = bubbles.get(key);
@@ -13415,9 +13545,9 @@ function drawIOSBubbles(param) {
         // The channel's data knows the messages off screen too, so it decides where a group ends; the rows on screen are the fallback.
         var data = groups.place(sender.channelId, sender.messageId);
         // Reactions sit between a bubble and the next one of its group, so the bubble stretches only down to them.
-        var _ref1 = await neighbours.fit(key, cell, measuredFrame, height, data ?? {
+        var _ref = await neighbours.fit(key, cell, measuredFrame, height, data ?? {
             start: startsGroup
-        }, reach), frame = _ref1.frame, corners = _ref1.corners, start = _ref1.start, end = _ref1.end, fillets = _ref1.fillets;
+        }, reach), frame = _ref.frame, corners = _ref.corners, start = _ref.start, end = _ref.end, fillets = _ref.fillets;
         var style = currentAppearance();
         var edges = {
             start,
@@ -13431,7 +13561,21 @@ function drawIOSBubbles(param) {
         // The user's own messages sit against the right edge: the content moves right by the room the bubble leaves there.
         var cellWidth = Number(size.split('x')[0]);
         var rightAligned = sender.own && style.ownRight && style.layout !== BubbleLayout.card;
-        var contentShift = rightAligned ? Math.max(0, Math.round(cellWidth - style.ownMargin - (frame.x + frame.width))) : 0;
+        // With the avatar shown, it sits against the right edge and the bubbles line up beside it.
+        var ownAvatar = rightAligned && !style.hideOwnAvatar;
+        var avatarWidth = measured.avatar.width > 0 ? measured.avatar.width : DEFAULT_AVATAR_WIDTH;
+        var rightRoom = style.ownMargin + (ownAvatar ? avatarWidth + OWN_AVATAR_GAP : 0);
+        var contentShift = rightAligned ? Math.max(0, Math.round(cellWidth - rightRoom - (frame.x + frame.width))) : 0;
+        var avatarShift = ownAvatar ? Math.round(cellWidth - style.ownMargin - avatarWidth - (measured.avatar.x + contentShift)) : 0;
+        var ownLabel = ownText && startsGroup && measured.inside && measured.heading && !measured.quoted ? {
+            text: ownText,
+            frame: {
+                x: frame.width - style.horizontalPadding - ownLabelWidth(ownText),
+                y: style.verticalPadding,
+                width: ownLabelWidth(ownText),
+                height: OWN_LABEL_HEIGHT
+            }
+        } : undefined;
         var tail = bubbleTail(style.tail, {
             start,
             end
@@ -13466,6 +13610,9 @@ function drawIOSBubbles(param) {
             ...measured.mention ? mentionPaint(color, measured.mention, style.mention) : {
                 color
             },
+            ...ownLabel ? {
+                ownLabel
+            } : {},
             paint: {
                 ...cellPaint(measured, frame, headingPadding(style), color, style.avatarLast && sender.author !== undefined ? {
                     author: sender.author,
@@ -13480,6 +13627,12 @@ function drawIOSBubbles(param) {
                 } : {}
             }
         };
+        if (avatarShift && drawn.paint.avatar) {
+            drawn.paint.avatar = {
+                ...drawn.paint.avatar,
+                x: drawn.paint.avatar.x + avatarShift
+            };
+        }
         if (!drawnBubbles.changed(key, drawn)) return;
         ui.run(drawBubble, key, cell, bubble, viewModel, drawn);
     }
@@ -14579,6 +14732,11 @@ function NameSection(param) {
         setting: "ownRight",
         label: messages.OWN_RIGHT,
         subLabel: messages.OWN_RIGHT_SUBTITLE
+    }), /*#__PURE__*/ React.createElement(SwitchRow, {
+        setting: "ownYou",
+        label: messages.OWN_YOU,
+        subLabel: messages.OWN_YOU_SUBTITLE,
+        disabled: useSetting('ownRight') === false
     }), /*#__PURE__*/ React.createElement(SwitchRow, {
         setting: "hideOwnAvatar",
         label: messages.HIDE_OWN_AVATAR,

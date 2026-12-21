@@ -44,7 +44,8 @@ type SwitchKey =
 	| 'smoothSteps'
 	| 'tail'
 	| 'ownRight'
-	| 'hideOwnAvatar';
+	| 'hideOwnAvatar'
+	| 'ownYou';
 
 type Limits = { fallback: number; maximum: number; step?: number };
 
@@ -389,6 +390,12 @@ function NameSection({ fitted }: { fitted: boolean }) {
 				setting='ownRight'
 				label={messages.OWN_RIGHT}
 				subLabel={messages.OWN_RIGHT_SUBTITLE}
+			/>
+			<SwitchRow
+				setting='ownYou'
+				label={messages.OWN_YOU}
+				subLabel={messages.OWN_YOU_SUBTITLE}
+				disabled={useSetting('ownRight') === false}
 			/>
 			<SwitchRow
 				setting='hideOwnAvatar'

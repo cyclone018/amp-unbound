@@ -16,6 +16,10 @@ const DECORATION_TAG = 0x0b0b28;
 const QUOTE_TAG = 0x0b0b29;
 const REPLY_ICON_TAG = 0x0b0b2a;
 const REPLY_BUBBLE_TAG = 0x0b0b2b;
+const OWN_LABEL_TAG = 0x0b0b2c;
+const OWN_LABEL_FONT_SIZE = 13;
+/** `NSTextAlignmentRight`. */
+const ALIGN_RIGHT = 2;
 const TRUNCATE_END = 2;
 const MAX_REFITS = 4;
 const WIDTH_SLACK = 0.5;
@@ -85,6 +89,8 @@ export type PaintedCell = Box & {
 	contentShift?: number;
 	/** Hides the cell's avatar, beside a right-aligned own message. */
 	hideAvatar?: boolean;
+	/** The "12:57 · You" label that replaces the name row on the user's own messages, in the bubble's coordinates. */
+	ownLabel?: { text: string; frame: Box };
 };
 
 export type CellState = {
@@ -887,9 +893,64 @@ function shiftContent(objc: NativeObjCBridge, cell: NativeObjectHandle, shift: n
 
 function setAvatarShown(objc: NativeObjCBridge, cell: NativeObjectHandle, shown: boolean) {
 	'worklet';
-	const wrapper = objc.getIvar(cell, '_avatarWrapperView') as NativeObjectHandle | null;
+	// The wrapper, and the picture and decoration, which can draw outside it.
+	for (const name of ['_avatarWrapperView', '_avatarView', '_decorationView']) {
+		const view = objc.getIvar(cell, name) as NativeObjectHandle | null;
 
-	if (wrapper) objc.invoke(wrapper, 'setAlpha:', [shown ? 1 : 0]);
+		if (view) objc.invoke(view, 'setAlpha:', [shown ? 1 : 0]);
+	}
+}
+
+/**
+ * @description Shows the user's own label in place of the name row: hides Discord's name, badges and time, and draws
+ * "12:57 · You" right-aligned at the top of the bubble. Without a label, puts the name row back.
+ */
+function paintOwnLabel(
+	objc: NativeObjCBridge,
+	cell: NativeObjectHandle,
+	fill: NativeObjectHandle | null,
+	label: PaintedCell['ownLabel'],
+) {
+	'worklet';
+	const header = objc.getIvar(cell, '_messageHeaderView') as NativeObjectHandle | null;
+	const bubble = fill ? (objc.invoke(fill, 'superview', []) as NativeObjectHandle | null) : null;
+	const existing = bubble
+		? (objc.invoke(bubble, 'viewWithTag:', [OWN_LABEL_TAG]) as NativeObjectHandle | null)
+		: null;
+
+	if (header) objc.invoke(header, 'setAlpha:', [label ? 0 : 1]);
+
+	if (!label || !bubble) {
+		if (existing) objc.invoke(existing, 'setHidden:', [true]);
+
+		return;
+	}
+
+	const time = objc.getIvar(cell, '_timestampLabel') as NativeObjectHandle | null;
+
+	if (time) objc.invoke(time, 'setAlpha:', [0]);
+
+	let view = existing;
+
+	if (!view) {
+		view = objc.call(objc.getClass('UILabel') as NativeObjectHandle, 'new') as NativeObjectHandle | null;
+
+		if (!view) return;
+
+		const UIFont = objc.getClass('UIFont') as NativeObjectHandle;
+		const UIColor = objc.getClass('UIColor') as NativeObjectHandle;
+
+		objc.invoke(view, 'setTag:', [OWN_LABEL_TAG]);
+		objc.invoke(view, 'setUserInteractionEnabled:', [false]);
+		objc.invoke(view, 'setTextAlignment:', [ALIGN_RIGHT]);
+		objc.invoke(view, 'setFont:', [objc.call(UIFont, 'systemFontOfSize:', OWN_LABEL_FONT_SIZE)]);
+		objc.invoke(view, 'setTextColor:', [objc.call(UIColor, 'secondaryLabelColor')]);
+		objc.invoke(bubble, 'addSubview:', [view]);
+	}
+
+	objc.invoke(view, 'setText:', [label.text]);
+	objc.invoke(view, 'setFrame:', [cgRect(objc, label.frame)]);
+	objc.invoke(view, 'setHidden:', [false]);
 }
 
 function unqueue(state: CellState, messageId: string) {
@@ -1003,6 +1064,7 @@ export function paintCell(
 	paintQuote(objc, cell, fill, paint?.quote, true, paint?.replyBubble, !paint);
 	paintPicture(objc, state, cache, cell, painted, messageId);
 	shiftContent(objc, cell, painted.contentShift ?? 0);
+	paintOwnLabel(objc, cell, fill, painted.ownLabel);
 
 	if (painted.hideAvatar) setAvatarShown(objc, cell, false);
 }
@@ -1039,6 +1101,10 @@ export function paintUnmeasured(
 export function resetCell(objc: NativeObjCBridge, cell: NativeObjectHandle) {
 	'worklet';
 	shiftContent(objc, cell, 0);
+
+	const header = objc.getIvar(cell, '_messageHeaderView') as NativeObjectHandle | null;
+
+	if (header) objc.invoke(header, 'setAlpha:', [1]);
 	moveViews(objc, cell, { name: NO_MOVE, avatar: NO_MOVE, reply: NO_MOVE });
 	clipName(objc, cell, undefined);
 	restoreNameRow(objc, cell);

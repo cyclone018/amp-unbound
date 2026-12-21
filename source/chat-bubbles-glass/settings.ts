@@ -67,6 +67,7 @@ export default defineSettings({
 	ownRight: setting.boolean({ default: true, hidden: true }),
 	hideOwnAvatar: setting.boolean({ default: true, hidden: true }),
 	ownMargin: setting.number({ default: 12, hidden: true }),
+	ownYou: setting.boolean({ default: true, hidden: true }),
 	tailSize: setting.number({ default: 8, hidden: true }),
 	color: setting.string({ default: '', hidden: true }),
 	ownColor: setting.string({ default: '', hidden: true }),

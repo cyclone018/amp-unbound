@@ -76,7 +76,14 @@ export function createMeasure({ objc, media, highlight, inset: readInset }: Meas
 		return heading && (await fullName(nodes, await drawnTime(nodes, heading)));
 	}
 
-	return async function measure(cell: NativeObjectHandle): Promise<Measured | undefined> {
+	/**
+	 * @param ownHeading The width of the "time · You" label that replaces the name on the user's own messages, when it
+	 * does, so the bubble fits that label instead of the name and badges.
+	 */
+	return async function measure(
+		cell: NativeObjectHandle,
+		ownHeading?: number,
+	): Promise<Measured | undefined> {
 		const nodes = (await objc.snapshot(cell, SNAPSHOT)) as SnapshotNode[];
 		const measured = messageLayout(nodes);
 
@@ -137,7 +144,7 @@ export function createMeasure({ objc, media, highlight, inset: readInset }: Meas
 		// Discord already lays the content in by the inset, so the bubble's padding sits inside the body.
 		const inset = readInset();
 		const padding = style.horizontalPadding;
-		const room =
+		const named =
 			inside && layout.heading
 				? headingRoom(
 						layout.heading,
@@ -146,6 +153,11 @@ export function createMeasure({ objc, media, highlight, inset: readInset }: Meas
 						quoted,
 					)
 				: undefined;
+		// On the user's own messages the name row shows only the short label, so it needs only that label's room.
+		const room =
+			named && ownHeading !== undefined && !quoted
+				? { ...named, minWidth: ownHeading + padding * 2 }
+				: named;
 		const body = {
 			...layout.body,
 			x: layout.body.x + inset,

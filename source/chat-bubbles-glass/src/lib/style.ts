@@ -54,6 +54,8 @@ export type BubbleAppearance = {
 	hideOwnAvatar: boolean;
 	/** The room between a right-aligned bubble and the screen edge, in points. */
 	ownMargin: number;
+	/** Shows the time and "You" in place of the user's name and badges on their own messages. */
+	ownYou: boolean;
 	/** Whether the author's name and the time sit inside the group's first bubble. */
 	nameInside: boolean;
 	/** Where a reply's preview sits: in a quote box inside the bubble, or above it behind a reply icon. */
@@ -194,6 +196,7 @@ export function bubbleAppearance(
 		ownRight: flag(read('ownRight'), true),
 		hideOwnAvatar: flag(read('hideOwnAvatar'), true),
 		ownMargin: bounded(read('ownMargin'), 12, BubbleLimits.padding),
+		ownYou: flag(read('ownYou'), true),
 		nameInside: flag(read('nameInside'), true),
 		reply: replyStyle(read('reply'), avatarLast),
 		tail: !flag(read('tail'), false)

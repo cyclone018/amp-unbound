@@ -154,6 +154,7 @@ declare module '@unbound-app/settings' {
 		ownRight: boolean;
 		hideOwnAvatar: boolean;
 		ownMargin: number;
+		ownYou: boolean;
 		tailSize: number;
 		color: string;
 		ownColor: string;
@@ -188,6 +189,7 @@ declare module '@unbound-app/settings' {
 		"ownRight": boolean;
 		"hideOwnAvatar": boolean;
 		"ownMargin": number;
+		"ownYou": boolean;
 		"tailSize": number;
 		"color": string;
 		"ownColor": string;
@@ -206,7 +208,7 @@ declare module '@unbound-app/settings' {
 	export type ActionName = never;
 
 	/** The keys of the boolean settings, which `visibleWhen` and `disabledWhen` can name. */
-	export type BooleanSettingKey = "roundExposed" | "roundOuter" | "joinCurves" | "smoothSteps" | "roomyRows" | "avatarLast" | "nameInside" | "tail" | "ownRight" | "hideOwnAvatar";
+	export type BooleanSettingKey = "roundExposed" | "roundOuter" | "joinCurves" | "smoothSteps" | "roomyRows" | "avatarLast" | "nameInside" | "tail" | "ownRight" | "hideOwnAvatar" | "ownYou";
 
 	/** The plugin's settings. Assign a property, a section's too, to save it. */
 	export const settings: Settings;

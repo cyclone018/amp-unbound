@@ -33,6 +33,7 @@ describe('bubble style', () => {
 			ownRight: true,
 			hideOwnAvatar: true,
 			ownMargin: 12,
+			ownYou: true,
 			nameInside: true,
 			reply: 'quote',
 			tail: 'off',

@@ -201,8 +201,12 @@ declare module '@unbound-app/i18n' {
 		readonly OWN_RIGHT_SUBTITLE: string;
 		/** Hide your avatar */
 		readonly HIDE_OWN_AVATAR: string;
-		/** Hides your avatar beside your own right-aligned messages. */
+		/** Hides your avatar beside your own messages. Off puts it on the right, beside your bubbles. */
 		readonly HIDE_OWN_AVATAR_SUBTITLE: string;
+		/** Show “You” instead of your name */
+		readonly OWN_YOU: string;
+		/** Replaces your name and badges with the time and “You”, right-aligned, on your own messages. */
+		readonly OWN_YOU_SUBTITLE: string;
 	};
 
 	/** The placeholder values each message that has placeholders takes. */

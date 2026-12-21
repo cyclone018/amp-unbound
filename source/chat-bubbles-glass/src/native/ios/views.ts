@@ -88,6 +88,25 @@ type Sender = {
  * @param objc The Objective-C bridge.
  * @returns `refresh`, which repaints the bubbles on screen, and `dispose`, which removes them.
  */
+const DEFAULT_AVATAR_WIDTH = 40;
+const OWN_AVATAR_GAP = 8;
+const OWN_LABEL_HEIGHT = 18;
+/** Average width of a character of the 13 pt label, in points, with a little slack so the text never truncates. */
+const OWN_LABEL_CHAR_WIDTH = 7.4;
+
+/** The text of the label on the user's own messages: the time and "You", or just "You" without a time. */
+export function ownLabelText(time: string | undefined): string {
+	// Discord's timestamp can carry more after a bullet, such as the platform; the label keeps the time.
+	const clock = time?.split(/\s+[•·]\s+/)[0]?.trim();
+
+	return clock ? `${clock} · You` : 'You';
+}
+
+/** The label's width, estimated from its length. */
+export function ownLabelWidth(text: string): number {
+	return Math.ceil(text.length * OWN_LABEL_CHAR_WIDTH) + 4;
+}
+
 /** Swaps a `CACornerMask`'s left and right corners, for a bubble whose group lines up on the right. */
 export function mirrorCorners(mask: number): number {
 	const minXMinY = 1;
@@ -217,6 +236,17 @@ export function drawIOSBubbles({ objc, ui }: NativeBridge) {
 		return `${Math.round(width)}x${Math.round(height)}@${Math.round(readRect(content).y)}#${nameViews}`;
 	}
 
+	/** Reads the cell's timestamp text, such as "12:57". */
+	async function timeTextOf(cell: NativeObjectHandle): Promise<string | undefined> {
+		const label = objc.getIvar(cell, '_timestampLabel') as NativeObjectHandle | null;
+
+		if (!label) return undefined;
+
+		const text = await objc.invokeAsync(label, 'text', []).catch(() => undefined);
+
+		return typeof text === 'string' ? text : undefined;
+	}
+
 	async function senderOf(key: string, cell: NativeObjectHandle): Promise<Sender> {
 		const known = senders.get(key);
 
@@ -284,7 +314,13 @@ export function drawIOSBubbles({ objc, ui }: NativeBridge) {
 		}
 
 		const viewModel = objc.getIvar(cell, 'viewModel') as NativeObjectHandle | null;
-		const [measured, sender] = await Promise.all([measure(cell), senderOf(key, cell)]);
+		const sender = await senderOf(key, cell);
+		const appearance = currentAppearance();
+		const ownRight =
+			sender.own && appearance.ownRight && appearance.layout !== BubbleLayout.card;
+		// On the user's own messages, "12:57 · You" replaces the name and badges; the bubble is measured to fit it.
+		const ownText = ownRight && appearance.ownYou ? ownLabelText(await timeTextOf(cell)) : undefined;
+		const measured = await measure(cell, ownText ? ownLabelWidth(ownText) : undefined);
 
 		if (disposed) return;
 
@@ -332,9 +368,28 @@ export function drawIOSBubbles({ objc, ui }: NativeBridge) {
 		// The user's own messages sit against the right edge: the content moves right by the room the bubble leaves there.
 		const cellWidth = Number(size.split('x')[0]);
 		const rightAligned = sender.own && style.ownRight && style.layout !== BubbleLayout.card;
+		// With the avatar shown, it sits against the right edge and the bubbles line up beside it.
+		const ownAvatar = rightAligned && !style.hideOwnAvatar;
+		const avatarWidth = measured.avatar.width > 0 ? measured.avatar.width : DEFAULT_AVATAR_WIDTH;
+		const rightRoom = style.ownMargin + (ownAvatar ? avatarWidth + OWN_AVATAR_GAP : 0);
 		const contentShift = rightAligned
-			? Math.max(0, Math.round(cellWidth - style.ownMargin - (frame.x + frame.width)))
+			? Math.max(0, Math.round(cellWidth - rightRoom - (frame.x + frame.width)))
 			: 0;
+		const avatarShift = ownAvatar
+			? Math.round(cellWidth - style.ownMargin - avatarWidth - (measured.avatar.x + contentShift))
+			: 0;
+		const ownLabel =
+			ownText && startsGroup && measured.inside && measured.heading && !measured.quoted
+				? {
+						text: ownText,
+						frame: {
+							x: frame.width - style.horizontalPadding - ownLabelWidth(ownText),
+							y: style.verticalPadding,
+							width: ownLabelWidth(ownText),
+							height: OWN_LABEL_HEIGHT,
+						},
+					}
+				: undefined;
 		const tail = bubbleTail(style.tail, { start, end });
 		const color = sender.own ? style.ownColor : style.color;
 		const shape = cornerShape(
@@ -372,6 +427,7 @@ export function drawIOSBubbles({ objc, ui }: NativeBridge) {
 			...(measured.mention
 				? mentionPaint(color, measured.mention, style.mention)
 				: { color }),
+			...(ownLabel ? { ownLabel } : {}),
 			paint: {
 				...cellPaint(
 					measured,
@@ -393,6 +449,10 @@ export function drawIOSBubbles({ objc, ui }: NativeBridge) {
 					: {}),
 			},
 		};
+
+		if (avatarShift && drawn.paint.avatar) {
+			drawn.paint.avatar = { ...drawn.paint.avatar, x: drawn.paint.avatar.x + avatarShift };
+		}
 
 		if (!drawnBubbles.changed(key, drawn)) return;
 

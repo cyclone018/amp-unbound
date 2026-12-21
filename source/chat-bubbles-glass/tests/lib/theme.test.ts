@@ -29,6 +29,7 @@ describe('the bubble appearance', () => {
 			ownRight: true,
 			hideOwnAvatar: true,
 			ownMargin: 12,
+			ownYou: true,
 			nameInside: true,
 			reply: 'quote',
 			tail: 'off',
