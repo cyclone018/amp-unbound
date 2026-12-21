@@ -897,7 +897,11 @@ function setAvatarShown(objc: NativeObjCBridge, cell: NativeObjectHandle, shown:
 	for (const name of ['_avatarWrapperView', '_avatarView', '_decorationView']) {
 		const view = objc.getIvar(cell, name) as NativeObjectHandle | null;
 
-		if (view) objc.invoke(view, 'setAlpha:', [shown ? 1 : 0]);
+		if (!view) continue;
+
+		// Hidden as well as transparent: Discord resets the alpha when it lays the cell out again, but not `hidden`.
+		objc.invoke(view, 'setAlpha:', [shown ? 1 : 0]);
+		objc.invoke(view, 'setHidden:', [!shown]);
 	}
 }
 
@@ -947,6 +951,9 @@ function paintOwnLabel(
 		objc.invoke(view, 'setTextColor:', [objc.call(UIColor, 'secondaryLabelColor')]);
 		objc.invoke(bubble, 'addSubview:', [view]);
 	}
+
+	// A label above the bubble draws outside its bounds.
+	if (label.frame.y < 0) objc.invoke(bubble, 'setClipsToBounds:', [false]);
 
 	objc.invoke(view, 'setText:', [label.text]);
 	objc.invoke(view, 'setFrame:', [cgRect(objc, label.frame)]);
