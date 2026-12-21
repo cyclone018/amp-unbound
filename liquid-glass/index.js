@@ -119,12 +119,219 @@ function SettingsPanel() {
     if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array(o, minLen);
 }function _sliced_to_array(arr, i) {
     return _array_with_holes(arr) || _iterable_to_array_limit(arr, i) || _unsupported_iterable_to_array(arr, i) || _non_iterable_rest();
-}/** UIGlassEffectStyle values. */ var GLASS_STYLE = {
+}var CONTROL_GLASS_TAG = 0x61a55;
+/** Bigger than any control: a rounded view this wide is a screen-sized panel. */ var MAX_CONTROL_WIDTH = 520;
+/** A view needs this much rounding, relative to its shorter side, to read as a pill, button or card. */ var MIN_ROUNDING = 0.2;
+var _worklet_11893242141402_init_data = {
+    code: "(function isGlassShape_workletsTs1(width,height,radius){const{MAX_CONTROL_WIDTH,MIN_ROUNDING}=this.__closure;const short=Math.min(width,height);return short>=24&&width<=MAX_CONTROL_WIDTH&&radius>=8&&radius>=short*MIN_ROUNDING;})",
+    location: "src/native/ios/worklets.ts",
+    version: "3.19.4"
+};
+/** Whether a rounded view reads as a control or card that should be glass. */ var isGlassShape = function() {
+    var _e = [
+        new global.Error(),
+        -3,
+        -27
+    ];
+    var isGlassShape = function isGlassShape(width, height, radius) {
+        var short = Math.min(width, height);
+        return short >= 24 && width <= MAX_CONTROL_WIDTH && radius >= 8 && radius >= short * MIN_ROUNDING;
+    };
+    isGlassShape.__closure = {
+        MAX_CONTROL_WIDTH,
+        MIN_ROUNDING
+    };
+    isGlassShape.__workletHash = 11893242141402;
+    isGlassShape.__initData = _worklet_11893242141402_init_data;
+    isGlassShape.__stackDetails = _e;
+    return isGlassShape;
+}();
+var _worklet_5504654003954_init_data = {
+    code: "(function sizeOf_workletsTs2(raw){var _ref,_boxed$value,_ref2,_rect$size$width,_rect$size,_ref3,_rect$size$height,_rect$size2;const boxed=raw;const rect=(_ref=(_boxed$value=boxed===null||boxed===void 0?void 0:boxed.value)!==null&&_boxed$value!==void 0?_boxed$value:boxed)!==null&&_ref!==void 0?_ref:{};return{width:Number((_ref2=(_rect$size$width=(_rect$size=rect.size)===null||_rect$size===void 0?void 0:_rect$size.width)!==null&&_rect$size$width!==void 0?_rect$size$width:rect.width)!==null&&_ref2!==void 0?_ref2:0),height:Number((_ref3=(_rect$size$height=(_rect$size2=rect.size)===null||_rect$size2===void 0?void 0:_rect$size2.height)!==null&&_rect$size$height!==void 0?_rect$size$height:rect.height)!==null&&_ref3!==void 0?_ref3:0)};})",
+    location: "src/native/ios/worklets.ts",
+    version: "3.19.4"
+};
+var sizeOf = function() {
+    var _e = [
+        new global.Error(),
+        1,
+        -27
+    ];
+    var sizeOf = function sizeOf(raw) {
+        var boxed = raw;
+        var rect = boxed?.value ?? boxed ?? {};
+        return {
+            width: Number(rect.size?.width ?? rect.width ?? 0),
+            height: Number(rect.size?.height ?? rect.height ?? 0)
+        };
+    };
+    sizeOf.__closure = {};
+    sizeOf.__workletHash = 5504654003954;
+    sizeOf.__initData = _worklet_5504654003954_init_data;
+    sizeOf.__stackDetails = _e;
+    return sizeOf;
+}();
+var _worklet_6593080065060_init_data = {
+    code: "(function isBlurName_workletsTs3(name){return Boolean(name&&/Blur/i.test(name)&&!/Glass/i.test(name));})",
+    location: "src/native/ios/worklets.ts",
+    version: "3.19.4"
+};
+var isBlurName = function() {
+    var _e = [
+        new global.Error(),
+        1,
+        -27
+    ];
+    var isBlurName = function isBlurName(name) {
+        return Boolean(name && /Blur/i.test(name) && !/Glass/i.test(name));
+    };
+    isBlurName.__closure = {};
+    isBlurName.__workletHash = 6593080065060;
+    isBlurName.__initData = _worklet_6593080065060_init_data;
+    isBlurName.__stackDetails = _e;
+    return isBlurName;
+}();
+/**
+ * @description Installs the glass hooks on the UI runtime, where they run inline on the main thread without waiting on
+ * the JavaScript thread, so they can never stall Discord.
+ * @param scope The plugin's UI scope.
+ * @param style The UIGlassEffectStyle: 0 regular, 1 clear.
+ * @param blur Swap every blur for glass.
+ * @param controls Put glass behind rounded controls, cards and panels.
+ */ var _worklet_13813298755453_init_data = {
+    code: "(function installGlass_workletsTs4(scope,style,blur,controls){const{isBlurName,sizeOf,CONTROL_GLASS_TAG,isGlassShape}=this.__closure;const objc=scope.objc;const Glass=objc.getClass('UIGlassEffect');const EffectView=objc.getClass('UIVisualEffectView');if(!Glass||!EffectView)return;const glass=objc.call(Glass,'effectWithStyle:',style);if(!glass)return;if(blur){const swap=function({args:args,replaceObjectArgument:replaceObjectArgument}){try{const effect=args[0];if(effect&&isBlurName(objc.className(effect)))replaceObjectArgument(0,glass);}catch{}};objc.hook('UIVisualEffectView','setEffect:',{before:swap},{subclasses:true});objc.hook('UIVisualEffectView','initWithEffect:',{before:swap},{subclasses:true});}if(!controls)return;objc.hook('RCTViewComponentView','invalidateLayer',{after:function({self:self}){try{var _objc$invoke;if(objc.className(self)!=='RCTViewComponentView')return;const layer=objc.invoke(self,'layer',[]);if(!layer)return;const radius=Number((_objc$invoke=objc.invoke(layer,'cornerRadius',[]))!==null&&_objc$invoke!==void 0?_objc$invoke:0);const{width:width,height:height}=sizeOf(objc.invoke(self,'bounds',[]));const existing=objc.invoke(self,'viewWithTag:',[CONTROL_GLASS_TAG]);if(!isGlassShape(width,height,radius)){if(existing)objc.invoke(existing,'removeFromSuperview',[]);return;}let view=existing;if(!view){view=objc.invoke(objc.call(EffectView,'alloc'),'initWithEffect:',[glass]);if(!view)return;objc.invoke(view,'setTag:',[CONTROL_GLASS_TAG]);objc.invoke(view,'setUserInteractionEnabled:',[false]);objc.invoke(view,'setAutoresizingMask:',[18]);objc.invoke(view,'setClipsToBounds:',[true]);objc.invoke(self,'insertSubview:atIndex:',[view,0]);}objc.invoke(view,'setFrame:',[objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}})]);objc.invoke(objc.invoke(view,'layer',[]),'setCornerRadius:',[radius]);objc.invoke(layer,'setBackgroundColor:',[null]);}catch{}}});})",
+    location: "src/native/ios/worklets.ts",
+    version: "3.19.4"
+};
+var installGlass = function() {
+    var _e = [
+        new global.Error(),
+        -5,
+        -27
+    ];
+    var installGlass = function installGlass(scope, style, blur, controls) {
+        var objc = scope.objc;
+        var Glass = objc.getClass('UIGlassEffect');
+        var EffectView = objc.getClass('UIVisualEffectView');
+        if (!Glass || !EffectView) return;
+        var glass = objc.call(Glass, 'effectWithStyle:', style);
+        if (!glass) return;
+        if (blur) {
+            var swap = (param)=>{
+                var args = param.args, replaceObjectArgument = param.replaceObjectArgument;
+                try {
+                    var effect = args[0];
+                    if (effect && isBlurName(objc.className(effect))) replaceObjectArgument(0, glass);
+                } catch (unused) {
+                // A failed swap leaves Discord's blur, which is harmless.
+                }
+            };
+            objc.hook('UIVisualEffectView', 'setEffect:', {
+                before: swap
+            }, {
+                subclasses: true
+            });
+            objc.hook('UIVisualEffectView', 'initWithEffect:', {
+                before: swap
+            }, {
+                subclasses: true
+            });
+        }
+        if (!controls) return;
+        objc.hook('RCTViewComponentView', 'invalidateLayer', {
+            after: (param)=>{
+                var self = param.self;
+                try {
+                    if (objc.className(self) !== 'RCTViewComponentView') return;
+                    var layer = objc.invoke(self, 'layer', []);
+                    if (!layer) return;
+                    var radius = Number(objc.invoke(layer, 'cornerRadius', []) ?? 0);
+                    var _sizeOf = sizeOf(objc.invoke(self, 'bounds', [])), width = _sizeOf.width, height = _sizeOf.height;
+                    var existing = objc.invoke(self, 'viewWithTag:', [
+                        CONTROL_GLASS_TAG
+                    ]);
+                    if (!isGlassShape(width, height, radius)) {
+                        if (existing) objc.invoke(existing, 'removeFromSuperview', []);
+                        return;
+                    }
+                    var view = existing;
+                    if (!view) {
+                        view = objc.invoke(objc.call(EffectView, 'alloc'), 'initWithEffect:', [
+                            glass
+                        ]);
+                        if (!view) return;
+                        objc.invoke(view, 'setTag:', [
+                            CONTROL_GLASS_TAG
+                        ]);
+                        objc.invoke(view, 'setUserInteractionEnabled:', [
+                            false
+                        ]);
+                        // Flexible width and height, so it follows the view's size.
+                        objc.invoke(view, 'setAutoresizingMask:', [
+                            18
+                        ]);
+                        objc.invoke(view, 'setClipsToBounds:', [
+                            true
+                        ]);
+                        objc.invoke(self, 'insertSubview:atIndex:', [
+                            view,
+                            0
+                        ]);
+                    }
+                    objc.invoke(view, 'setFrame:', [
+                        objc.struct('CGRect', {
+                            origin: {
+                                x: 0,
+                                y: 0
+                            },
+                            size: {
+                                width,
+                                height
+                            }
+                        })
+                    ]);
+                    objc.invoke(objc.invoke(view, 'layer', []), 'setCornerRadius:', [
+                        radius
+                    ]);
+                    // The glass replaces the solid fill React Native just painted.
+                    objc.invoke(layer, 'setBackgroundColor:', [
+                        null
+                    ]);
+                } catch (unused) {
+                // Leave the view as Discord drew it.
+                }
+            }
+        });
+    };
+    installGlass.__closure = {
+        isBlurName,
+        sizeOf,
+        CONTROL_GLASS_TAG,
+        isGlassShape
+    };
+    installGlass.__workletHash = 13813298755453;
+    installGlass.__initData = _worklet_13813298755453_init_data;
+    installGlass.__stackDetails = _e;
+    return installGlass;
+}();/** UIGlassEffectStyle values. */ var GLASS_STYLE = {
     regular: 0,
     clear: 1
 };
 /** An effect worth turning into glass: any blur, not vibrancy or an existing glass effect. */ var isBlur = (name)=>Boolean(name && /Blur/i.test(name) && !/Glass/i.test(name));
 var isHandle = (value)=>Boolean(value) && typeof value === 'object';
+/**
+ * @description Installs the glass hooks on the UI runtime and glasses what's already on screen.
+ * @returns `false` before iOS 26, when there is no glass.
+ */ async function startGlass$1(param, options) {
+    var objc = param.objc, ui = param.ui;
+    if (!objc.getClass('UIGlassEffect')) return false;
+    ui.run(installGlass, ui.createScope(), GLASS_STYLE[options.style], options.blur, options.controls);
+    if (options.blur) {
+        var switched = await glassExisting(objc);
+        logger.log(`Switched ${switched} on-screen blur views to glass.`);
+    }
+    return true;
+}
 /**
  * @description Makes one shared UIGlassEffect.
  * @returns The effect, or `undefined` before iOS 26.
@@ -133,31 +340,6 @@ var isHandle = (value)=>Boolean(value) && typeof value === 'object';
     if (!Glass) return undefined;
     var effect = objc.call(Glass, 'effectWithStyle:', GLASS_STYLE[style]);
     return isHandle(effect) ? effect : undefined;
-}
-/**
- * @description Swaps the blur effect for glass whenever any UIVisualEffectView gets one, now and later.
- */ function hookBlurToGlass(objc, glass) {
-    var swap = {
-        before: (param)=>{
-            var args = param.args, replaceObjectArgument = param.replaceObjectArgument;
-            var effect = args[0];
-            if (isHandle(effect) && isBlur(objc.className(effect))) {
-                replaceObjectArgument(0, glass);
-            }
-        }
-    };
-    var options = {
-        subclasses: true,
-        payload: {
-            receiver: false,
-            arguments: [
-                0
-            ],
-            phase: 'before'
-        }
-    };
-    objc.hook('UIVisualEffectView', 'setEffect:', swap, options);
-    objc.hook('UIVisualEffectView', 'initWithEffect:', swap, options);
 }
 /** @returns Discord's key window, or `undefined` before it exists. */ async function keyWindow(objc) {
     var UIApplication = objc.getClass('UIApplication');
@@ -181,7 +363,7 @@ var isHandle = (value)=>Boolean(value) && typeof value === 'object';
 /**
  * @description Re-applies glass to effect views that were already on screen before the hook went in.
  * @returns How many views were switched.
- */ async function glassExisting(objc, glass) {
+ */ async function glassExisting(objc) {
     var window = await keyWindow(objc);
     if (!window) return 0;
     var views = await objc.findViews(window, 'UIVisualEffectView', {
@@ -199,8 +381,9 @@ var isHandle = (value)=>Boolean(value) && typeof value === 'object';
             }
         ]), 1), effect = _ref[0];
         if (!isHandle(effect) || !isBlur(objc.className(effect))) continue;
+        // Setting the same blur again runs it through the swap hook.
         await objc.invokeAsync(view, 'setEffect:', [
-            glass
+            effect
         ]);
         switched += 1;
     }
@@ -249,96 +432,21 @@ var isHandle = (value)=>Boolean(value) && typeof value === 'object';
         lines.push(`${objc.className(view)} [${isHandle(effect) ? objc.className(effect) : 'none'}] < ${names}`);
     }
     return lines.join('\n');
-}
-var CONTROL_GLASS_TAG = 0x61a55;
-/** Bigger than any control: a rounded view this wide is a screen-sized panel. */ var MAX_CONTROL_WIDTH = 520;
-/** A view needs this much rounding, relative to its shorter side, to read as a pill, button or card. */ var MIN_ROUNDING = 0.2;
-function sizeOf(raw) {
-    var rect = raw?.value ?? raw ?? {};
-    return {
-        width: Number(rect.size?.width ?? rect.width ?? 0),
-        height: Number(rect.size?.height ?? rect.height ?? 0)
-    };
-}
-/** Whether a rounded view reads as a control or card that should be glass. */ function isGlassShape(width, height, radius) {
-    var short = Math.min(width, height);
-    return short >= 24 && width <= MAX_CONTROL_WIDTH && radius >= 8 && radius >= short * MIN_ROUNDING;
-}
-/**
- * @description Puts glass behind Discord's rounded controls and cards (tab bar pill, search field, buttons, panels) and
- * clears their solid fill, by hooking `-[RCTViewComponentView invalidateLayer]`, which React Native runs whenever a view's
- * look changes. Views that stop qualifying, such as recycled ones, lose their glass again.
- */ function hookControlsToGlass(objc, glass) {
-    var EffectView = objc.getClass('UIVisualEffectView');
-    if (!EffectView) return;
-    objc.hook('RCTViewComponentView', 'invalidateLayer', {
-        after: (param)=>{
-            var self = param.self;
-            if (objc.className(self) !== 'RCTViewComponentView') return;
-            var layer = objc.call(self, 'layer');
-            if (!isHandle(layer)) return;
-            var radius = Number(objc.call(layer, 'cornerRadius') ?? 0);
-            var _sizeOf = sizeOf(objc.call(self, 'bounds')), width = _sizeOf.width, height = _sizeOf.height;
-            var existing = objc.call(self, 'viewWithTag:', CONTROL_GLASS_TAG);
-            if (!isGlassShape(width, height, radius)) {
-                if (isHandle(existing)) objc.call(existing, 'removeFromSuperview');
-                return;
-            }
-            var view = isHandle(existing) ? existing : undefined;
-            if (!view) {
-                view = objc.create(EffectView, 'initWithEffect:', [
-                    glass
-                ], {
-                    thread: 'current'
-                });
-                objc.call(view, 'setTag:', CONTROL_GLASS_TAG);
-                objc.call(view, 'setUserInteractionEnabled:', false);
-                // Flexible width and height, so it follows the view's size.
-                objc.call(view, 'setAutoresizingMask:', 18);
-                objc.call(view, 'setClipsToBounds:', true);
-                objc.call(self, 'insertSubview:atIndex:', view, 0);
-            }
-            objc.call(view, 'setFrame:', objc.struct('CGRect', {
-                origin: {
-                    x: 0,
-                    y: 0
-                },
-                size: {
-                    width,
-                    height
-                }
-            }));
-            objc.call(objc.call(view, 'layer'), 'setCornerRadius:', radius);
-            // The glass replaces the solid fill React Native just painted.
-            objc.call(layer, 'setBackgroundColor:', null);
-        }
-    }, {
-        subclasses: false,
-        payload: {
-            receiver: true,
-            arguments: [],
-            phase: 'after'
-        }
-    });
-}var ios=/*#__PURE__*/Object.freeze({__proto__:null,describeLayout:describeLayout,glassExisting:glassExisting,hookBlurToGlass:hookBlurToGlass,hookControlsToGlass:hookControlsToGlass,isGlassShape:isGlassShape,keyWindow:keyWindow,makeGlass:makeGlass});/** Liquid Glass; iOS only. */ var glass = unbound.native.definePlatform({
+}var ios=/*#__PURE__*/Object.freeze({__proto__:null,describeLayout:describeLayout,glassExisting:glassExisting,keyWindow:keyWindow,makeGlass:makeGlass,startGlass:startGlass$1});/** Liquid Glass; iOS only. */ var glass = unbound.native.definePlatform({
     ios
 });/**
- * @description Swaps Discord's blurs for Liquid Glass, now and for every blur drawn later.
- */ async function startGlass(objc) {
+ * @description Swaps Discord's blurs and rounded controls for Liquid Glass, now and for everything drawn later.
+ */ async function startGlass(native) {
     if (!settings.convertBlur && !settings.glassControls) return;
-    var effect = glass.makeGlass(objc, settings.glassStyle);
-    if (!effect) {
-        unbound.toasts.warning('NEEDS_IOS_26');
-        return;
-    }
-    if (settings.glassControls) glass.hookControlsToGlass(objc, effect);
-    if (!settings.convertBlur) return;
-    glass.hookBlurToGlass(objc, effect);
     try {
-        var switched = await glass.glassExisting(objc, effect);
-        logger.log(`Switched ${switched} on-screen blur views to glass.`);
+        var ok = await glass.startGlass(native, {
+            style: settings.glassStyle,
+            blur: settings.convertBlur,
+            controls: settings.glassControls
+        });
+        if (!ok) unbound.toasts.warning('NEEDS_IOS_26');
     } catch (error) {
-        logger.warn('Failed to switch on-screen blur views:', error);
+        logger.warn('Failed to start Liquid Glass:', error);
     }
 }var SHEET_RADIUS = 32;
 /**
@@ -397,7 +505,7 @@ function sizeOf(raw) {
 }var __unboundSettingsActions=/*#__PURE__*/Object.freeze({__proto__:null,copyLayout:copyLayout});function start(context) {
     bridge.objc = context.native.objc;
     if (settings.glassSheets) patchSheets();
-    void startGlass(context.native.objc);
+    void startGlass(context.native);
 }
 function stop() {
     bridge.objc = undefined;
