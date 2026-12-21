@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 // one defined below arrives as `undefined` and fails with "undefined is not a function" on the device.
 describe('UI-thread worklets', () => {
 	test('call only functions defined above them', () => {
-		const source = readFileSync(new URL('../src/native/ios/bubbles.ts', import.meta.url), 'utf8');
+		const source = readFileSync(`${import.meta.dir}/../src/native/ios/bubbles.ts`, 'utf8') as string;
 		const definitions = [...source.matchAll(/^(?:export )?function (\w+)\(/gm)].map((match) => ({
 			name: match[1]!,
 			at: match.index!,
