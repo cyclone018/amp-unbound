@@ -208,10 +208,13 @@ function chunks(items, size) {
     for(var i = 0; i < items.length; i += size)out.push(items.slice(i, i + size));
     return out;
 }
-/** Whether a rounded view reads as a control or card that should be glass. Icons and avatars never do. */ function isGlassShape(width, height, radius) {
+/** A view at least this wide that is only slightly rounded is a list row (channels, DMs, settings), not a control. */ var MIN_ROW_WIDTH = 250;
+/** Rows round their corners by less than this share of their height; pills, buttons and fields round more. */ var ROW_ROUNDING = 0.3;
+/** Whether a rounded view reads as a control or card that should be glass. Icons, avatars and list rows never do. */ function isGlassShape(width, height, radius) {
     var short = Math.min(width, height);
     var isIcon = Math.abs(width - height) < 6 && width <= MAX_ICON_SIZE;
-    return !isIcon && short >= 24 && width <= MAX_CONTROL_WIDTH && height <= MAX_CONTROL_HEIGHT && radius >= 8 && radius >= short * MIN_ROUNDING;
+    var isRow = width >= MIN_ROW_WIDTH && radius < height * ROW_ROUNDING;
+    return !isIcon && !isRow && short >= 24 && width <= MAX_CONTROL_WIDTH && height <= MAX_CONTROL_HEIGHT && radius >= 8 && radius >= short * MIN_ROUNDING;
 }
 /** Shifts a step's references by `offset`, for a unit placed `offset` steps into a batch. */ function shifted(step, offset) {
     var move = (value)=>isRef(value) ? ref(value.$nativeBatchResult + offset) : value;
