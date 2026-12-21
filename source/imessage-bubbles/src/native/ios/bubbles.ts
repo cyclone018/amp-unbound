@@ -16,9 +16,6 @@ const TIME_TAG = 0x1b5b1f;
 const GLOW_TAG = 0x1b5b20;
 const PILL_TAG = 0x1b5b21;
 
-/** The avatar beside other people's bubbles, a little smaller than Discord's 40 points. */
-const AVATAR_SIZE = 32;
-const DISCORD_AVATAR_SIZE = 40;
 /** Discord's mention gold, as channels from 0 to 1, and how strongly it tints and glows. */
 const MENTION = [240 / 255, 178 / 255, 50 / 255];
 const MENTION_TINT = 0.3;
@@ -88,6 +85,8 @@ type BubbleState = {
 	times: Map<string, string>;
 	touched: Map<number, Touched>;
 	effects: Record<string, NativeObjectHandle | null>;
+	/** Divider row classes already collapsed. */
+	dividers: Set<string>;
 	errors: string[];
 };
 
@@ -424,15 +423,81 @@ function pillsOf(objc: NativeObjCBridge, reactions: NativeObjectHandle): NativeO
 }
 
 type Found = {
+	/** Everything found: text, media and, in a reply preview, its avatar. */
 	rect?: Rect;
-	/** Whether any of it is text; a message of only media gets a thinner rim. */
+	/** Where the text draws, as wide as it runs. */
+	textRect?: Rect;
+	/** Whether any of it is text. */
 	text: boolean;
-	/** The reactions row, and where its pills draw. */
+	/** The outermost media view, and where its pictures actually draw inside it. */
+	media?: NativeObjectHandle;
+	mediaRect?: Rect;
+	/** The row holding the reaction pills, and where the pills draw. */
 	reactions?: NativeObjectHandle;
 	reactionsRect?: Rect;
-	/** The outermost media view, when there is any. */
-	media?: NativeObjectHandle;
 };
+
+function frameIn(objc: NativeObjCBridge, view: NativeObjectHandle, content: NativeObjectHandle): Rect {
+	'worklet';
+
+	return rectOf(objc.call(view, 'convertRect:toView:', objc.call(view, 'bounds'), content));
+}
+
+function isPicture(name: string): boolean {
+	'worklet';
+	const lower = name.toLowerCase();
+
+	return isMedia(name) || lower.includes('thumbnail') || lower === 'uiimageview';
+}
+
+/** Where a media view's pictures draw: its innermost picture views, which are as big as the picture, not the row. */
+function pictureRect(objc: NativeObjCBridge, media: NativeObjectHandle, content: NativeObjectHandle): Rect {
+	'worklet';
+	let found: Rect | undefined;
+	const stack = [media];
+
+	for (let visited = 0; stack.length && visited < 120; visited++) {
+		const view = stack.pop()!;
+		const inner = listOf(objc, objc.call(view, 'subviews')).filter((child) => {
+			if (Boolean(objc.call(child, 'isHidden'))) return false;
+
+			const frame = rectOf(objc.call(child, 'frame'));
+
+			return frame.width >= 40 && frame.height >= 40 && isPicture(objc.className(child) ?? '');
+		});
+
+		if (inner.length === 0 && view !== media) found = union(found, frameIn(objc, view, content));
+
+		stack.push(...inner);
+	}
+
+	return found ?? frameIn(objc, media, content);
+}
+
+/** The view holding a message's reaction pills, found from any one view inside it. */
+function reactionRow(objc: NativeObjCBridge, view: NativeObjectHandle): NativeObjectHandle {
+	'worklet';
+	let row = view;
+
+	for (let step = 0; step < 4; step++) {
+		const parent = objc.call(row, 'superview') as NativeObjectHandle | null;
+
+		if (!parent) break;
+
+		const name = (objc.className(parent) ?? '').toLowerCase();
+		const siblings = listOf(objc, objc.call(parent, 'subviews'));
+		// A pill sits beside other pills of its kind; a row of reactions has "reaction" in its name.
+		const pills = siblings.filter((sibling) => (objc.className(sibling) ?? '').toLowerCase().includes('reaction'));
+
+		if (name.includes('reaction') || pills.length > 1 || (siblings.length > 1 && pills.length === siblings.length)) {
+			row = parent;
+		} else {
+			break;
+		}
+	}
+
+	return row;
+}
 
 function contentRect(
 	objc: NativeObjCBridge,
@@ -456,10 +521,11 @@ function contentRect(
 		objc.call(within ?? content, 'subviews'),
 	).map((view) => ({ view, depth: 0 }));
 	let found: Rect | undefined;
-	let text = false;
+	let textRect: Rect | undefined;
 	let reactions: NativeObjectHandle | undefined;
 	let reactionsRect: Rect | undefined;
 	let media: NativeObjectHandle | undefined;
+	let mediaRect: Rect | undefined;
 	let visited = 0;
 
 	while (stack.length && visited < MAX_NODES) {
@@ -468,23 +534,25 @@ function contentRect(
 		visited += 1;
 
 		if (skip.has(hashOf(objc, view))) continue;
-		if (Number(objc.call(view, 'tag')) === BUBBLE_TAG) continue;
+
+		const tag = Number(objc.call(view, 'tag'));
+
+		if (tag === BUBBLE_TAG || tag === GLOW_TAG) continue;
 		if (Boolean(objc.call(view, 'isHidden')) || Number(objc.call(view, 'alpha')) < 0.02) continue;
 
 		const name = objc.className(view) ?? '';
 
 		if (name.toLowerCase().includes('reaction')) {
-			// The first reactions view found is the row holding them; its pills are its children.
 			if (!reactions) {
-				reactions = view;
+				reactions = reactionRow(objc, view);
 
-				for (const pill of pillsOf(objc, view)) {
-					const frame = rectOf(objc.call(pill, 'convertRect:toView:', objc.call(pill, 'bounds'), content));
+				for (const pill of pillsOf(objc, reactions)) {
+					const frame = frameIn(objc, pill, content);
 
 					if (frame.width > 0 && frame.height > 0) reactionsRect = union(reactionsRect, frame);
 				}
 
-				reactionsRect ??= rectOf(objc.call(view, 'convertRect:toView:', objc.call(view, 'bounds'), content));
+				reactionsRect ??= frameIn(objc, reactions, content);
 			}
 
 			continue;
@@ -492,18 +560,24 @@ function contentRect(
 
 		// In a reply preview, its little avatar counts too, so the preview's left edge is the avatar's.
 		const avatar = within !== undefined && name.toLowerCase().includes('avatarview');
+		const text = isText(objc, view, name);
 
-		if (isText(objc, view, name) || isMedia(name) || avatar) {
-			const frame = rectOf(objc.call(view, 'convertRect:toView:', objc.call(view, 'bounds'), content));
+		if (text || isMedia(name) || avatar) {
+			const frame = frameIn(objc, view, content);
 
 			if (frame.width <= 0 || frame.height <= 0) continue;
 
-			if (isText(objc, view, name)) {
-				found = union(found, { ...frame, width: textWidth(objc, view, frame.width) });
-				text = true;
-			} else if (avatar || (frame.width >= 24 && frame.height >= 24)) {
+			if (text) {
+				const drawn = { ...frame, width: textWidth(objc, view, frame.width) };
+
+				textRect = union(textRect, drawn);
+				found = union(found, drawn);
+			} else if (avatar) {
 				found = union(found, frame);
-				if (!avatar) media ??= view;
+			} else if (frame.width >= 24 && frame.height >= 24 && !media) {
+				media = view;
+				mediaRect = pictureRect(objc, view, content);
+				found = union(found, mediaRect);
 			}
 
 			continue;
@@ -516,10 +590,11 @@ function contentRect(
 
 	return {
 		rect: found,
-		text,
+		text: Boolean(textRect),
+		...(textRect ? { textRect } : {}),
+		...(media ? { media, mediaRect } : {}),
 		...(reactions ? { reactions } : {}),
 		...(reactionsRect ? { reactionsRect } : {}),
-		...(media ? { media } : {}),
 	};
 }
 
@@ -643,6 +718,45 @@ function timeLabelOf(objc: NativeObjCBridge, cell: NativeObjectHandle, create: b
 	return label;
 }
 
+/** Tells whether a table row is one of Discord's date or "new messages" dividers, by its class name. */
+function isDivider(objc: NativeObjCBridge, view: NativeObjectHandle): boolean {
+	'worklet';
+	const name = (objc.className(view) ?? '').toLowerCase();
+
+	return name !== CELL.toLowerCase() && (name.includes('divider') || name.includes('separator')) && objc.respondsTo(view, 'reuseIdentifier');
+}
+
+/** Hooks a divider row's class once, so its rows size to nothing and draw nothing. */
+function collapseDividers(state: BubbleState, table: NativeObjectHandle) {
+	'worklet';
+	const { objc } = state;
+
+	for (const row of listOf(objc, objc.call(table, 'subviews'))) {
+		if (!isDivider(objc, row)) continue;
+
+		const name = objc.className(row)!;
+
+		objc.call(row, 'setHidden:', true);
+
+		if (state.dividers.has(name)) continue;
+
+		state.dividers.add(name);
+
+		try {
+			objc.hook(name, 'sizeThatFits:', {
+				replace: () => objc.struct('CGSize', { width: 0, height: 0.5 }),
+			});
+			objc.hook(name, 'layoutSubviews', {
+				after: ({ self }) => {
+					objc.call(self, 'setHidden:', true);
+				},
+			});
+		} catch (error) {
+			note(state, error);
+		}
+	}
+}
+
 /** Discord's mention highlight: a full-width view holding only the thin bar at its left edge. */
 function highlightOf(objc: NativeObjCBridge, content: NativeObjectHandle): NativeObjectHandle | undefined {
 	'worklet';
@@ -744,18 +858,15 @@ function glassPills(state: BubbleState, reactions: NativeObjectHandle) {
 	}
 }
 
-/** Sizes the avatar through Discord's layout, so the row is laid out around the smaller avatar. */
-function sizeAvatar(objc: NativeObjCBridge, cell: NativeObjectHandle, size: number) {
+/** Takes the avatar column out of Discord's layout, or puts it back, so messages use its width. */
+function showAvatarColumn(objc: NativeObjCBridge, cell: NativeObjectHandle, show: boolean) {
 	'worklet';
-	const avatar = ivar(objc, cell, '_avatarView');
-	const yoga = avatar ? (send(objc, avatar, 'yoga') as NativeObjectHandle | null | undefined) : null;
+	const column = ivar(objc, cell, '_avatarWrapperView') ?? ivar(objc, cell, '_avatarView');
 
-	if (!yoga) return;
+	if (!column) return;
 
-	const value = objc.struct('YGValue', { value: size, unit: 1 });
-
-	send(objc, yoga, 'setWidth:', value);
-	send(objc, yoga, 'setHeight:', value);
+	includeInLayout(objc, column, show);
+	objc.call(column, 'setAlpha:', show ? 1 : 0);
 }
 
 /** Hides the corner line that joins a reply preview to its message; in a bubble the preview sits inside it. */
@@ -790,6 +901,16 @@ function restoreHolders(objc: NativeObjCBridge, touched: Touched) {
 	touched.highlight = null;
 }
 
+/** Moves a view's children so a span of them drawn at `drawn` lands at `target`, measured back from where Discord put them. */
+function moveChildren(objc: NativeObjCBridge, view: NativeObjectHandle, drawnX: number, targetX: number, shift: number) {
+	'worklet';
+	const bounds = rectOf(objc.call(view, 'bounds'));
+	// `drawnX` was measured with the view's current offset; Discord's own spot is that plus the offset.
+	const original = drawnX + bounds.x;
+
+	setBoundsOrigin(objc, view, Math.round(original + shift - targetX), bounds.y);
+}
+
 /** Styles one row after Discord lays it out. */
 function decorate(state: BubbleState, cell: NativeObjectHandle) {
 	'worklet';
@@ -802,7 +923,6 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 	const { id } = messageIdOf(objc, cell);
 	const own = Boolean(id && state.own.has(id));
 	const hideName = Boolean(id && state.hiddenNames.has(id));
-	const bare = state.dm && hideName && !own;
 	const cellBounds = rectOf(objc.call(cell, 'bounds'));
 	// The row lays out in the room it was sized with, even if what the channel says has changed since.
 	const extra =
@@ -812,40 +932,44 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 
 	setNameHidden(objc, cell, touched, hideName, false);
 	setAlpha(objc, ivar(objc, cell, '_timestampLabel'), touched, 'time', options.centeredTimes);
-	setAlpha(objc, ivar(objc, cell, '_avatarWrapperView') ?? ivar(objc, cell, '_avatarView'), touched, 'avatar', own || bare);
+
+	const avatarColumn = ivar(objc, cell, '_avatarWrapperView') ?? ivar(objc, cell, '_avatarView');
+
+	if (avatarColumn) objc.call(avatarColumn, 'setAlpha:', 0);
+
+	const table = objc.call(cell, 'superview') as NativeObjectHandle | null;
+
+	if (table) collapseDividers(state, table);
+
+	restoreHolders(objc, touched);
 
 	const measured = contentRect(objc, cell, content);
 	const bubble = bubbleOf(state, content);
 	const emoji = Boolean(id && state.emoji.has(id));
 	const reply = ivar(objc, cell, '_headerView');
 	const header = ivar(objc, cell, '_messageHeaderView');
-	// The name row and the reply preview sit inside the bubble, above the message.
-	const nameRect =
-		header && !hideName && !Boolean(objc.call(header, 'isHidden'))
-			? contentRect(objc, cell, content, header).rect
-			: undefined;
+	const headerShown = Boolean(header && !Boolean(objc.call(header, 'isHidden')));
 	const replyShown = Boolean(reply && !Boolean(objc.call(reply, 'isHidden')));
 	const preview = reply && replyShown ? contentRect(objc, cell, content, reply).rect : undefined;
+	// The name rides inside the bubble with the text; over a message of only media it stays a plain label above it.
+	const nameRect =
+		header && headerShown && !hideName && measured.textRect
+			? contentRect(objc, cell, content, header).rect
+			: undefined;
 
 	if (reply && replyShown) hideSpine(objc, reply);
 
-	let found = measured.rect;
+	const textRect = measured.textRect && nameRect ? union(measured.textRect, nameRect) : measured.textRect;
+	const anchor = textRect ?? measured.mediaRect ?? measured.rect;
 
-	if (found && nameRect) found = union(found, nameRect);
-	if (found && preview) found = union(found, preview);
-
-	restoreHolders(objc, touched);
-
-	if (!found || !bubble) {
+	if (!anchor || !bubble) {
 		if (bubble) objc.call(bubble, 'setHidden:', true);
 		paintGlow(objc, content, undefined, RADIUS);
 		setBoundsOrigin(objc, content, 0, -extra.top);
-		touched.last = found ? 'no bubble view' : 'no content found';
+		touched.last = anchor ? 'no bubble view' : 'no content found';
 		return;
 	}
 
-	// A message of only media is its own bubble, like a photo in Messages: rounded, with no glass rim.
-	const mediaOnly = Boolean(measured.media && !measured.text && !nameRect && !preview);
 	const highlight = highlightOf(objc, content);
 	const mentioned = Boolean(highlight && !Boolean(objc.call(highlight, 'isHidden')) && Number(objc.call(highlight, 'alpha')) > 0.01);
 
@@ -855,54 +979,69 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 	}
 
 	const gap = options.tight ? 1 : 3;
-	const hPad = mediaOnly ? 0 : H_PAD;
-	const vPad = mediaOnly ? 0 : V_PAD;
-	const below = measured.reactionsRect ? measured.reactionsRect.y - ACCESSORY_GAP : Number.POSITIVE_INFINITY;
-	const top = Math.max(found.y - vPad, -extra.top + extra.time + gap);
-	const bottom = Math.min(
-		found.y + found.height + vPad,
-		cellBounds.height - extra.top - gap,
-		Math.max(below, found.y + found.height + 1),
-	);
-	const width = Math.max(mediaOnly ? 0 : MIN_WIDTH, found.width + hPad * 2);
-	let frame = { x: found.x - hPad, y: top, width, height: Math.max(0, bottom - top) };
+	const left = MARGIN;
+	const right = cellBounds.width - MARGIN;
+	let frame: Rect | undefined;
 
-	// Other people's photos move left to line up with their text bubbles.
-	if (mediaOnly && !own && !bare && measured.media) {
-		const holder = objc.call(measured.media, 'superview') as NativeObjectHandle | null;
+	// The bubble wraps the text and the name; media sits on its own beside it, like in Messages.
+	if (textRect) {
+		const below = measured.reactionsRect ? measured.reactionsRect.y - ACCESSORY_GAP : Number.POSITIVE_INFINITY;
+		const mediaTop = measured.mediaRect && measured.mediaRect.y > textRect.y ? measured.mediaRect.y - ACCESSORY_GAP : Number.POSITIVE_INFINITY;
+		const above = preview ? preview.y + preview.height + ACCESSORY_GAP : Number.NEGATIVE_INFINITY;
+		const top = Math.max(textRect.y - V_PAD, -extra.top + extra.time + gap, Math.min(above, textRect.y - 1));
+		const bottom = Math.min(
+			textRect.y + textRect.height + V_PAD,
+			cellBounds.height - extra.top - gap,
+			Math.max(Math.min(below, mediaTop), textRect.y + textRect.height + 1),
+		);
 
-		if (holder) {
-			setBoundsOrigin(objc, holder, H_PAD, rectOf(objc.call(holder, 'bounds')).y);
-			touched.mediaHolder = holder;
-			frame = { ...frame, x: frame.x - H_PAD };
-		}
+		frame = {
+			x: textRect.x - H_PAD,
+			y: top,
+			width: Math.max(MIN_WIDTH, textRect.width + H_PAD * 2),
+			height: Math.max(0, bottom - top),
+		};
 	}
 
-	if (mediaOnly && measured.media) {
+	// Each row's content moves as one: yours to the right edge, everyone else's to the left.
+	const lead = frame ?? measured.mediaRect ?? anchor;
+	const shift = own ? Math.round(right - (lead.x + lead.width)) : Math.round(left - lead.x);
+
+	setBoundsOrigin(objc, content, -shift, -extra.top);
+
+	// Media lines up on its own: flush right under your bubble, flush left under theirs.
+	if (measured.media && measured.mediaRect) {
+		const holder = objc.call(measured.media, 'superview') as NativeObjectHandle | null;
 		const layer = objc.call(measured.media, 'layer') as NativeObjectHandle;
 
 		objc.call(layer, 'setCornerRadius:', RADIUS);
 		send(objc, layer, 'setCornerCurve:', 'continuous');
 		objc.call(measured.media, 'setClipsToBounds:', true);
+
+		if (holder) {
+			const target = own ? right - measured.mediaRect.width : left;
+
+			moveChildren(objc, holder, measured.mediaRect.x, target, shift);
+			touched.mediaHolder = holder;
+		}
 	}
 
-	const shift = own
-		? Math.round(cellBounds.width - MARGIN - (frame.x + frame.width))
-		: bare
-			? Math.round(MARGIN - frame.x)
-			: 0;
+	// The reply preview sits above the bubble, along its left edge, or its right edge on your own replies.
+	if (reply && preview) {
+		const target = own ? right - preview.width : left + (frame ? H_PAD : 0);
 
-	setBoundsOrigin(objc, content, -shift, -extra.top);
+		moveChildren(objc, reply, Math.max(preview.x, 0), Math.max(left, target), shift);
+		touched.reply = true;
+	} else if (reply && touched.reply) {
+		setBoundsOrigin(objc, reply, 0, rectOf(objc.call(reply, 'bounds')).y);
+		touched.reply = false;
+	}
 
-	// Reactions line up with the bubble: under its left edge, or its right edge on your own messages.
+	// Reactions sit under the bubble, along the same edge.
 	if (measured.reactions && measured.reactionsRect) {
-		const bounds = rectOf(objc.call(measured.reactions, 'bounds'));
-		const drawn = measured.reactionsRect;
-		const offset = own
-			? Math.min(shift, Math.round(drawn.x + drawn.width + bounds.x - (frame.x + frame.width)))
-			: Math.round(drawn.x + bounds.x - frame.x);
+		const target = own ? right - measured.reactionsRect.width : left;
 
-		setBoundsOrigin(objc, measured.reactions, offset, bounds.y);
+		moveChildren(objc, measured.reactions, measured.reactionsRect.x, target, shift);
 		touched.reactions = measured.reactions;
 		glassPills(state, measured.reactions);
 	}
@@ -914,7 +1053,8 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 		touched.effect = kind;
 	}
 
-	const start = !state.known || !id || state.runStarts.has(id);
+	// A run starts where Discord shows a name or a reply; where it ends comes from the channel's messages.
+	const start = headerShown || replyShown || !state.known || !id || state.runStarts.has(id);
 	const end = !state.known || !id || state.runEnds.has(id);
 	const join = options.tight ? JOIN_RADIUS : RADIUS;
 	const near = (first: boolean) => (first ? RADIUS : join);
@@ -923,22 +1063,27 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 		? [RADIUS, near(start), RADIUS, near(end)]
 		: [near(start), RADIUS, near(end), RADIUS];
 
-	shapeBubble(state, bubble, touched, corners);
-	objc.call(bubble, 'setFrame:', cgRect(objc, frame));
-	objc.call(bubble, 'setHidden:', emoji || mediaOnly);
+	if (frame) {
+		shapeBubble(state, bubble, touched, corners);
+		objc.call(bubble, 'setFrame:', cgRect(objc, frame));
+	}
+
+	objc.call(bubble, 'setHidden:', emoji || !frame);
 	objc.call(content, 'sendSubviewToBack:', bubble);
-	paintGlow(objc, content, mentioned && !emoji ? frame : undefined, RADIUS);
+	paintGlow(objc, content, mentioned && !emoji ? (frame ?? measured.mediaRect) : undefined, RADIUS);
 
 	const glow = objc.call(content, 'viewWithTag:', GLOW_TAG) as NativeObjectHandle | null;
 
 	if (glow) objc.call(content, 'sendSubviewToBack:', glow);
-	touched.last = `content ${Math.round(found.x)},${Math.round(found.y)} ${Math.round(found.width)}x${Math.round(found.height)} → bubble ${Math.round(frame.x)},${Math.round(frame.y)} ${Math.round(frame.width)}x${Math.round(frame.height)}, shift ${shift}`;
+
+	const r = (rect?: Rect) => (rect ? `${Math.round(rect.x)},${Math.round(rect.y)} ${Math.round(rect.width)}x${Math.round(rect.height)}` : '-');
+
+	touched.last = `text ${r(textRect)} media ${r(measured.mediaRect)} reply ${r(preview)} reactions ${r(measured.reactionsRect)} (${measured.reactions ? objc.className(measured.reactions) : '-'}) → bubble ${r(frame)}, shift ${shift}`;
 
 	const text = id && extra.time >= TIME_ROOM ? state.times.get(id) : undefined;
 	const label = timeLabelOf(objc, cell, Boolean(text));
 
 	if (label) {
-
 		objc.call(label, 'setHidden:', !text);
 
 		if (text) {
@@ -958,8 +1103,6 @@ function reset(state: BubbleState, cell: NativeObjectHandle) {
 
 	setNameHidden(objc, cell, touched, false, false);
 	setAlpha(objc, ivar(objc, cell, '_timestampLabel'), touched, 'time', false);
-	setAlpha(objc, ivar(objc, cell, '_avatarWrapperView') ?? ivar(objc, cell, '_avatarView'), touched, 'avatar', false);
-
 	const reply = ivar(objc, cell, '_headerView');
 
 	if (reply && touched.reply) setBoundsOrigin(objc, reply, 0, rectOf(objc.call(reply, 'bounds')).y);
@@ -1028,6 +1171,7 @@ export function installBubbles(scope: NativeUIScope, options: BubbleOptions) {
 		times: new Map(),
 		touched: new Map(),
 		effects: {},
+		dividers: new Set(),
 		errors: [],
 	};
 
@@ -1045,7 +1189,7 @@ export function installBubbles(scope: NativeUIScope, options: BubbleOptions) {
 				const room = extraHeight(state, id);
 
 				setNameHidden(objc, self, touched, Boolean(id && state.hiddenNames.has(id)), true);
-				sizeAvatar(objc, self, AVATAR_SIZE);
+				showAvatarColumn(objc, self, false);
 				touched.sized = { id, top: room.top, time: room.time };
 				extra = room.total;
 			} catch (error) {
@@ -1121,7 +1265,7 @@ export function removeBubbles() {
 	for (const cell of visibleCells(state.objc)) {
 		try {
 			reset(state, cell);
-			sizeAvatar(state.objc, cell, DISCORD_AVATAR_SIZE);
+			showAvatarColumn(state.objc, cell, true);
 
 			const content = state.objc.call(cell, 'contentView') as NativeObjectHandle | null;
 			const bubble = content
@@ -1182,12 +1326,19 @@ export function describeBubbles(): string {
 
 	const { objc } = state;
 	const lines = [
-		'# iMessage Bubbles 2.2.0',
+		'# iMessage Bubbles 2.3.0',
 		`known ${state.known} dm ${state.dm} own ${state.own.size} hiddenNames ${state.hiddenNames.size} runs ${state.runStarts.size}/${state.runEnds.size} emoji ${state.emoji.size} times ${state.times.size}`,
 		`glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))}`,
 		...state.errors.map((error) => `error: ${error}`),
 	];
 	const cells = visibleCells(objc).slice(0, 8);
+	const table = cells[0] ? (objc.call(cells[0], 'superview') as NativeObjectHandle | null) : null;
+
+	if (table) {
+		const kinds = [...new Set(listOf(objc, objc.call(table, 'subviews')).map((view) => objc.className(view) ?? '?'))];
+
+		lines.push(`table ${objc.className(table)} rows: ${kinds.join(', ')}`, `collapsed dividers: ${[...state.dividers].join(', ') || 'none'}`);
+	}
 
 	for (const cell of cells) {
 		const { id, path } = messageIdOf(objc, cell);
