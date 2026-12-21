@@ -12,6 +12,7 @@ import { paintBlur } from '~/native/ios/ui-blur';
 import {
 	installPreviewFit,
 	paintCell,
+	paintOwnHeader,
 	paintUnmeasured,
 	resetCell,
 	type CellFallback,
@@ -87,6 +88,8 @@ type BubbleState = {
 	cells: CellState;
 	/** How a cell whose message was never measured is laid out, `null` to leave it to Discord. */
 	fallback: CellFallback | null;
+	/** The user's own messages whose name row hides, so a cell showing one hides it before it is measured. */
+	own?: Set<string>;
 };
 
 type StateHolder = Record<typeof STATE_KEY, BubbleState | undefined>;
@@ -456,6 +459,7 @@ function placeCached(
 
 	if (!cached || Math.abs(cellWidthOf(objc, cell) - cached.cellWidth) > WIDTH_TOLERANCE) {
 		if (current.fallback) paintUnmeasured(objc, cell, current.fallback);
+		if (messageId && current.own?.has(messageId)) paintOwnHeader(objc, cell, true);
 
 		return;
 	}
@@ -613,11 +617,36 @@ export function drawBubble(
 }
 
 /**
+ * @description Hides the name row on one of the user's own messages straight away, before it is measured, and remembers the message so the row stays hidden when Discord lays it out again.
+ * @param cell The message cell.
+ * @param messageId The message the cell shows.
+ * @param hide Whether the user's own names hide; `false` forgets the message.
+ */
+export function markOwnHeader(cell: NativeObjectHandle, messageId: string, hide: boolean) {
+	'worklet';
+	const current = holder()[STATE_KEY];
+
+	if (!current) return;
+
+	try {
+		current.own ??= new Set();
+
+		if (hide) current.own.add(messageId);
+		else current.own.delete(messageId);
+
+		if (messageIdOf(current.objc, cell) === messageId) paintOwnHeader(current.objc, cell, hide);
+	} catch (error) {
+		report(error);
+	}
+}
+
+/**
  * @description Forgets every remembered bubble, after the appearance changes.
  */
 export function forgetBubbles() {
 	'worklet';
 	holder()[STATE_KEY]?.cache.clear();
+	holder()[STATE_KEY]?.own?.clear();
 }
 
 /**
@@ -656,4 +685,4 @@ export function restoreCells(cells: NativeObjectHandle[]) {
 	}
 }
 
-export default { installBubbleGuards, drawBubble, forgetBubbles, restoreCells, setCellFallback };
+export default { installBubbleGuards, drawBubble, markOwnHeader, forgetBubbles, restoreCells, setCellFallback };

@@ -10690,15 +10690,15 @@ var removeDuplicates = function() {
     removeDuplicates.__stackDetails = _e;
     return removeDuplicates;
 }();
-var _worklet_3349852951108_init_data = {
-    code: "(function placeCached_workletsTs16(objc,current,cell,tag){const{messageIdOf,cellWidthOf,WIDTH_TOLERANCE,paintUnmeasured,bubbleIn,paintBubble,paintCell}=this.__closure;const messageId=messageIdOf(objc,cell);const cached=messageId?current.cache.get(messageId):undefined;if(!cached||Math.abs(cellWidthOf(objc,cell)-cached.cellWidth)>WIDTH_TOLERANCE){if(current.fallback)paintUnmeasured(objc,cell,current.fallback);return;}const bubble=bubbleIn(objc,cell,tag);const fill=bubble?paintBubble(objc,bubble,cached):null;paintCell(objc,current.cells,current.cache,cell,fill,cached,messageId);})",
+var _worklet_11523520163825_init_data = {
+    code: "(function placeCached_workletsTs16(objc,current,cell,tag){const{messageIdOf,cellWidthOf,WIDTH_TOLERANCE,paintUnmeasured,paintOwnHeader,bubbleIn,paintBubble,paintCell}=this.__closure;const messageId=messageIdOf(objc,cell);const cached=messageId?current.cache.get(messageId):undefined;if(!cached||Math.abs(cellWidthOf(objc,cell)-cached.cellWidth)>WIDTH_TOLERANCE){var _current$own;if(current.fallback)paintUnmeasured(objc,cell,current.fallback);if(messageId&&(_current$own=current.own)!==null&&_current$own!==void 0&&_current$own.has(messageId))paintOwnHeader(objc,cell,true);return;}const bubble=bubbleIn(objc,cell,tag);const fill=bubble?paintBubble(objc,bubble,cached):null;paintCell(objc,current.cells,current.cache,cell,fill,cached,messageId);})",
     location: "src/native/ios/worklets.ts",
     version: "3.19.4"
 };
 var placeCached = function() {
     var _e = [
         new global.Error(),
-        -8,
+        -9,
         -27
     ];
     var placeCached = function placeCached(objc, current, cell, tag) {
@@ -10706,6 +10706,7 @@ var placeCached = function() {
         var cached = messageId ? current.cache.get(messageId) : undefined;
         if (!cached || Math.abs(cellWidthOf(objc, cell) - cached.cellWidth) > WIDTH_TOLERANCE) {
             if (current.fallback) paintUnmeasured(objc, cell, current.fallback);
+            if (messageId && current.own?.has(messageId)) paintOwnHeader(objc, cell, true);
             return;
         }
         var bubble = bubbleIn(objc, cell, tag);
@@ -10717,12 +10718,13 @@ var placeCached = function() {
         cellWidthOf,
         WIDTH_TOLERANCE,
         paintUnmeasured,
+        paintOwnHeader,
         bubbleIn,
         paintBubble,
         paintCell
     };
-    placeCached.__workletHash = 3349852951108;
-    placeCached.__initData = _worklet_3349852951108_init_data;
+    placeCached.__workletHash = 11523520163825;
+    placeCached.__initData = _worklet_11523520163825_init_data;
     placeCached.__stackDetails = _e;
     return placeCached;
 }();
@@ -10926,9 +10928,49 @@ var drawBubble = function() {
     return drawBubble;
 }();
 /**
+ * @description Hides the name row on one of the user's own messages straight away, before it is measured, and remembers the message so the row stays hidden when Discord lays it out again.
+ * @param cell The message cell.
+ * @param messageId The message the cell shows.
+ * @param hide Whether the user's own names hide; `false` forgets the message.
+ */ var _worklet_11240160172599_init_data = {
+    code: "(function markOwnHeader_workletsTs20(cell,messageId,hide){const{holder,STATE_KEY,messageIdOf,paintOwnHeader,report}=this.__closure;const current=holder()[STATE_KEY];if(!current)return;try{current.own??=new Set();if(hide)current.own.add(messageId);else current.own.delete(messageId);if(messageIdOf(current.objc,cell)===messageId)paintOwnHeader(current.objc,cell,hide);}catch(error){report(error);}})",
+    location: "src/native/ios/worklets.ts",
+    version: "3.19.4"
+};
+var markOwnHeader = function() {
+    var _e = [
+        new global.Error(),
+        -6,
+        -27
+    ];
+    var markOwnHeader = function markOwnHeader(cell, messageId, hide) {
+        var current = holder$1()[STATE_KEY$1];
+        if (!current) return;
+        try {
+            current.own ??= new Set();
+            if (hide) current.own.add(messageId);
+            else current.own.delete(messageId);
+            if (messageIdOf(current.objc, cell) === messageId) paintOwnHeader(current.objc, cell, hide);
+        } catch (error) {
+            report(error);
+        }
+    };
+    markOwnHeader.__closure = {
+        holder: holder$1,
+        STATE_KEY: STATE_KEY$1,
+        messageIdOf,
+        paintOwnHeader,
+        report
+    };
+    markOwnHeader.__workletHash = 11240160172599;
+    markOwnHeader.__initData = _worklet_11240160172599_init_data;
+    markOwnHeader.__stackDetails = _e;
+    return markOwnHeader;
+}();
+/**
  * @description Forgets every remembered bubble, after the appearance changes.
- */ var _worklet_3425647999506_init_data = {
-    code: "(function forgetBubbles_workletsTs20(){const{holder,STATE_KEY}=this.__closure;var _holder$STATE_KEY;(_holder$STATE_KEY=holder()[STATE_KEY])===null||_holder$STATE_KEY===void 0||_holder$STATE_KEY.cache.clear();})",
+ */ var _worklet_2043567130564_init_data = {
+    code: "(function forgetBubbles_workletsTs21(){const{holder,STATE_KEY}=this.__closure;var _holder$STATE_KEY,_holder$STATE_KEY2;(_holder$STATE_KEY=holder()[STATE_KEY])===null||_holder$STATE_KEY===void 0||_holder$STATE_KEY.cache.clear();(_holder$STATE_KEY2=holder()[STATE_KEY])===null||_holder$STATE_KEY2===void 0||(_holder$STATE_KEY2=_holder$STATE_KEY2.own)===null||_holder$STATE_KEY2===void 0||_holder$STATE_KEY2.clear();})",
     location: "src/native/ios/worklets.ts",
     version: "3.19.4"
 };
@@ -10940,21 +10982,22 @@ var forgetBubbles = function() {
     ];
     var forgetBubbles = function forgetBubbles() {
         holder$1()[STATE_KEY$1]?.cache.clear();
+        holder$1()[STATE_KEY$1]?.own?.clear();
     };
     forgetBubbles.__closure = {
         holder: holder$1,
         STATE_KEY: STATE_KEY$1
     };
-    forgetBubbles.__workletHash = 3425647999506;
-    forgetBubbles.__initData = _worklet_3425647999506_init_data;
+    forgetBubbles.__workletHash = 2043567130564;
+    forgetBubbles.__initData = _worklet_2043567130564_init_data;
     forgetBubbles.__stackDetails = _e;
     return forgetBubbles;
 }();
 /**
  * @description Sets how a cell whose message was never measured is laid out until it is.
  * @param fallback The moves of a first row and whether its avatar hides, or `null` to leave such cells to Discord.
- */ var _worklet_4386021267625_init_data = {
-    code: "(function setCellFallback_workletsTs21(fallback){const{holder,STATE_KEY}=this.__closure;const current=holder()[STATE_KEY];if(current)current.fallback=fallback;})",
+ */ var _worklet_12537108334122_init_data = {
+    code: "(function setCellFallback_workletsTs22(fallback){const{holder,STATE_KEY}=this.__closure;const current=holder()[STATE_KEY];if(current)current.fallback=fallback;})",
     location: "src/native/ios/worklets.ts",
     version: "3.19.4"
 };
@@ -10972,16 +11015,16 @@ var setCellFallback = function() {
         holder: holder$1,
         STATE_KEY: STATE_KEY$1
     };
-    setCellFallback.__workletHash = 4386021267625;
-    setCellFallback.__initData = _worklet_4386021267625_init_data;
+    setCellFallback.__workletHash = 12537108334122;
+    setCellFallback.__initData = _worklet_12537108334122_init_data;
     setCellFallback.__stackDetails = _e;
     return setCellFallback;
 }();
 /**
  * @description Gives cells back Discord's own layout when the bubbles stop, including cells waiting for reuse that the screen does not show.
  * @param cells The message cells.
- */ var _worklet_14800746964474_init_data = {
-    code: "(function restoreCells_workletsTs22(cells){const{holder,STATE_KEY,resetCell,report}=this.__closure;const current=holder()[STATE_KEY];if(!current)return;current.fallback=null;current.cache.clear();current.cells.pictures.clear();current.cells.waiting.clear();for(const cell of cells){try{resetCell(current.objc,cell);}catch(error){report(error);}}})",
+ */ var _worklet_9039188589467_init_data = {
+    code: "(function restoreCells_workletsTs23(cells){const{holder,STATE_KEY,resetCell,report}=this.__closure;const current=holder()[STATE_KEY];if(!current)return;current.fallback=null;current.cache.clear();current.cells.pictures.clear();current.cells.waiting.clear();for(const cell of cells){try{resetCell(current.objc,cell);}catch(error){report(error);}}})",
     location: "src/native/ios/worklets.ts",
     version: "3.19.4"
 };
@@ -11013,8 +11056,8 @@ var restoreCells = function() {
         resetCell,
         report
     };
-    restoreCells.__workletHash = 14800746964474;
-    restoreCells.__initData = _worklet_14800746964474_init_data;
+    restoreCells.__workletHash = 9039188589467;
+    restoreCells.__initData = _worklet_9039188589467_init_data;
     restoreCells.__stackDetails = _e;
     return restoreCells;
 }();/**
@@ -13210,6 +13253,11 @@ var UNLIMITED_WIDTH = 10000;
                 mention
             };
         }
+        var replyHead = !quoted ? layout.heading?.reply : undefined;
+        var replySpan = replyHead ? {
+            left: replyHead.content.x,
+            right: replyHead.labelX + await replyTextWidth(nodes, replyHead.label)
+        } : undefined;
         var textView = layout.text ? nodes[layout.text.index]?.view : undefined;
         var text = textView ? layout.text.offset + await textWidth(objc, textView, nodes[layout.text.index].frame.width) : 0;
         // Discord already lays the content in by the inset, so the bubble's padding sits inside the body.
@@ -13249,6 +13297,9 @@ var UNLIMITED_WIDTH = 10000;
             reach: Math.min(height, layout.reactionsTop ?? height),
             contentWidth,
             bodyWidth,
+            ...replySpan ? {
+                replySpan
+            } : {},
             startsGroup,
             radius: fitted.radius,
             avatar: layout.avatar,
@@ -13523,6 +13574,10 @@ function drawIOSBubbles(param) {
         var ownRight = sender.own && appearance.ownRight && appearance.layout !== BubbleLayout.card;
         // On the user's own messages the name, badges and time hide, and the bubble wraps the message alone.
         var hideOwnName = ownRight && appearance.ownYou;
+        // The name hides at once, so it never shows while the row waits to be measured.
+        if (sender.messageId && (hideOwnName || sender.own)) {
+            ui.run(markOwnHeader, cell, sender.messageId, hideOwnName);
+        }
         var measured = await measure(cell, hideOwnName);
         if (disposed) return;
         if (!measured) {
@@ -13562,7 +13617,9 @@ function drawIOSBubbles(param) {
         var rightRoom = style.ownMargin + (ownAvatar ? avatarWidth + OWN_AVATAR_GAP : 0);
         var contentShift = rightAligned ? Math.max(0, Math.round(cellWidth - rightRoom - (frame.x + frame.width))) : 0;
         var avatarShift = ownAvatar ? Math.round(cellWidth - style.ownMargin - avatarWidth - (measured.avatar.x + contentShift)) : 0;
-        var hideHeader = hideOwnName && startsGroup && !measured.quoted;
+        var hideHeader = hideOwnName;
+        // A reply's preview above a right-aligned bubble ends at the bubble's right edge, but never starts left of where Discord put it.
+        var replyShift = rightAligned && measured.replySpan ? Math.max(-contentShift, Math.round(frame.x + frame.width - measured.replySpan.right)) : 0;
         var tail = bubbleTail(style.tail, {
             start,
             end
@@ -13614,6 +13671,15 @@ function drawIOSBubbles(param) {
                 } : {}
             }
         };
+        if (replyShift && drawn.paint.reply) {
+            drawn.paint = {
+                ...drawn.paint,
+                reply: {
+                    ...drawn.paint.reply,
+                    x: drawn.paint.reply.x + replyShift
+                }
+            };
+        }
         if (avatarShift && drawn.paint.avatar) {
             drawn.paint.avatar = {
                 ...drawn.paint.avatar,

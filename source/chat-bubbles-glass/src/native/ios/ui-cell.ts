@@ -926,7 +926,7 @@ function setOwnAvatarHidden(objc: NativeObjCBridge, cell: NativeObjectHandle, hi
  * @description Hides the name row (name, badges and time) on the user's own messages, and shows it again on a cell
  * that hid it before, such as one Discord reuses for someone else's message.
  */
-function paintOwnHeader(objc: NativeObjCBridge, cell: NativeObjectHandle, hide: boolean) {
+export function paintOwnHeader(objc: NativeObjCBridge, cell: NativeObjectHandle, hide: boolean) {
 	'worklet';
 	const header = objc.getIvar(cell, '_messageHeaderView') as NativeObjectHandle | null;
 	const time = objc.getIvar(cell, '_timestampLabel') as NativeObjectHandle | null;

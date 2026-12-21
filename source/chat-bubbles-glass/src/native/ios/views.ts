@@ -10,6 +10,7 @@ import { readNativeMessageInfo } from '~/shared/native/ios/message-info';
 import {
 	drawBubble,
 	forgetBubbles,
+	markOwnHeader,
 	installBubbleGuards,
 	restoreCells,
 	setCellFallback,
@@ -292,6 +293,12 @@ export function drawIOSBubbles({ objc, ui }: NativeBridge) {
 			sender.own && appearance.ownRight && appearance.layout !== BubbleLayout.card;
 		// On the user's own messages the name, badges and time hide, and the bubble wraps the message alone.
 		const hideOwnName = ownRight && appearance.ownYou;
+
+		// The name hides at once, so it never shows while the row waits to be measured.
+		if (sender.messageId && (hideOwnName || sender.own)) {
+			ui.run(markOwnHeader, cell, sender.messageId, hideOwnName);
+		}
+
 		const measured = await measure(cell, hideOwnName);
 
 		if (disposed) return;
@@ -350,7 +357,15 @@ export function drawIOSBubbles({ objc, ui }: NativeBridge) {
 		const avatarShift = ownAvatar
 			? Math.round(cellWidth - style.ownMargin - avatarWidth - (measured.avatar.x + contentShift))
 			: 0;
-		const hideHeader = hideOwnName && startsGroup && !measured.quoted;
+		const hideHeader = hideOwnName;
+		// A reply's preview above a right-aligned bubble ends at the bubble's right edge, but never starts left of where Discord put it.
+		const replyShift =
+			rightAligned && measured.replySpan
+				? Math.max(
+						-contentShift,
+						Math.round(frame.x + frame.width - measured.replySpan.right),
+					)
+				: 0;
 		const tail = bubbleTail(style.tail, { start, end });
 		const color = sender.own ? style.ownColor : style.color;
 		const shape = cornerShape(
@@ -410,6 +425,13 @@ export function drawIOSBubbles({ objc, ui }: NativeBridge) {
 					: {}),
 			},
 		};
+
+		if (replyShift && drawn.paint.reply) {
+			drawn.paint = {
+				...drawn.paint,
+				reply: { ...drawn.paint.reply, x: drawn.paint.reply.x + replyShift },
+			};
+		}
 
 		if (avatarShift && drawn.paint.avatar) {
 			drawn.paint.avatar = { ...drawn.paint.avatar, x: drawn.paint.avatar.x + avatarShift };

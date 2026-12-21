@@ -32,6 +32,8 @@ export type Measured = MeasuredHeading & {
 	contentWidth: number;
 	/** How wide the message's own content draws (text, media, footer), not counting room the name row asks for. */
 	bodyWidth: number;
+	/** Where a reply preview above the bubble draws, left to the end of its text, in the cell. */
+	replySpan?: { left: number; right: number };
 	startsGroup: boolean;
 	radius: number;
 	avatar: Box;
@@ -142,6 +144,13 @@ export function createMeasure({ objc, media, highlight, inset: readInset }: Meas
 			};
 		}
 
+		const replyHead = !quoted ? layout.heading?.reply : undefined;
+		const replySpan = replyHead
+			? {
+					left: replyHead.content.x,
+					right: replyHead.labelX + (await replyTextWidth(nodes, replyHead.label)),
+				}
+			: undefined;
 		const textView = layout.text ? nodes[layout.text.index]?.view : undefined;
 		const text = textView
 			? layout.text!.offset +
@@ -191,6 +200,7 @@ export function createMeasure({ objc, media, highlight, inset: readInset }: Meas
 			reach: Math.min(height, layout.reactionsTop ?? height),
 			contentWidth,
 			bodyWidth,
+			...(replySpan ? { replySpan } : {}),
 			startsGroup,
 			radius: fitted.radius,
 			avatar: layout.avatar,
