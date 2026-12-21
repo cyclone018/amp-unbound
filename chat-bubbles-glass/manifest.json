@@ -1,0 +1,55 @@
+{
+	"id": "abyssal.chat-bubbles-glass",
+	"name": "Chat Bubbles (Glass)",
+	"description": "Chat Bubbles tuned for Liquid Glass, with your messages on the right.",
+	"authors": [
+		{
+			"name": "eternal",
+			"id": "263689920210534400"
+		},
+		{
+			"name": "Rosie<3",
+			"id": "581573474296791211"
+		},
+		{
+			"name": "adrian",
+			"id": "224617799434108928"
+		},
+		{
+			"name": "Abyssal",
+			"id": "000000000000000000"
+		}
+	],
+	"version": "1.6.37-glass.1",
+	"unbound": {
+		"min": "1.0.0"
+	},
+	"icon": "PaintPaletteIcon",
+	"minNativeBridgeApi": "1.0.0",
+	"main": "index.js",
+	"platforms": {
+		"ios": {
+			"capabilities": [
+				"native.objc.batch",
+				"native.objc.classes",
+				"native.objc.hooks",
+				"native.objc.invoke",
+				"native.objc.invokeAsync",
+				"native.objc.ivars",
+				"native.objc.snapshot"
+			]
+		},
+		"android": {
+			"capabilities": [
+				"native.java.associations",
+				"native.java.batch",
+				"native.java.classes",
+				"native.java.construct",
+				"native.java.fields",
+				"native.java.hooks",
+				"native.java.invoke",
+				"native.java.invokeAsync"
+			]
+		}
+	}
+}
