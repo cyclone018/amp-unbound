@@ -3,71 +3,31 @@
 declare module '@unbound-app/i18n' {
 	/** Every en-US message, read in the user's locale. */
 	export type Messages = {
-		/** Light */
-		readonly BLUR_LIGHT: string;
-		/** Medium */
-		readonly BLUR_MEDIUM: string;
-		/** Off */
-		readonly BLUR_OFF: string;
-		/** Strong */
-		readonly BLUR_STRONG: string;
-		/** Circular */
-		readonly CURVE_CIRCULAR: string;
-		/** Continuous */
-		readonly CURVE_CONTINUOUS: string;
-		/** Grouped */
-		readonly GROUPING_GROUPED: string;
-		/** Joined */
-		readonly GROUPING_JOINED: string;
-		/** Separate */
-		readonly GROUPING_SEPARATE: string;
-		/** Full-width cards */
-		readonly LAYOUT_CARD: string;
-		/** Fit to message */
-		readonly LAYOUT_FIT: string;
-		/** Concentric */
-		readonly MEDIA_CONCENTRIC: string;
-		/** Flush */
-		readonly MEDIA_FLUSH: string;
-		/** Unchanged */
-		readonly MEDIA_NONE: string;
-		/** Reround media */
-		readonly MEDIA_REROUND: string;
-		/** Automatic */
-		readonly REPLY_AUTO: string;
-		/** Bubble */
-		readonly REPLY_BUBBLE: string;
-		/** Above */
-		readonly REPLY_ICON: string;
-		/** Inside */
-		readonly REPLY_QUOTE: string;
 		/** Your bubbles */
 		readonly OWN_TINT: string;
-		/** The tint on the glass of your own messages. */
+		/** The tint on the glass behind your own messages. */
 		readonly OWN_TINT_SUBTITLE: string;
 		/** iMessage */
 		readonly TINT_BLUE: string;
 		/** SMS */
 		readonly TINT_GREEN: string;
-		/** Theme */
-		readonly TINT_THEME: string;
+		/** None */
+		readonly TINT_NONE: string;
 		/** Glass */
-		readonly GLASS: string;
-		/** How much color the glass bubbles hold over the blur. */
-		readonly GLASS_SUBTITLE: string;
-		/** Clear */
-		readonly GLASS_LIGHT: string;
+		readonly GLASS_STYLE: string;
+		/** Regular glass frosts what's behind it; clear glass lets more show through. */
+		readonly GLASS_STYLE_SUBTITLE: string;
 		/** Regular */
-		readonly GLASS_MEDIUM: string;
-		/** Solid */
-		readonly GLASS_STRONG: string;
+		readonly GLASS_REGULAR: string;
+		/** Clear */
+		readonly GLASS_CLEAR: string;
 		/** Tight grouping */
 		readonly TIGHT_GROUPS: string;
-		/** Back-to-back messages stack close together. */
+		/** Back-to-back messages stack close together, with smaller corners where they meet. */
 		readonly TIGHT_GROUPS_SUBTITLE: string;
 		/** Centered times */
 		readonly CENTERED_TIMES: string;
-		/** Hides each message’s time and shows a centered time after a gap of an hour or more. */
+		/** Hides each message's time and shows a centered time after a gap of an hour or more. */
 		readonly CENTERED_TIMES_SUBTITLE: string;
 		/** Big emoji */
 		readonly BIG_EMOJI: string;
@@ -75,8 +35,16 @@ declare module '@unbound-app/i18n' {
 		readonly BIG_EMOJI_SUBTITLE: string;
 		/** Names in DMs */
 		readonly DM_NAMES: string;
-		/** Shows the other person’s name and avatar in one-on-one DMs. iMessage hides them. */
+		/** Shows the other person's name and avatar in one-on-one DMs. iMessage hides them. */
 		readonly DM_NAMES_SUBTITLE: string;
+		/** Copy layout report */
+		readonly COPY_REPORT: string;
+		/** Copies how the messages on screen are laid out, to paste to Claude if bubbles look wrong. */
+		readonly COPY_REPORT_SUBTITLE: string;
+		/** Layout report copied */
+		readonly REPORT_COPIED: string;
+		/** Couldn't read the layout */
+		readonly REPORT_FAILED: string;
 	};
 
 	/** The placeholder values each message that has placeholders takes. */

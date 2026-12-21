@@ -1,23 +1,11 @@
 import type { PluginContext } from '@unbound-app/api/native';
-import { chatRowsSelfTest, trackChatRows } from '~/shared/lifecycle/chat-rows';
-import { patcher } from '@unbound-app/api';
 
-import { bubblesSelfTest, drawBubbles, listenToAppearance, removeBubbles } from '~/native/views';
+import { startBubbles, stopBubbles } from '~/lib/channel';
 
 export function start(context: PluginContext) {
-	drawBubbles(context);
-	listenToAppearance();
-	trackChatRows();
+	startBubbles(context.native);
 }
 
-export async function stop() {
-	patcher.unpatchAll();
-	await removeBubbles();
+export function stop() {
+	stopBubbles();
 }
-
-export async function selfTest() {
-	const rows = chatRowsSelfTest();
-
-	return rows.ok ? bubblesSelfTest() : rows;
-}
-

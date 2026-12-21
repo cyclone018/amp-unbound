@@ -134,25 +134,25 @@ declare module '@unbound-app/settings' {
 		/**
 		 * Your bubbles
 		 *
-		 * The tint on the glass of your own messages.
+		 * The tint on the glass behind your own messages.
 		 */
-		ownTint: "blue" | "green" | "theme";
+		ownTint: "blue" | "green" | "none";
 		/**
 		 * Glass
 		 *
-		 * How much color the glass bubbles hold over the blur.
+		 * Regular glass frosts what's behind it; clear glass lets more show through.
 		 */
-		glass: "light" | "medium" | "strong";
+		glassStyle: "regular" | "clear";
 		/**
 		 * Tight grouping
 		 *
-		 * Back-to-back messages stack close together.
+		 * Back-to-back messages stack close together, with smaller corners where they meet.
 		 */
 		tightGroups: boolean;
 		/**
 		 * Centered times
 		 *
-		 * Hides each message’s time and shows a centered time after a gap of an hour or more.
+		 * Hides each message's time and shows a centered time after a gap of an hour or more.
 		 */
 		centeredTimes: boolean;
 		/**
@@ -164,40 +164,9 @@ declare module '@unbound-app/settings' {
 		/**
 		 * Names in DMs
 		 *
-		 * Shows the other person’s name and avatar in one-on-one DMs. iMessage hides them.
+		 * Shows the other person's name and avatar in one-on-one DMs. iMessage hides them.
 		 */
 		dmNames: boolean;
-		layout: "dynamic" | "card";
-		radius: number;
-		horizontalPadding: number;
-		verticalPadding: number;
-		spacing: number;
-		opacity: number;
-		blur: "off" | "light" | "medium" | "strong";
-		mediaCorners: "none" | "concentric" | "flush" | "reround";
-		cornerCurve: "continuous" | "circular";
-		grouping: "grouped" | "separate" | "joined";
-		roundExposed: boolean;
-		roundOuter: boolean;
-		joinCurves: boolean;
-		smoothSteps: boolean;
-		groupSpacing: number;
-		roomyRows: boolean;
-		avatarLast: boolean;
-		nameInside: boolean;
-		reply: "auto" | "quote" | "icon" | "bubble";
-		tail: boolean;
-		ownRight: boolean;
-		hideOwnAvatar: boolean;
-		ownMargin: number;
-		ownYou: boolean;
-		tailSize: number;
-		color: string;
-		ownColor: string;
-		mentionColor: string;
-		mentionOpacity: number;
-		mentionTint: number;
-		mentionWidth: number;
 	};
 
 	/** Each setting and section by its dot-separated key. */
@@ -205,25 +174,25 @@ declare module '@unbound-app/settings' {
 		/**
 		 * Your bubbles
 		 *
-		 * The tint on the glass of your own messages.
+		 * The tint on the glass behind your own messages.
 		 */
-		"ownTint": "blue" | "green" | "theme";
+		"ownTint": "blue" | "green" | "none";
 		/**
 		 * Glass
 		 *
-		 * How much color the glass bubbles hold over the blur.
+		 * Regular glass frosts what's behind it; clear glass lets more show through.
 		 */
-		"glass": "light" | "medium" | "strong";
+		"glassStyle": "regular" | "clear";
 		/**
 		 * Tight grouping
 		 *
-		 * Back-to-back messages stack close together.
+		 * Back-to-back messages stack close together, with smaller corners where they meet.
 		 */
 		"tightGroups": boolean;
 		/**
 		 * Centered times
 		 *
-		 * Hides each message’s time and shows a centered time after a gap of an hour or more.
+		 * Hides each message's time and shows a centered time after a gap of an hour or more.
 		 */
 		"centeredTimes": boolean;
 		/**
@@ -235,40 +204,9 @@ declare module '@unbound-app/settings' {
 		/**
 		 * Names in DMs
 		 *
-		 * Shows the other person’s name and avatar in one-on-one DMs. iMessage hides them.
+		 * Shows the other person's name and avatar in one-on-one DMs. iMessage hides them.
 		 */
 		"dmNames": boolean;
-		"layout": "dynamic" | "card";
-		"radius": number;
-		"horizontalPadding": number;
-		"verticalPadding": number;
-		"spacing": number;
-		"opacity": number;
-		"blur": "off" | "light" | "medium" | "strong";
-		"mediaCorners": "none" | "concentric" | "flush" | "reround";
-		"cornerCurve": "continuous" | "circular";
-		"grouping": "grouped" | "separate" | "joined";
-		"roundExposed": boolean;
-		"roundOuter": boolean;
-		"joinCurves": boolean;
-		"smoothSteps": boolean;
-		"groupSpacing": number;
-		"roomyRows": boolean;
-		"avatarLast": boolean;
-		"nameInside": boolean;
-		"reply": "auto" | "quote" | "icon" | "bubble";
-		"tail": boolean;
-		"ownRight": boolean;
-		"hideOwnAvatar": boolean;
-		"ownMargin": number;
-		"ownYou": boolean;
-		"tailSize": number;
-		"color": string;
-		"ownColor": string;
-		"mentionColor": string;
-		"mentionOpacity": number;
-		"mentionTint": number;
-		"mentionWidth": number;
 	};
 
 	/** Every setting and section by its dot-separated key; buttons and notices are not settings. */
@@ -277,10 +215,11 @@ declare module '@unbound-app/settings' {
 	export type SettingsEntry<K extends SettingKey> = SettingValues[K];
 
 	/** The functions src/actions.ts exports, which a `setting.button` can run. */
-	export type ActionName = never;
+	type Actions = typeof import('./actions');
+	export type ActionName = Extract<{ [K in keyof Actions]: Actions[K] extends () => void | Promise<void> ? K : never }[keyof Actions], string>;
 
 	/** The keys of the boolean settings, which `visibleWhen` and `disabledWhen` can name. */
-	export type BooleanSettingKey = "tightGroups" | "centeredTimes" | "bigEmoji" | "dmNames" | "roundExposed" | "roundOuter" | "joinCurves" | "smoothSteps" | "roomyRows" | "avatarLast" | "nameInside" | "tail" | "ownRight" | "hideOwnAvatar" | "ownYou";
+	export type BooleanSettingKey = "tightGroups" | "centeredTimes" | "bigEmoji" | "dmNames";
 
 	/** The plugin's settings. Assign a property, a section's too, to save it. */
 	export const settings: Settings;

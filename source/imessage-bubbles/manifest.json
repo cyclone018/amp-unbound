@@ -1,26 +1,14 @@
 {
 	"id": "abyssal.imessage-bubbles",
 	"name": "iMessage Bubbles",
-	"description": "Liquid Glass chat bubbles laid out like iMessage: yours on the right, centered times, big emoji. Based on Unbound Chat Bubbles (GPL-3.0).",
+	"description": "Liquid Glass message bubbles laid out like iMessage: yours on the right, theirs on the left, centered times and big emoji.",
 	"authors": [
-		{
-			"name": "eternal",
-			"id": "263689920210534400"
-		},
-		{
-			"name": "Rosie<3",
-			"id": "581573474296791211"
-		},
-		{
-			"name": "adrian",
-			"id": "224617799434108928"
-		},
 		{
 			"name": "Abyssal",
 			"id": "000000000000000000"
 		}
 	],
-	"version": "1.0.0-beta.1",
+	"version": "2.0.0",
 	"unbound": {
 		"min": "1.0.0"
 	},

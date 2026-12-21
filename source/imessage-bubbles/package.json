@@ -1,5 +1,5 @@
 {
-	"name": "imessage-bubbles",
+	"name": "imessage",
 	"private": true,
 	"type": "module",
 	"scripts": {
@@ -9,11 +9,8 @@
 	"dependencies": {},
 	"devDependencies": {
 		"@types/bun": "latest",
-		"@types/react": "^19.2.7",
 		"@unbound-app/api": "latest",
 		"@unbound-app/cli": "latest",
-		"react-native": "^0.86.0",
-		"rollup": "^4.67.5",
-		"react": "^19.3.1"
+		"rollup": "^4.67.5"
 	}
 }

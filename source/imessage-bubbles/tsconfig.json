@@ -3,27 +3,16 @@
 		"target": "ESNext",
 		"module": "ESNext",
 		"moduleResolution": "bundler",
-		"lib": [
-			"ESNext"
-		],
+		"lib": ["ESNext"],
 		"jsx": "react-jsx",
 		"strict": true,
 		"skipLibCheck": true,
 		"resolveJsonModule": true,
 		"noEmit": true,
-		"types": [
-			"bun",
-			"@unbound-app/api/global"
-		],
+		"types": ["bun", "@unbound-app/api/global"],
 		"paths": {
-			"~/*": [
-				"./src/*"
-			]
+			"~/*": ["./src/*"]
 		}
 	},
-	"include": [
-		"src",
-		"tests",
-		"settings.ts"
-	]
+	"include": ["src", "tests", "settings.ts"]
 }
