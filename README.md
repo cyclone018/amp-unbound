@@ -10,12 +10,12 @@ The links below point at a fixed commit, so they always install exactly the buil
 
 | Addon | Version | Install link |
 | --- | --- | --- |
-| iMessage Bubbles | 2.7.0 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/320dc2f/imessage-bubbles/manifest.json` |
-| Liquid Glass | 0.7.3 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/320dc2f/liquid-glass/manifest.json` |
-| Apple Music Presence | 1.0.0 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/320dc2f/manifest.json` |
-| iOS Dark (theme) | 1.0.0 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/320dc2f/ios-dark/manifest.json` |
-| iOS Light (theme) | 1.0.0 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/320dc2f/ios-light/manifest.json` |
-| Chat Bubbles (Glass) | 1.6.37-glass.9 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/320dc2f/chat-bubbles-glass/manifest.json` |
+| iMessage Bubbles | 2.7.0 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/3e855df/imessage-bubbles/manifest.json` |
+| Liquid Glass | 0.7.4 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/3e855df/liquid-glass/manifest.json` |
+| Apple Music Presence | 1.0.0 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/3e855df/manifest.json` |
+| iOS Dark (theme) | 1.0.0 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/3e855df/ios-dark/manifest.json` |
+| iOS Light (theme) | 1.0.0 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/3e855df/ios-light/manifest.json` |
+| Chat Bubbles (Glass) | 1.6.37-glass.9 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/3e855df/chat-bubbles-glass/manifest.json` |
 
 > **Skip iMessage Bubbles 2.5.2.** It froze Discord at launch. If you ever end up on it, Unbound turns on Recovery Mode after three failed launches; install a newer build, then turn Recovery Mode off from the Unbound toolbox.
 
