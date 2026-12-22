@@ -49,10 +49,20 @@ export function applyTextSize(percent: number) {
 
 	if (state && fontStore?.setState) {
 		const keys = Object.keys(state).filter((key) => /scale/i.test(key) && typeof state[key] === 'number');
+		// The store's own scale only applies while its "classic chat font scale" switch is on.
+		const switches = Object.keys(state).filter((key) => /enabled/i.test(key) && typeof state[key] === 'boolean');
+		const before = JSON.stringify(state);
 
-		previousScale ??= Object.fromEntries(keys.map((key) => [key, state[key]]));
-		if (keys.length) fontStore.setState(Object.fromEntries(keys.map((key) => [key, scale])));
-		notes.push(`fontScaleStore {${Object.keys(state).join(', ')}} set ${keys.join(', ') || 'nothing'}`);
+		previousScale ??= Object.fromEntries([...keys, ...switches].map((key) => [key, state[key]]));
+
+		const next: Record<string, unknown> = {};
+
+		// Some builds store the scale as a percentage (100) rather than a ratio (1).
+		for (const key of keys) next[key] = Number(previousScale[key] ?? 1) > 5 ? Math.round(scale * 100) : scale;
+		for (const key of switches) next[key] = true;
+
+		fontStore.setState(next);
+		notes.push(`fontScaleStore ${before} → ${JSON.stringify(fontStore.getState?.() ?? {})}`);
 	} else notes.push('fontScaleStore missing');
 
 	lastReport = `text size: ${Math.round(scale * 100)}% — ${notes.join('; ')}`;
