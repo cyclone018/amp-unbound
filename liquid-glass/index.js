@@ -1602,8 +1602,8 @@ var lightenNearbyBackdrops = function() {
 /**
  * A bottom sheet paints its fill on a square view that a rounded parent of the same size clips. That fill becomes
  * plain glass, rounded like the parent, so the sheet shows what's behind it.
- */ var _worklet_8531587984404_init_data = {
-    code: "(function styleClippedSheet_liveTs15(state,view){const{sizeOf,SHEET,lightenBackdropView,hashOf,glassOf,plainGlass,GLASS_TAG,FLEXIBLE_SIZE,lightenNearbyBackdrops}=this.__closure;const{objc:objc}=state;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));if(width<SHEET.minWidth||height<SHEET.minHeight)return false;if(lightenBackdropView(state,view,width,height))return true;const layer=objc.call(view,'layer');const hash=hashOf(objc,view);let glass=glassOf(objc,view);if(!state.sheets.has(hash)){var _objc$call;if(!objc.call(layer,'backgroundColor'))return false;const parent=objc.call(view,'superview');if(!parent)return false;const parentRadius=Number((_objc$call=objc.call(parent,'valueForKeyPath:','layer.cornerRadius'))!==null&&_objc$call!==void 0?_objc$call:0);const{width:parentWidth,height:parentHeight}=sizeOf(objc.call(parent,'bounds'));if(parentRadius<SHEET.minRadius||Math.abs(parentWidth-width)>1||Math.abs(parentHeight-height)>1)return false;const effect=plainGlass(state);if(!effect)return false;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(view,'insertSubview:atIndex:',glass,0);state.sheets.add(hash);state.styled+=1;}if(glass){objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));objc.call(view,'sendSubviewToBack:',glass);}objc.call(layer,'setBackgroundColor:',null);lightenNearbyBackdrops(state,view);return true;})",
+ */ var _worklet_14843525352398_init_data = {
+    code: "(function styleClippedSheet_liveTs15(state,view){const{sizeOf,SHEET,lightenBackdropView,hashOf,glassOf,plainGlass,GLASS_TAG,FLEXIBLE_SIZE,lightenNearbyBackdrops}=this.__closure;const{objc:objc}=state;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));if(width<SHEET.minWidth||height<SHEET.minHeight)return false;if(lightenBackdropView(state,view,width,height))return true;const layer=objc.call(view,'layer');const hash=hashOf(objc,view);let glass=glassOf(objc,view);if(!state.sheets.has(hash)){var _objc$call;if(!objc.call(layer,'backgroundColor'))return false;const parent=objc.call(view,'superview');if(!parent)return false;const parentRadius=Number((_objc$call=objc.call(parent,'valueForKeyPath:','layer.cornerRadius'))!==null&&_objc$call!==void 0?_objc$call:0);const{width:parentWidth,height:parentHeight}=sizeOf(objc.call(parent,'bounds'));if(parentRadius<SHEET.minRadius||Math.abs(parentWidth-width)>1||parentHeight<SHEET.minHeight)return false;const effect=plainGlass(state);if(!effect)return false;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(view,'insertSubview:atIndex:',glass,0);state.sheets.add(hash);state.styled+=1;}if(glass){objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));objc.call(view,'sendSubviewToBack:',glass);}objc.call(layer,'setBackgroundColor:',null);lightenNearbyBackdrops(state,view);return true;})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
@@ -1627,7 +1627,8 @@ var styleClippedSheet = function() {
             if (!parent) return false;
             var parentRadius = Number(objc.call(parent, 'valueForKeyPath:', 'layer.cornerRadius') ?? 0);
             var _sizeOf1 = sizeOf(objc.call(parent, 'bounds')), parentWidth = _sizeOf1.width, parentHeight = _sizeOf1.height;
-            if (parentRadius < SHEET.minRadius || Math.abs(parentWidth - width) > 1 || Math.abs(parentHeight - height) > 1) return false;
+            // The parent may be taller (a sheet that scrolls) or shorter (a docked panel's frame); same width is what counts.
+            if (parentRadius < SHEET.minRadius || Math.abs(parentWidth - width) > 1 || parentHeight < SHEET.minHeight) return false;
             var effect = plainGlass(state);
             if (!effect) return false;
             glass = objc.create('UIVisualEffectView', 'initWithEffect:', [
@@ -1668,8 +1669,8 @@ var styleClippedSheet = function() {
         FLEXIBLE_SIZE,
         lightenNearbyBackdrops
     };
-    styleClippedSheet.__workletHash = 8531587984404;
-    styleClippedSheet.__initData = _worklet_8531587984404_init_data;
+    styleClippedSheet.__workletHash = 14843525352398;
+    styleClippedSheet.__initData = _worklet_14843525352398_init_data;
     styleClippedSheet.__stackDetails = _e;
     return styleClippedSheet;
 }();
