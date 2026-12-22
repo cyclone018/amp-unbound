@@ -34,7 +34,7 @@ const MENTION_TINT = 0.3;
 const MENTION_GLOW = 10;
 
 /** Room added above and below every row, so bubbles keep their padding without touching. */
-const ROW_PAD = 4;
+const ROW_PAD = 8;
 /** Room added above a row for its centered time. */
 const TIME_ROOM = 24;
 /** Extra room above the first message of a run, so runs stand apart like in Messages. */
@@ -42,8 +42,8 @@ const RUN_GAP = 8;
 /** The space kept between a bubble and the reply preview above it or the reactions below it. */
 const ACCESSORY_GAP = 4;
 /** Padding between a message's text and its bubble's edge. */
-const H_PAD = 12;
-const V_PAD = 7;
+const H_PAD = 15;
+const V_PAD = 10;
 /** The narrowest and lowest a bubble gets. */
 const MIN_WIDTH = 36;
 /** The room between a right- or left-aligned bubble and the screen edge. */
@@ -385,7 +385,18 @@ function textWidth(objc: NativeObjCBridge, view: NativeObjectHandle, limit: numb
 			),
 		);
 
-		if (bounds.width > 0) return Math.min(limit, Math.ceil(bounds.width));
+		// Clan tags and role icons ride inside the text as their own views, so the string alone comes up short.
+		let chips = 0;
+
+		for (const child of listOf(objc, objc.call(view, 'subviews'))) {
+			const childName = objc.className(child) ?? '';
+
+			if (/Chiplet|Tag|RoleIcon/.test(childName) && !Boolean(objc.call(child, 'isHidden'))) {
+				chips += rectOf(objc.call(child, 'frame')).width + 4;
+			}
+		}
+
+		if (bounds.width > 0) return Math.min(limit, Math.ceil(bounds.width + chips));
 	}
 
 	if (objc.respondsTo(view, 'sizeThatFits:')) {
@@ -577,6 +588,12 @@ function contentRect(
 
 		const name = objc.className(view) ?? '';
 
+		// The line down the side of a forwarded message (and a reply's) has no place beside a bubble.
+		if (name.includes('Spine')) {
+			objc.call(view, 'setAlpha:', 0);
+			continue;
+		}
+
 		if (name.toLowerCase().includes('reaction')) {
 			if (!reactions) {
 				reactions = reactionRow(objc, view);
@@ -633,7 +650,7 @@ function contentRect(
 	};
 }
 
-type GlassKind = 'own' | 'other' | 'mention';
+type GlassKind = 'own' | 'other' | 'mention' | 'card';
 
 function uiColor(objc: NativeObjCBridge, [red, green, blue]: number[], alpha: number): NativeObjectHandle {
 	'worklet';
@@ -656,7 +673,7 @@ function glassEffect(state: BubbleState, kind: GlassKind): NativeObjectHandle | 
 			? uiColor(objc, options.ownTint, Math.min(0.95, (options.ownTint[3] ?? 0.55) + frost * 0.35))
 			: kind === 'mention'
 				? uiColor(objc, MENTION, MENTION_TINT + frost * 0.25)
-				: frost > 0
+				: frost > 0 && kind !== 'card'
 					? (objc.call(backing, 'colorWithAlphaComponent:', frost * 0.6) as NativeObjectHandle)
 					: null;
 	let effect: NativeObjectHandle | null;
@@ -1045,7 +1062,7 @@ function isCard(name: string): boolean {
 	'worklet';
 	const lower = name.toLowerCase();
 
-	return lower.includes('poll') || lower.includes('embed');
+	return lower.includes('poll') || lower.includes('embed') || lower.includes('file');
 }
 
 /**
@@ -1060,7 +1077,8 @@ function glassCard(state: BubbleState, card: NativeObjectHandle, own: boolean) {
 	let glass = listOf(objc, objc.call(card, 'subviews')).find((child) => Number(objc.call(child, 'tag')) === CARD_TAG);
 
 	if (!glass) {
-		glass = objc.create('UIVisualEffectView', 'initWithEffect:', [glassEffect(state, own ? 'own' : 'other')]);
+		// Cards take plain glass, without the bubbles' frosted backing, so they read as glass on a dark theme too.
+		glass = objc.create('UIVisualEffectView', 'initWithEffect:', [glassEffect(state, own ? 'own' : 'card')]);
 		objc.call(glass, 'setTag:', CARD_TAG);
 		objc.call(glass, 'setUserInteractionEnabled:', false);
 		objc.call(glass, 'setClipsToBounds:', true);
@@ -1075,7 +1093,16 @@ function glassCard(state: BubbleState, card: NativeObjectHandle, own: boolean) {
 
 		const frame = rectOf(objc.call(child, 'frame'));
 
-		if (frame.width >= bounds.width - 2 && frame.height >= bounds.height - 2) objc.call(child, 'setBackgroundColor:', clear);
+		if (frame.width >= bounds.width - 2 && frame.height >= bounds.height - 2) {
+			objc.call(child, 'setBackgroundColor:', clear);
+
+			// An embed's coloured stripe down its left edge, which reads as a stray line on glass.
+			for (const inner of listOf(objc, objc.call(child, 'subviews'))) {
+				const stripe = rectOf(objc.call(inner, 'frame'));
+
+				if (stripe.width > 0 && stripe.width <= 4 && stripe.height >= frame.height - 2) objc.call(inner, 'setAlpha:', 0);
+			}
+		}
 	}
 
 	objc.call(glass, 'setFrame:', cgRect(objc, { ...bounds, x: 0, y: 0 }));
@@ -1212,10 +1239,20 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 	const right = cellBounds.width - MARGIN;
 	let frame: Rect | undefined;
 
+	// A forward puts its embed between text above and text below: then the bubble wraps the embed too.
+	const enclosed = Boolean(
+		textRect &&
+			measured.mediaRect &&
+			measured.mediaRect.y > textRect.y &&
+			measured.mediaRect.y + measured.mediaRect.height <= textRect.y + textRect.height + 2,
+	);
+	const wrapped = enclosed && textRect && measured.mediaRect ? union(textRect, measured.mediaRect) : textRect;
+
 	// The bubble wraps the text and the name; media sits on its own beside it, like in Messages.
-	if (textRect) {
+	if (textRect && wrapped) {
 		const below = measured.reactionsRect ? measured.reactionsRect.y - ACCESSORY_GAP : Number.POSITIVE_INFINITY;
-		const mediaTop = measured.mediaRect && measured.mediaRect.y > textRect.y ? measured.mediaRect.y - ACCESSORY_GAP : Number.POSITIVE_INFINITY;
+		const mediaTop =
+			!enclosed && measured.mediaRect && measured.mediaRect.y > textRect.y ? measured.mediaRect.y - ACCESSORY_GAP : Number.POSITIVE_INFINITY;
 		const above = preview ? preview.y + preview.height + ACCESSORY_GAP : Number.NEGATIVE_INFINITY;
 		const top = Math.max(textRect.y - V_PAD, -extra.top + extra.time + gap, Math.min(above, textRect.y - 1));
 		const bottom = Math.min(
@@ -1225,9 +1262,9 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 		);
 
 		frame = {
-			x: textRect.x - H_PAD,
+			x: wrapped.x - H_PAD,
 			y: top,
-			width: Math.max(MIN_WIDTH, textRect.width + H_PAD * 2),
+			width: Math.max(MIN_WIDTH, wrapped.width + H_PAD * 2),
 			height: Math.max(0, bottom - top),
 		};
 	}
@@ -1238,8 +1275,13 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 
 	setBoundsOrigin(objc, content, -shift, -extra.top);
 
-	// Media lines up on its own: flush right under your bubble, flush left under theirs.
-	if (measured.media && measured.mediaRect) {
+	// Media lines up on its own: flush right under your bubble, flush left under theirs (inside it, in a forward).
+	const inset = enclosed ? H_PAD : 0;
+	const placedMedia = measured.mediaRect
+		? { ...measured.mediaRect, x: own ? right - inset - measured.mediaRect.width : left + inset }
+		: undefined;
+
+	if (measured.media && measured.mediaRect && placedMedia) {
 		const holder = objc.call(measured.media, 'superview') as NativeObjectHandle | null;
 		const layer = objc.call(measured.media, 'layer') as NativeObjectHandle;
 
@@ -1250,16 +1292,15 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 		if (isCard(objc.className(measured.media) ?? '')) glassCard(state, measured.media, own);
 
 		if (holder) {
-			const target = own ? right - measured.mediaRect.width : left;
-
-			moveChildren(objc, holder, measured.mediaRect.x, target, shift);
+			moveChildren(objc, holder, measured.mediaRect.x, placedMedia.x, shift);
 			touched.mediaHolder = holder;
 		}
 	}
 
 	// The reply preview sits above the bubble, along its left edge, or its right edge on your own replies.
 	if (reply && preview) {
-		const target = own ? right - preview.width : left + (frame ? H_PAD : 0);
+		const width = Math.min(preview.width, right - left);
+		const target = own ? right - width : left + (frame ? H_PAD : 0);
 
 		moveChildren(objc, reply, preview.x, Math.max(left, target), shift);
 		touched.reply = true;
@@ -1268,12 +1309,13 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 	// Tapbacks tuck onto the bubble's bottom corner, like in Messages: under its left corner for yours, its right
 	// corner for theirs.
 	if (measured.reactions && measured.reactionsRect) {
-		const edge = frame ?? measured.mediaRect ?? anchor;
+		// Where the thing they tuck onto ends up: the picture on a media message, else the bubble.
+		const edge = tucked && placedMedia ? placedMedia : frame ? { ...frame, x: frame.x + shift } : (placedMedia ?? { ...anchor, x: anchor.x + shift });
 		const width = measured.reactionsRect.width;
 		const target = tucked
 			? own
-				? Math.max(left, edge.x + shift - 6)
-				: Math.min(right - width, edge.x + shift + edge.width - width + 6)
+				? Math.max(left, edge.x - 6)
+				: Math.min(right - width, edge.x + edge.width - width + 6)
 			: own
 				? right - width
 				: left;
@@ -1843,7 +1885,7 @@ function describeBubblesUnsafe(): string {
 
 	const { objc } = state;
 	const lines = [
-		'# iMessage Bubbles 2.7.0',
+		'# iMessage Bubbles 2.8.0',
 		`known ${state.known} dm ${state.dm} own ${state.own.size} hiddenNames ${state.hiddenNames.size} runs ${state.runStarts.size}/${state.runEnds.size} emoji ${state.emoji.size} times ${state.times.size}`,
 		`glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))}`,
 		`status ${state.status ? `${state.status.text} on ${state.status.id}` : 'none'} reacted ${state.reacted.size} mine ${[...state.mine.values()].filter(Boolean).length}/${state.mine.size} typing ${state.typing ? 'made' : 'none'}`,

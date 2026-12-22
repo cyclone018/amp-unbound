@@ -93,18 +93,20 @@ describe('conversation state', () => {
 		expect(off.times).toEqual({});
 	});
 
-	test('labels your latest message and lists messages with reactions', () => {
+	test('labels your latest message and tucks reactions only onto media', () => {
 		const base = at(2026, 12, 21, 9);
 		const list = [
 			message(base, 'me'),
-			message(base + 1000, 'them', { reactions: [{}] }),
+			message(base + 1000, 'them', { reactions: [{}], attachments: [{}] }),
 			message(base + 2000, 'me', { state: 'SENDING' }),
+			message(base + 3000, 'them', { reactions: [{}] }),
 		];
 		const state = conversationState(list, options);
 
 		expect(state.reacted).toEqual([list[1]!.id]);
 		expect(state.stamps[list[0]!.id]).toBe('9:00 AM');
 		expect(state.status).toEqual({ id: list[2]!.id, text: 'Sending…' });
+		expect(state.reacted).not.toContain(list[3]!.id);
 		expect(conversationState([list[0]!], options).status?.text).toBe('Delivered');
 		expect(conversationState([message(base, 'me', { state: 'SEND_FAILED' })], options).status?.text).toBe('Not Delivered');
 		expect(conversationState([list[1]!], options).status).toBeUndefined();

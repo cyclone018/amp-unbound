@@ -212,7 +212,8 @@ export function conversationState(
 			lastOwn = message;
 		}
 
-		if (message.reactions?.length) state.reacted.push(message.id);
+		// Tapbacks tuck onto media; on a text bubble they'd cover a one-line message, so they sit below it.
+		if (message.reactions?.length && hasExtras(message)) state.reacted.push(message.id);
 		if (time !== undefined) state.stamps[message.id] = clock(new Date(time));
 		if (mine || (dm && !dmNames)) state.hiddenNames.push(message.id);
 		if (bigEmoji && !hasExtras(message) && isEmojiOnly(message.content)) state.emoji.push(message.id);
