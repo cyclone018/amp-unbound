@@ -10,12 +10,12 @@ The links below point at a fixed commit, so they always install exactly the buil
 
 | Addon | Version | Install link |
 | --- | --- | --- |
-| iMessage Bubbles | 2.7.0 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/db35063/imessage-bubbles/manifest.json` |
-| Liquid Glass | 0.6.9 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/db35063/liquid-glass/manifest.json` |
-| Apple Music Presence | 1.0.0 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/db35063/manifest.json` |
-| iOS Dark (theme) | 1.0.0 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/db35063/ios-dark/manifest.json` |
-| iOS Light (theme) | 1.0.0 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/db35063/ios-light/manifest.json` |
-| Chat Bubbles (Glass) | 1.6.37-glass.9 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/db35063/chat-bubbles-glass/manifest.json` |
+| iMessage Bubbles | 2.7.0 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/320dc2f/imessage-bubbles/manifest.json` |
+| Liquid Glass | 0.7.3 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/320dc2f/liquid-glass/manifest.json` |
+| Apple Music Presence | 1.0.0 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/320dc2f/manifest.json` |
+| iOS Dark (theme) | 1.0.0 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/320dc2f/ios-dark/manifest.json` |
+| iOS Light (theme) | 1.0.0 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/320dc2f/ios-light/manifest.json` |
+| Chat Bubbles (Glass) | 1.6.37-glass.9 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/320dc2f/chat-bubbles-glass/manifest.json` |
 
 > **Skip iMessage Bubbles 2.5.2.** It froze Discord at launch. If you ever end up on it, Unbound turns on Recovery Mode after three failed launches; install a newer build, then turn Recovery Mode off from the Unbound toolbox.
 
@@ -35,7 +35,7 @@ Discord's chat laid out like Messages:
 - swipe a message left to see its time (built on Discord's swipe-to-reply; untested through iPhone Mirroring)
 
 ### Liquid Glass
-iOS 26 glass across Discord: tab bar, message box, buttons as circles, fields as capsules, cards, the profile card and bar, server and channel panels, selection highlights as glass capsules, and (with **Glass sheets and menus** on) bottom sheets and long-press menus, with lighter dimming behind them. Hides nameplate art, the Boost Goal bar and doubled channel dividers. Styling runs from UI-thread hooks, so it never polls.
+iOS 26 glass across Discord: tab bar, message box, buttons as circles, fields as capsules, cards, the profile card, the You bar, server and channel panels, the voice channel panel, selection highlights as glass capsules, and (with **Glass sheets and menus** on) bottom sheets and long-press menus, with lighter dimming behind them. Hides nameplate art, the Boost Goal bar and doubled channel dividers. Styling runs from UI-thread hooks, so it never polls.
 
 ### Apple Music Presence
 Shows what's playing in Apple Music as a Discord "Listening" status, with album art from the iTunes Store, a progress bar, and an Open in Apple Music button.
