@@ -251,12 +251,6 @@ var CAPSULE_RATIO = 1.6;
     minHeight: 40,
     minRadius: 10
 };
-/** A filled, rounded list row is a selection highlight (the open channel or DM); plain rows have no fill. */ var ROW = {
-    minWidth: 200,
-    maxWidth: 390,
-    maxHeight: 80,
-    minRadius: 6
-};
 /**
  * @description Decides whether a view becomes glass and how round, the way iOS draws controls: small square buttons
  * become circles, short wide controls and search fields become capsules, larger cards keep their own rounding.
@@ -269,9 +263,8 @@ var CAPSULE_RATIO = 1.6;
     if (search && filled && height >= MIN_BUTTON && height <= MAX_BUTTON && width <= MAX_CONTROL_WIDTH) return height / 2;
     var panel = filled && width >= PANEL.minWidth && width <= MAX_CONTROL_WIDTH && height >= PANEL.minHeight && height <= PANEL.maxHeight && radius >= PANEL.minRadius;
     var card = filled && width >= CARD.minWidth && width <= CARD.maxWidth && height >= CARD.minHeight && radius >= CARD.minRadius;
-    var row = filled && width >= ROW.minWidth && width <= ROW.maxWidth && height <= ROW.maxHeight && radius >= ROW.minRadius;
     var control = isGlassShape(width, height, radius, keep);
-    if (!panel && !card && !row && !control) return undefined;
+    if (!panel && !card && true && !control) return undefined;
     // Controls and the profile bar become capsules; cards and selection highlights keep their rounded rectangle.
     return (panel || control) && capsule ? height / 2 : radius;
 }
