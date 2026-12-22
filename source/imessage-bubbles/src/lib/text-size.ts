@@ -1,84 +1,65 @@
 import { metro } from '@unbound-app/api';
 
-/** Discord's desktop-style font size, in points, that its scale is measured against. */
-const BASE_FONT_SIZE = 16;
+/**
+ * iOS text sizes from smallest to largest, with the slider percentage each stands for. Large (100%) is the iOS
+ * default; Discord's native chat sizes its text from whichever one it sees.
+ */
+const CATEGORIES: [number, string][] = [
+	[80, 'UICTContentSizeCategoryS'],
+	[90, 'UICTContentSizeCategoryM'],
+	[100, 'UICTContentSizeCategoryL'],
+	[110, 'UICTContentSizeCategoryXL'],
+	[120, 'UICTContentSizeCategoryXXL'],
+	[135, 'UICTContentSizeCategoryXXXL'],
+	[150, 'UICTContentSizeCategoryAccessibilityM'],
+];
 
-type A11yActions = { setFontSize?(size: number): void };
+let lastReport = 'text size: follows iOS';
+
+/** The iOS text size nearest a slider percentage, or `null` at 100% so Discord keeps following the system setting. */
+export function sizeCategoryFor(percent: number): string | null {
+	if (!Number.isFinite(percent) || percent === 100) {
+		lastReport = 'text size: follows iOS';
+		return null;
+	}
+
+	let best = CATEGORIES[0]!;
+
+	for (const entry of CATEGORIES) if (Math.abs(entry[0] - percent) < Math.abs(best[0] - percent)) best = entry;
+
+	lastReport = `text size: ${percent}% → ${best[1]}`;
+	return best[1];
+}
+
 type ZustandHook = { getState?(): Record<string, unknown>; setState?(state: Record<string, unknown>): void };
 
-let previousFontSize: number | undefined;
-let previousScale: Record<string, unknown> | undefined;
-let lastReport = 'text size: not applied';
-
-function find<T>(path: string): T | undefined {
-	try {
-		return metro.findByFilePath(path, { lazy: false }) as T | undefined;
-	} catch {
-		return undefined;
-	}
-}
-
 /**
- * @description Scales Discord's message text through its own accessibility font size and font-scale store, so the
- * chat lays its text out again at the new size instead of stretching precomputed layouts.
- * @param percent The size as a percentage of Discord's default (100 leaves it alone).
+ * Undoes the Android-only font scale that iMessage Bubbles 2.5.0 and 2.5.1 wrote, which iOS ignores but Discord keeps.
  */
-export function applyTextSize(percent: number) {
-	const scale = Math.min(Math.max(percent, 70), 200) / 100;
-	const notes: string[] = [];
+export function undoAndroidFontScale() {
+	try {
+		const actions = metro.findByFilePath('modules/a11y/AccessibilityActionCreators.tsx', { lazy: false }) as
+			| { setFontSize?(size: number): void }
+			| undefined;
+		const store = (
+			metro.findByFilePath('modules/user_settings/appearance/native/FontScaleStore.tsx', { lazy: false }) as
+				| { useFontScaleStore?: ZustandHook }
+				| undefined
+		)?.useFontScaleStore;
+		const state = store?.getState?.();
 
-	const actions = find<A11yActions>('modules/a11y/AccessibilityActionCreators.tsx');
-	const store = find<{ default?: Record<string, unknown> }>('modules/a11y/AccessibilityStore.tsx')?.default;
-	const fontStore = find<{ useFontScaleStore?: ZustandHook }>('modules/user_settings/appearance/native/FontScaleStore.tsx')
-		?.useFontScaleStore;
-
-	if (percent === 100 && previousFontSize === undefined && previousScale === undefined) {
-		lastReport = 'text size: 100% (Discord default, untouched)';
-		return;
+		if (state?.isClassicChatFontScaleEnabled === true || state?.fontScale !== 1) {
+			store?.setState?.({
+				persistedFontScale: 1,
+				persistedIsClassicChatFontScaleEnabled: false,
+				fontScale: 1,
+				isClassicChatFontScaleEnabled: false,
+			});
+			actions?.setFontSize?.(16);
+		}
+	} catch {
+		// Nothing to undo on builds without these modules.
 	}
-
-	if (actions?.setFontSize) {
-		const current = Number((store as { fontSize?: number } | undefined)?.fontSize ?? BASE_FONT_SIZE);
-
-		previousFontSize ??= current;
-		actions.setFontSize(Math.round(BASE_FONT_SIZE * scale));
-		notes.push(`fontSize ${current} → ${Math.round(BASE_FONT_SIZE * scale)}`);
-	} else notes.push('setFontSize missing');
-
-	const state = fontStore?.getState?.();
-
-	if (state && fontStore?.setState) {
-		const keys = Object.keys(state).filter((key) => /scale/i.test(key) && typeof state[key] === 'number');
-		// The store's own scale only applies while its "classic chat font scale" switch is on.
-		const switches = Object.keys(state).filter((key) => /enabled/i.test(key) && typeof state[key] === 'boolean');
-		const before = JSON.stringify(state);
-
-		previousScale ??= Object.fromEntries([...keys, ...switches].map((key) => [key, state[key]]));
-
-		const next: Record<string, unknown> = {};
-
-		// Some builds store the scale as a percentage (100) rather than a ratio (1).
-		for (const key of keys) next[key] = Number(previousScale[key] ?? 1) > 5 ? Math.round(scale * 100) : scale;
-		for (const key of switches) next[key] = true;
-
-		fontStore.setState(next);
-		notes.push(`fontScaleStore ${before} → ${JSON.stringify(fontStore.getState?.() ?? {})}`);
-	} else notes.push('fontScaleStore missing');
-
-	lastReport = `text size: ${Math.round(scale * 100)}% — ${notes.join('; ')}`;
-}
-
-/** Puts Discord's own text size back the way it was before the plugin changed it. */
-export function restoreTextSize() {
-	const actions = find<A11yActions>('modules/a11y/AccessibilityActionCreators.tsx');
-	const fontStore = find<{ useFontScaleStore?: ZustandHook }>('modules/user_settings/appearance/native/FontScaleStore.tsx')
-		?.useFontScaleStore;
-
-	if (previousFontSize !== undefined) actions?.setFontSize?.(previousFontSize);
-	if (previousScale && Object.keys(previousScale).length) fontStore?.setState?.(previousScale);
-
-	previousFontSize = undefined;
-	previousScale = undefined;
 }
 
 export function textSizeReport(): string {

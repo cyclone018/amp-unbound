@@ -21,5 +21,5 @@
 	"REPORT_COPIED": "Layout report copied",
 	"REPORT_FAILED": "Couldn't read the layout",
 	"TEXT_SIZE": "Text size",
-	"TEXT_SIZE_SUBTITLE": "Makes message text bigger or smaller, in percent, using Discord's own text scaling."
+	"TEXT_SIZE_SUBTITLE": "Makes Discord's text bigger or smaller, like iOS Text Size but just for Discord. 100 follows your iPhone's setting."
 }

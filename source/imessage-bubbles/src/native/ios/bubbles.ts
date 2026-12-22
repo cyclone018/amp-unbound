@@ -52,6 +52,8 @@ export type BubbleOptions = {
 	tight: boolean;
 	/** Whether each message's time hides in favour of centered times. */
 	centeredTimes: boolean;
+	/** The iOS text size Discord sees, as a `UIContentSizeCategory` name, or `null` to follow the system. */
+	sizeCategory: string | null;
 };
 
 type Rect = { x: number; y: number; width: number; height: number };
@@ -1236,6 +1238,19 @@ export function installBubbles(scope: NativeUIScope, options: BubbleOptions) {
 
 	holder()[STATE_KEY] = state;
 
+	// Discord's native chat sizes its text from iOS Dynamic Type, so the text size slider sets the size Discord sees.
+	if (options.sizeCategory) {
+		const category = objc.call(objc.getClass('NSString')!, 'stringWithString:', options.sizeCategory) as NativeObjectHandle;
+
+		objc.hook('UIApplication', 'preferredContentSizeCategory', { replace: () => category });
+		objc.hook('UITraitCollection', 'preferredContentSizeCategory', { replace: () => category });
+
+		const app = objc.call(objc.getClass('UIApplication')!, 'sharedApplication') as NativeObjectHandle;
+		const center = objc.call(objc.getClass('NSNotificationCenter')!, 'defaultCenter') as NativeObjectHandle;
+
+		objc.call(center, 'postNotificationName:object:', 'UIContentSizeCategoryDidChangeNotification', app);
+	}
+
 	objc.hook(CELL, 'sizeThatFits:', {
 		replace: ({ self, args, original }) => {
 			let extra = 0;
@@ -1400,7 +1415,7 @@ function describeBubblesUnsafe(): string {
 
 	const { objc } = state;
 	const lines = [
-		'# iMessage Bubbles 2.5.0',
+		'# iMessage Bubbles 2.5.2',
 		`known ${state.known} dm ${state.dm} own ${state.own.size} hiddenNames ${state.hiddenNames.size} runs ${state.runStarts.size}/${state.runEnds.size} emoji ${state.emoji.size} times ${state.times.size}`,
 		`glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))}`,
 		...state.errors.map((error) => `error: ${error}`),

@@ -170,7 +170,7 @@ declare module '@unbound-app/settings' {
 		/**
 		 * Text size
 		 *
-		 * Makes message text bigger or smaller, in percent, using Discord's own text scaling.
+		 * Makes Discord's text bigger or smaller, like iOS Text Size but just for Discord. 100 follows your iPhone's setting.
 		 */
 		textSize: number;
 	};
@@ -216,7 +216,7 @@ declare module '@unbound-app/settings' {
 		/**
 		 * Text size
 		 *
-		 * Makes message text bigger or smaller, in percent, using Discord's own text scaling.
+		 * Makes Discord's text bigger or smaller, like iOS Text Size but just for Discord. 100 follows your iPhone's setting.
 		 */
 		"textSize": number;
 	};

@@ -47,7 +47,7 @@ declare module '@unbound-app/i18n' {
 		readonly REPORT_FAILED: string;
 		/** Text size */
 		readonly TEXT_SIZE: string;
-		/** Makes message text bigger or smaller, in percent, using Discord's own text scaling. */
+		/** Makes Discord's text bigger or smaller, like iOS Text Size but just for Discord. 100 follows your iPhone's setting. */
 		readonly TEXT_SIZE_SUBTITLE: string;
 	};
 
