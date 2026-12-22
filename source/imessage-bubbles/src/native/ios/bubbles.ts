@@ -16,6 +16,14 @@ const TIME_TAG = 0x1b5b1f;
 const GLOW_TAG = 0x1b5b20;
 const PILL_TAG = 0x1b5b21;
 const CARD_TAG = 0x1b5b22;
+const STATUS_TAG = 0x1b5b23;
+const TYPING_TAG = 0x1b5b24;
+/** Room under your latest message for its "Delivered" label. */
+const STATUS_ROOM = 16;
+/** How far tapbacks tuck up onto the bubble's corner, and how much shorter that makes the row. */
+const TUCK = 14;
+/** How much a bubble shrinks while you press it, like in Messages. */
+const PRESS_SCALE = 0.96;
 
 /** Discord's mention gold, as channels from 0 to 1, and how strongly it tints and glows. */
 const MENTION = [240 / 255, 178 / 255, 50 / 255];
@@ -68,6 +76,8 @@ type Touched = {
 	mediaHolder?: NativeObjectHandle | null;
 	/** The message the row was last sized for, and the room it was given then. */
 	sized?: { id: string | undefined; top: number; time: number };
+	/** Whether the reactions were tucked onto the bubble when the row was sized. */
+	tucked?: boolean;
 	effect?: string;
 	corners?: string;
 	last?: string;
@@ -84,6 +94,15 @@ type BubbleState = {
 	runEnds: Set<string>;
 	emoji: Set<string>;
 	times: Map<string, string>;
+	reacted: Set<string>;
+	status?: { id: string; text: string };
+	/** Reaction views Discord marked as yours, by hash, from the fill it tried to give them. */
+	mine: Map<number, boolean>;
+	/** The glass each reaction pill has, by hash, so it only changes when the reaction does. */
+	pillKinds: Map<number, string>;
+	/** Calls seen on the views Discord moves while you swipe a message, for working out the swipe-to-see-times. */
+	swipe: Record<string, string>;
+	typing?: NativeObjectHandle | null;
 	touched: Map<number, Touched>;
 	effects: Record<string, NativeObjectHandle | null>;
 	/** Divider row classes already collapsed. */
@@ -320,8 +339,10 @@ function extraHeight(state: BubbleState, id: string | undefined): { top: number;
 	// A centered time already sets a run apart.
 	const run = !time && id && state.known && state.runStarts.has(id) ? RUN_GAP : 0;
 	const top = ROW_PAD + time + run;
+	const status = id && state.status?.id === id ? STATUS_ROOM : 0;
+	const tuck = id && state.reacted.has(id) ? TUCK : 0;
 
-	return { top, time: time + run, total: top + ROW_PAD };
+	return { top, time: time + run, total: top + ROW_PAD + status - tuck };
 }
 
 /** How wide a text view's text draws, at most `limit`. */
@@ -721,6 +742,23 @@ function timeLabelOf(objc: NativeObjCBridge, cell: NativeObjectHandle, create: b
 	return label;
 }
 
+function statusLabelOf(objc: NativeObjCBridge, cell: NativeObjectHandle, create: boolean): NativeObjectHandle | null {
+	'worklet';
+	const existing = objc.call(cell, 'viewWithTag:', STATUS_TAG) as NativeObjectHandle | null;
+
+	if (existing || !create) return existing;
+
+	const label = objc.alloc('UILabel');
+
+	objc.call(label, 'setTag:', STATUS_TAG);
+	objc.call(label, 'setTextAlignment:', 2);
+	objc.call(label, 'setFont:', objc.call(objc.getClass('UIFont')!, 'systemFontOfSize:weight:', 11, 0.23));
+	objc.call(label, 'setUserInteractionEnabled:', false);
+	objc.call(cell, 'addSubview:', label);
+
+	return label;
+}
+
 /** Tells whether a table row is one of Discord's date or "new messages" dividers, by its class name. */
 function isDivider(objc: NativeObjCBridge, view: NativeObjectHandle): boolean {
 	'worklet';
@@ -761,6 +799,28 @@ function collapseDividers(state: BubbleState, table: NativeObjectHandle) {
 }
 
 /** Discord's mention highlight: a full-width view holding only the thin bar at its left edge. */
+/**
+ * Reads a colour's red, green, blue and alpha from its description ("UIExtendedSRGBColorSpace 0.3 0.4 0.9 0.3"), since
+ * the bridge can't pass the pointers `getRed:green:blue:alpha:` wants. `undefined` for a pattern or unknown colour.
+ */
+function rgbaOf(objc: NativeObjCBridge, color: unknown): number[] | undefined {
+	'worklet';
+	if (!color) return undefined;
+
+	try {
+		const numbers = String(objc.call(color as NativeObjectHandle, 'description')).match(/-?\d*\.?\d+(e-?\d+)?/g);
+
+		if (!numbers || numbers.length < 2) return undefined;
+
+		const values = numbers.slice(-4).map(Number);
+
+		// A grey colour describes itself as white and alpha only.
+		return values.length === 4 ? values : [values[0]!, values[0]!, values[0]!, values[1] ?? 1];
+	} catch {
+		return undefined;
+	}
+}
+
 function highlightOf(objc: NativeObjCBridge, content: NativeObjectHandle): NativeObjectHandle | undefined {
 	'worklet';
 	const width = rectOf(objc.call(content, 'bounds')).width;
@@ -785,7 +845,13 @@ function highlightOf(objc: NativeObjCBridge, content: NativeObjectHandle): Nativ
 }
 
 /** The soft glow behind a bubble that mentions you. */
-function paintGlow(objc: NativeObjCBridge, content: NativeObjectHandle, frame: Rect | undefined, radius: number) {
+function paintGlow(
+	objc: NativeObjCBridge,
+	content: NativeObjectHandle,
+	frame: Rect | undefined,
+	radius: number,
+	color: number[] = MENTION,
+) {
 	'worklet';
 	let glow = objc.call(content, 'viewWithTag:', GLOW_TAG) as NativeObjectHandle | null;
 
@@ -798,7 +864,6 @@ function paintGlow(objc: NativeObjCBridge, content: NativeObjectHandle, frame: R
 		glow = objc.alloc('UIView');
 		objc.call(glow, 'setTag:', GLOW_TAG);
 		objc.call(glow, 'setUserInteractionEnabled:', false);
-		objc.call(glow, 'setBackgroundColor:', uiColor(objc, MENTION, 0.18));
 		objc.call(content, 'insertSubview:atIndex:', glow, 0);
 
 		const layer = objc.call(glow, 'layer') as NativeObjectHandle;
@@ -809,11 +874,15 @@ function paintGlow(objc: NativeObjCBridge, content: NativeObjectHandle, frame: R
 		objc.call(layer, 'setShadowRadius:', MENTION_GLOW);
 		objc.call(layer, 'setShadowOffset:', objc.struct('CGSize', { width: 0, height: 0 }));
 
-		try {
-			objc.call(layer, 'setShadowColor:', objc.call(uiColor(objc, MENTION, 0.9), 'CGColor'));
-		} catch {
-			// Without a shadow color the tinted fill still marks the mention.
-		}
+	}
+
+	// Mentions glow gold; replies and jumps glow in the colour Discord would have tinted them.
+	objc.call(glow, 'setBackgroundColor:', uiColor(objc, color, 0.18));
+
+	try {
+		objc.call(objc.call(glow, 'layer') as NativeObjectHandle, 'setShadowColor:', objc.call(uiColor(objc, color, 0.9), 'CGColor'));
+	} catch {
+		// Without a shadow color the tinted fill still marks the message.
 	}
 
 	objc.call(glow, 'setFrame:', cgRect(objc, frame));
@@ -831,6 +900,22 @@ function paintGlow(objc: NativeObjCBridge, content: NativeObjectHandle, frame: R
 	} catch {
 		// The glow then follows the fill's shape.
 	}
+}
+
+/** The view inside a reaction pill that Discord draws its box on: its `ReactionView`. */
+function reactionBoxOf(objc: NativeObjCBridge, pill: NativeObjectHandle): NativeObjectHandle | undefined {
+	'worklet';
+	const stack = listOf(objc, objc.call(pill, 'subviews'));
+
+	for (let step = 0; step < 12 && stack.length; step++) {
+		const view = stack.shift()!;
+		const name = objc.className(view) ?? '';
+
+		if (name.endsWith('.ReactionView')) return view;
+		if (Number(objc.call(view, 'tag')) !== PILL_TAG) stack.push(...listOf(objc, objc.call(view, 'subviews')));
+	}
+
+	return undefined;
 }
 
 /** Puts glass behind each reaction pill, in place of Discord's grey fill. */
@@ -853,6 +938,23 @@ function glassPills(state: BubbleState, reactions: NativeObjectHandle) {
 
 		objc.call(pill, 'setBackgroundColor:', clear);
 		objc.call(glass, 'setFrame:', cgRect(objc, { ...bounds, x: 0, y: 0 }));
+
+		// Discord's own box around the emoji and count goes; a reaction that's yours gets blue glass instead.
+		const box = reactionBoxOf(objc, pill);
+		const mine = Boolean(box && state.mine.get(hashOf(objc, box)));
+		const kind = mine ? 'own' : 'other';
+
+		if (box) {
+			objc.call(box, 'setBackgroundColor:', clear);
+			objc.call(objc.call(box, 'layer') as NativeObjectHandle, 'setBorderWidth:', 0);
+		}
+
+		const glassHash = hashOf(objc, glass);
+
+		if (state.pillKinds.get(glassHash) !== kind) {
+			objc.call(glass, 'setEffect:', glassEffect(state, kind));
+			state.pillKinds.set(glassHash, kind);
+		}
 
 		const layer = objc.call(glass, 'layer') as NativeObjectHandle;
 
@@ -944,7 +1046,7 @@ function restoreHolders(objc: NativeObjCBridge, touched: Touched) {
 	for (const key of ['reactions', 'mediaHolder'] as const) {
 		const view = touched[key];
 
-		if (view) setBoundsOrigin(objc, view, 0, rectOf(objc.call(view, 'bounds')).y);
+		if (view) setBoundsOrigin(objc, view, 0, key === 'reactions' ? 0 : rectOf(objc.call(view, 'bounds')).y);
 
 		touched[key] = null;
 	}
@@ -982,6 +1084,7 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 		touched.sized && touched.sized.id === id
 			? { top: touched.sized.top, time: touched.sized.time }
 			: extraHeight(state, id);
+	const tucked = touched.sized && touched.sized.id === id ? Boolean(touched.tucked) : Boolean(id && state.reacted.has(id));
 
 	setNameHidden(objc, cell, touched, hideName, false);
 	setAlpha(objc, ivar(objc, cell, '_timestampLabel'), touched, 'time', options.centeredTimes);
@@ -1032,6 +1135,10 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 
 	const highlight = highlightOf(objc, content);
 	const mentioned = Boolean(highlight && !Boolean(objc.call(highlight, 'isHidden')) && Number(objc.call(highlight, 'alpha')) > 0.01);
+
+	// Read the tint Discord gave the row (gold for a mention, its own colour for a reply or jump) before hiding it.
+	const tint = mentioned && highlight ? rgbaOf(objc, objc.call(highlight, 'backgroundColor')) : undefined;
+	const glowColor = tint && tint[3]! > 0.01 ? [tint[0]!, tint[1]!, tint[2]!] : MENTION;
 
 	if (mentioned && highlight) {
 		objc.call(highlight, 'setAlpha:', 0);
@@ -1096,11 +1203,22 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 		touched.reply = true;
 	}
 
-	// Reactions sit under the bubble, along the same edge.
+	// Tapbacks tuck onto the bubble's bottom corner, like in Messages: under its left corner for yours, its right
+	// corner for theirs.
 	if (measured.reactions && measured.reactionsRect) {
-		const target = own ? right - measured.reactionsRect.width : left;
+		const edge = frame ?? measured.mediaRect ?? anchor;
+		const width = measured.reactionsRect.width;
+		const target = tucked
+			? own
+				? Math.max(left, edge.x + shift - 6)
+				: Math.min(right - width, edge.x + shift + edge.width - width + 6)
+			: own
+				? right - width
+				: left;
 
 		moveChildren(objc, measured.reactions, measured.reactionsRect.x, target, shift);
+		setBoundsOrigin(objc, measured.reactions, rectOf(objc.call(measured.reactions, 'bounds')).x, tucked ? TUCK : 0);
+		objc.call(content, 'bringSubviewToFront:', objc.call(measured.reactions, 'superview') as NativeObjectHandle);
 		touched.reactions = measured.reactions;
 		glassPills(state, measured.reactions);
 	}
@@ -1129,7 +1247,7 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 
 	objc.call(bubble, 'setHidden:', emoji || !frame);
 	objc.call(content, 'sendSubviewToBack:', bubble);
-	paintGlow(objc, content, mentioned && !emoji ? (frame ?? measured.mediaRect) : undefined, RADIUS);
+	paintGlow(objc, content, mentioned && !emoji ? (frame ?? measured.mediaRect) : undefined, RADIUS, glowColor);
 
 	const glow = objc.call(content, 'viewWithTag:', GLOW_TAG) as NativeObjectHandle | null;
 
@@ -1149,6 +1267,33 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 			objc.call(label, 'setText:', text);
 			objc.call(label, 'setFrame:', cgRect(objc, { x: 0, y: ROW_PAD + 5, width: cellBounds.width, height: 14 }));
 			objc.call(cell, 'bringSubviewToFront:', label);
+		}
+	}
+
+	// "Delivered" under your latest message, right-aligned under it, in the room the row was sized with.
+	const status = id && state.status?.id === id ? state.status.text : undefined;
+	const statusLabel = statusLabelOf(objc, cell, Boolean(status));
+
+	if (statusLabel) {
+		objc.call(statusLabel, 'setHidden:', !status);
+
+		if (status) {
+			const failed = status === 'Not Delivered';
+
+			objc.call(statusLabel, 'setText:', status);
+			objc.call(
+				statusLabel,
+				'setTextColor:',
+				failed
+					? objc.call(objc.getClass('UIColor')!, 'systemRedColor')
+					: objc.call(objc.getClass('UIColor')!, 'secondaryLabelColor'),
+			);
+			objc.call(
+				statusLabel,
+				'setFrame:',
+				cgRect(objc, { x: MARGIN, y: cellBounds.height - STATUS_ROOM - ROW_PAD + 2, width: cellBounds.width - MARGIN * 2 - 4, height: 13 }),
+			);
+			objc.call(cell, 'bringSubviewToFront:', statusLabel);
 		}
 	}
 }
@@ -1181,6 +1326,10 @@ function reset(state: BubbleState, cell: NativeObjectHandle) {
 	const label = timeLabelOf(objc, cell, false);
 
 	if (label) objc.call(label, 'setHidden:', true);
+
+	const statusLabel = statusLabelOf(objc, cell, false);
+
+	if (statusLabel) objc.call(statusLabel, 'setHidden:', true);
 }
 
 function visibleCells(objc: NativeObjCBridge): NativeObjectHandle[] {
@@ -1228,6 +1377,10 @@ export function installBubbles(scope: NativeUIScope, options: BubbleOptions) {
 		runEnds: new Set(),
 		emoji: new Set(),
 		times: new Map(),
+		reacted: new Set(),
+		mine: new Map(),
+		pillKinds: new Map(),
+		swipe: {},
 		touched: new Map(),
 		effects: {},
 		dividers: new Set(),
@@ -1235,6 +1388,67 @@ export function installBubbles(scope: NativeUIScope, options: BubbleOptions) {
 	};
 
 	holder()[STATE_KEY] = state;
+
+	const counts: Record<string, number> = {};
+	const seen = (key: string, value: unknown) => {
+		counts[key] = (counts[key] ?? 0) + 1;
+		state.swipe[key] = `${counts[key]}× last ${value === undefined ? '-' : JSON.stringify(unbox(value))}`;
+	};
+
+	// Discord gives a reaction you've added a blue fill; the fill never lands, and the pill gets blue glass instead.
+	const reactionView = 'DiscordChatComponentsSwift.ReactionView';
+
+	if (objc.getClass(reactionView)) {
+		objc.hook(reactionView, 'setBackgroundColor:', {
+			replace: ({ self, args, original }) => {
+				try {
+					const rgba = rgbaOf(objc, args[0]);
+
+					state.mine.set(hashOf(objc, self), Boolean(rgba && rgba[3]! > 0.05 && rgba[2]! > rgba[0]! + 0.15));
+				} catch (error) {
+					note(state, error);
+				}
+
+				return original(objc.call(objc.getClass('UIColor')!, 'clearColor'));
+			},
+		});
+	}
+
+	// Pressing a message shrinks it a little, like in Messages, instead of Discord's grey wash.
+	const press = ({ self, args }: { self: NativeObjectHandle; args: unknown[] }) => {
+		try {
+			const content = objc.call(self, 'contentView') as NativeObjectHandle | null;
+			const scale = args[0] ? PRESS_SCALE : 1;
+
+			seen('cell highlight', args[0]);
+
+			if (content) objc.call(content, 'setTransform:', objc.struct('CGAffineTransform', { a: scale, b: 0, c: 0, d: scale, tx: 0, ty: 0 }));
+		} catch (error) {
+			note(state, error);
+		}
+
+		return undefined;
+	};
+
+	objc.hook(CELL, 'setHighlighted:animated:', { replace: press });
+	objc.hook(CELL, 'setSelected:animated:', { replace: press });
+
+	// Diagnostics: what moves while you swipe a message, to build swipe-to-see-times on.
+	if (objc.getClass('DCDSwipeToReplyView')) {
+		for (const selector of ['setFrame:', 'setCenter:', 'setTransform:', 'setAlpha:', 'setProgress:']) {
+			try {
+				objc.hook('DCDSwipeToReplyView', selector, { after: ({ args }) => seen(`swipe ${selector}`, args[0]) });
+			} catch {
+				// Not every selector exists.
+			}
+		}
+	}
+
+	try {
+		objc.hook('UITableViewCellContentView', 'setTransform:', { after: ({ args }) => seen('content setTransform:', args[0]) });
+	} catch {
+		// Diagnostics only.
+	}
 
 	objc.hook(CELL, 'sizeThatFits:', {
 		replace: ({ self, args, original }) => {
@@ -1250,6 +1464,7 @@ export function installBubbles(scope: NativeUIScope, options: BubbleOptions) {
 				setNameHidden(objc, self, touched, Boolean(id && state.hiddenNames.has(id)), true);
 				showAvatarColumn(objc, self, false);
 				touched.sized = { id, top: room.top, time: room.time };
+				touched.tucked = Boolean(id && state.reacted.has(id));
 				extra = room.total;
 			} catch (error) {
 				note(state, error);
@@ -1305,7 +1520,12 @@ export function setConversation(conversation: ConversationState) {
 		conversation.runEnds.join(),
 		conversation.emoji.join(),
 		Object.keys(conversation.times).join(),
+		conversation.reacted.join(),
+		conversation.status ? `${conversation.status.id}:${conversation.status.text}` : '',
 	].join('|');
+	const resized =
+		conversation.reacted.join() !== [...state.reacted].join() ||
+		(conversation.status?.id ?? '') !== (state.status?.id ?? '');
 	const changed = signature !== state.signature;
 
 	state.signature = signature;
@@ -1317,11 +1537,126 @@ export function setConversation(conversation: ConversationState) {
 	state.runEnds = new Set(conversation.runEnds);
 	state.emoji = new Set(conversation.emoji);
 	state.times = new Map(Object.entries(conversation.times));
+	state.reacted = new Set(conversation.reacted);
+	state.status = conversation.status;
 
 	if (!changed) return;
 
 	try {
-		for (const cell of visibleCells(state.objc)) state.objc.call(cell, 'setNeedsLayout');
+		const cells = visibleCells(state.objc);
+
+		for (const cell of cells) state.objc.call(cell, 'setNeedsLayout');
+
+		// A row that gains or loses its "Delivered" label or tucked tapbacks changes height; the table measures again.
+		const table = resized && cells[0] ? (state.objc.call(cells[0], 'superview') as NativeObjectHandle | null) : null;
+
+		if (table && state.objc.respondsTo(table, 'beginUpdates')) {
+			state.objc.call(table, 'beginUpdates');
+			state.objc.call(table, 'endUpdates');
+		}
+	} catch (error) {
+		note(state, error);
+	}
+}
+
+/** Size and spacing of the typing bubble, like the one Messages shows while someone types. */
+const TYPING = { width: 58, height: 36, dot: 8, gap: 4, bottom: 10 };
+
+/** Makes the glass bubble with three pulsing dots, once. */
+function makeTyping(state: BubbleState, container: NativeObjectHandle): NativeObjectHandle | null {
+	'worklet';
+	const { objc } = state;
+	const effect = glassEffect(state, 'other');
+
+	if (!effect) return null;
+
+	const bubble = objc.create('UIVisualEffectView', 'initWithEffect:', [effect]);
+	const layer = objc.call(bubble, 'layer') as NativeObjectHandle;
+
+	objc.call(bubble, 'setTag:', TYPING_TAG);
+	objc.call(bubble, 'setUserInteractionEnabled:', false);
+	objc.call(bubble, 'setClipsToBounds:', true);
+	objc.call(layer, 'setCornerRadius:', TYPING.height / 2);
+	send(objc, layer, 'setCornerCurve:', 'continuous');
+
+	const content = objc.call(bubble, 'contentView') as NativeObjectHandle;
+	const color = objc.call(objc.getClass('UIColor')!, 'secondaryLabelColor');
+	const span = TYPING.dot * 3 + TYPING.gap * 2;
+
+	for (let index = 0; index < 3; index++) {
+		const dot = objc.alloc('UIView');
+		const dotLayer = objc.call(dot, 'layer') as NativeObjectHandle;
+
+		objc.call(dot, 'setBackgroundColor:', color);
+		objc.call(dotLayer, 'setCornerRadius:', TYPING.dot / 2);
+		objc.call(
+			dot,
+			'setFrame:',
+			cgRect(objc, {
+				x: (TYPING.width - span) / 2 + index * (TYPING.dot + TYPING.gap),
+				y: (TYPING.height - TYPING.dot) / 2,
+				width: TYPING.dot,
+				height: TYPING.dot,
+			}),
+		);
+
+		try {
+			const pulse = objc.call(objc.getClass('CABasicAnimation')!, 'animationWithKeyPath:', 'opacity') as NativeObjectHandle;
+			const number = objc.getClass('NSNumber')!;
+
+			objc.call(pulse, 'setFromValue:', objc.call(number, 'numberWithFloat:', 1));
+			objc.call(pulse, 'setToValue:', objc.call(number, 'numberWithFloat:', 0.25));
+			objc.call(pulse, 'setDuration:', 0.6);
+			objc.call(pulse, 'setAutoreverses:', true);
+			objc.call(pulse, 'setRepeatCount:', 1e9);
+			objc.call(pulse, 'setTimeOffset:', index * 0.2);
+			objc.call(dotLayer, 'addAnimation:forKey:', pulse, 'typing');
+		} catch (error) {
+			note(state, error);
+		}
+
+		objc.call(content, 'addSubview:', dot);
+	}
+
+	objc.call(container, 'addSubview:', bubble);
+
+	return bubble;
+}
+
+/**
+ * @description Shows or hides the typing bubble at the bottom left of the chat, in place of Discord's typing text.
+ * @param typing Whether anyone other than you is typing in the open channel.
+ */
+export function setTyping(typing: boolean) {
+	'worklet';
+	const state = holder()[STATE_KEY];
+
+	if (!state) return;
+
+	const { objc } = state;
+
+	try {
+		const cells = visibleCells(objc);
+		const table = cells[0] ? (objc.call(cells[0], 'superview') as NativeObjectHandle | null) : null;
+		const container = table ? (objc.call(table, 'superview') as NativeObjectHandle | null) : null;
+
+		if (!container) return;
+
+		let bubble = objc.call(container, 'viewWithTag:', TYPING_TAG) as NativeObjectHandle | null;
+
+		if (!bubble && typing) bubble = makeTyping(state, container);
+		if (!bubble) return;
+
+		const bounds = rectOf(objc.call(container, 'bounds'));
+
+		objc.call(
+			bubble,
+			'setFrame:',
+			cgRect(objc, { x: MARGIN, y: bounds.height - TYPING.height - TYPING.bottom, width: TYPING.width, height: TYPING.height }),
+		);
+		objc.call(bubble, 'setHidden:', !typing);
+		objc.call(container, 'bringSubviewToFront:', bubble);
+		state.typing = bubble;
 	} catch (error) {
 		note(state, error);
 	}
@@ -1335,6 +1670,8 @@ export function removeBubbles() {
 	const state = holder()[STATE_KEY];
 
 	if (!state) return;
+
+	if (state.typing) state.objc.call(state.typing, 'removeFromSuperview');
 
 	for (const cell of visibleCells(state.objc)) {
 		try {
@@ -1400,9 +1737,11 @@ function describeBubblesUnsafe(): string {
 
 	const { objc } = state;
 	const lines = [
-		'# iMessage Bubbles 2.5.4',
+		'# iMessage Bubbles 2.6.0',
 		`known ${state.known} dm ${state.dm} own ${state.own.size} hiddenNames ${state.hiddenNames.size} runs ${state.runStarts.size}/${state.runEnds.size} emoji ${state.emoji.size} times ${state.times.size}`,
 		`glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))}`,
+		`status ${state.status ? `${state.status.text} on ${state.status.id}` : 'none'} reacted ${state.reacted.size} mine ${[...state.mine.values()].filter(Boolean).length}/${state.mine.size} typing ${state.typing ? 'made' : 'none'}`,
+		...Object.entries(state.swipe).map(([key, value]) => `diag ${key}: ${value}`),
 		...state.errors.map((error) => `error: ${error}`),
 	];
 	const cells = visibleCells(objc).slice(0, 8);
@@ -1444,4 +1783,4 @@ export function describeBubbles(): string {
 	}
 }
 
-export default { describeBubbles, installBubbles, removeBubbles, setConversation };
+export default { describeBubbles, installBubbles, removeBubbles, setConversation, setTyping };

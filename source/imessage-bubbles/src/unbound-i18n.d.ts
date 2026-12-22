@@ -45,6 +45,10 @@ declare module '@unbound-app/i18n' {
 		readonly REPORT_COPIED: string;
 		/** Couldn't read the layout */
 		readonly REPORT_FAILED: string;
+		/** Copy Discord module list */
+		readonly COPY_MODULES: string;
+		/** Copies the names of Discord parts this plugin may restyle, to paste to Claude. */
+		readonly COPY_MODULES_SUBTITLE: string;
 	};
 
 	/** The placeholder values each message that has placeholders takes. */

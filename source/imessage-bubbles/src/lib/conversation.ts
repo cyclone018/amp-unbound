@@ -33,6 +33,9 @@ export type ChatMessage = {
 	embeds?: unknown[];
 	stickerItems?: unknown[];
 	sticker_items?: unknown[];
+	/** `SENDING`, `SEND_FAILED` or `SENT`. */
+	state?: string;
+	reactions?: unknown[];
 };
 
 /** What the bubbles know about the open channel, sent to the UI thread. */
@@ -50,6 +53,10 @@ export type ConversationState = {
 	emoji: string[];
 	/** The centered time above each message that gets one. */
 	times: Record<string, string>;
+	/** Messages with reactions, whose tapbacks tuck onto the bubble's corner. */
+	reacted: string[];
+	/** The label under the user's latest message, like Messages' "Delivered". */
+	status?: { id: string; text: string };
 };
 
 export type ConversationOptions = {
@@ -177,7 +184,9 @@ export function conversationState(
 		runEnds: [],
 		emoji: [],
 		times: {},
+		reacted: [],
 	};
+	let lastOwn: ChatMessage | undefined;
 	let first: ChatMessage | undefined;
 	let previous: ChatMessage | undefined;
 	let previousTime: number | undefined;
@@ -195,7 +204,12 @@ export function conversationState(
 			if (previous) state.runEnds.push(previous.id);
 		}
 
-		if (mine) state.own.push(message.id);
+		if (mine) {
+			state.own.push(message.id);
+			lastOwn = message;
+		}
+
+		if (message.reactions?.length) state.reacted.push(message.id);
 		if (mine || (dm && !dmNames)) state.hiddenNames.push(message.id);
 		if (bigEmoji && !hasExtras(message) && isEmojiOnly(message.content)) state.emoji.push(message.id);
 		if (centeredTimes && gap) state.times[message.id] = timeLabel(time!, now);
@@ -205,7 +219,19 @@ export function conversationState(
 		if (time !== undefined) previousTime = time;
 	});
 
+	if (lastOwn) state.status = { id: lastOwn.id, text: deliveryText(lastOwn.state) };
+
 	return state;
+}
+
+/**
+ * @description What the label under your latest message says. Discord has no read receipts, so it never says "Read".
+ */
+export function deliveryText(state: string | undefined): string {
+	if (state === 'SENDING') return 'Sending…';
+	if (state === 'SEND_FAILED') return 'Not Delivered';
+
+	return 'Delivered';
 }
 
 export default { conversationState, isEmojiOnly, snowflakeTime, timeLabel };

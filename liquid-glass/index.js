@@ -225,19 +225,25 @@ var CAPSULE_RATIO = 1.6;
     minHeight: 40,
     minRadius: 10
 };
+/** Selection highlights in the channel and DM lists: as wide as the list, as tall as a row, slightly rounded. */ var ROW_HIGHLIGHT = {
+    maxWidth: 340,
+    minHeight: 28,
+    maxHeight: 48,
+    minRadius: 4
+};
 /**
  * @description Decides whether a view becomes glass and how round, the way iOS draws controls: small square buttons
  * become circles, short wide controls and search fields become capsules, larger cards keep their own rounding.
  * @returns The corner radius for the glass, or `undefined` when the view stays as it is.
- */ var _worklet_12307661625291_init_data = {
-    code: "(function appleShape_shapeTs2(width,height,radius,{filled=false,search=false,keep=false}={}){const{MAX_CAPSULE_HEIGHT,CAPSULE_RATIO,MIN_BUTTON,MAX_BUTTON,MAX_CONTROL_WIDTH,PANEL,CARD,isGlassShape}=this.__closure;const square=Math.abs(width-height)<6;const capsule=height<=MAX_CAPSULE_HEIGHT&&width>=height*CAPSULE_RATIO;if(square&&filled&&width>=MIN_BUTTON&&width<=MAX_BUTTON)return width/2;if(search&&filled&&height>=MIN_BUTTON&&height<=MAX_BUTTON&&width<=MAX_CONTROL_WIDTH)return height/2;const panel=filled&&width>=PANEL.minWidth&&width<=MAX_CONTROL_WIDTH&&height>=PANEL.minHeight&&height<=PANEL.maxHeight&&radius>=PANEL.minRadius;const card=filled&&width>=CARD.minWidth&&width<=CARD.maxWidth&&height>=CARD.minHeight&&radius>=CARD.minRadius;const row=false;const control=isGlassShape(width,height,radius,keep);if(!panel&&!card&&!row&&!control)return undefined;return(panel||control)&&capsule?height/2:radius;})",
+ */ var _worklet_2945703188067_init_data = {
+    code: "(function appleShape_shapeTs2(width,height,radius,{filled=false,search=false,keep=false}={}){const{MAX_CAPSULE_HEIGHT,CAPSULE_RATIO,MIN_BUTTON,MAX_BUTTON,MAX_CONTROL_WIDTH,PANEL,CARD,MIN_ROW_WIDTH,ROW_HIGHLIGHT,isGlassShape}=this.__closure;const square=Math.abs(width-height)<6;const capsule=height<=MAX_CAPSULE_HEIGHT&&width>=height*CAPSULE_RATIO;if(square&&filled&&width>=MIN_BUTTON&&width<=MAX_BUTTON)return width/2;if(search&&filled&&height>=MIN_BUTTON&&height<=MAX_BUTTON&&width<=MAX_CONTROL_WIDTH)return height/2;const panel=filled&&width>=PANEL.minWidth&&width<=MAX_CONTROL_WIDTH&&height>=PANEL.minHeight&&height<=PANEL.maxHeight&&radius>=PANEL.minRadius;const card=filled&&width>=CARD.minWidth&&width<=CARD.maxWidth&&height>=CARD.minHeight&&radius>=CARD.minRadius;const row=filled&&width>=MIN_ROW_WIDTH&&width<=ROW_HIGHLIGHT.maxWidth&&height>=ROW_HIGHLIGHT.minHeight&&height<=ROW_HIGHLIGHT.maxHeight&&radius>=ROW_HIGHLIGHT.minRadius&&radius<CARD.minRadius;const control=isGlassShape(width,height,radius,keep);if(!panel&&!card&&!row&&!control)return undefined;if(row)return height/2;return(panel||control)&&capsule?height/2:radius;})",
     location: "src/native/ios/shape.ts",
     version: "3.19.4"
 };
 var appleShape = function() {
     var _e = [
         new global.Error(),
-        -9,
+        -11,
         -27
     ];
     var appleShape = function appleShape(width, height, radius) {
@@ -248,9 +254,13 @@ var appleShape = function() {
         if (search && filled && height >= MIN_BUTTON && height <= MAX_BUTTON && width <= MAX_CONTROL_WIDTH) return height / 2;
         var panel = filled && width >= PANEL.minWidth && width <= MAX_CONTROL_WIDTH && height >= PANEL.minHeight && height <= PANEL.maxHeight && radius >= PANEL.minRadius;
         var card = filled && width >= CARD.minWidth && width <= CARD.maxWidth && height >= CARD.minHeight && radius >= CARD.minRadius;
+        // A filled, slightly rounded row is a selection highlight (the open channel or DM): it becomes a glass capsule tinted
+        // with its own fill, so it still shows over a dark background.
+        var row = filled && width >= MIN_ROW_WIDTH && width <= ROW_HIGHLIGHT.maxWidth && height >= ROW_HIGHLIGHT.minHeight && height <= ROW_HIGHLIGHT.maxHeight && radius >= ROW_HIGHLIGHT.minRadius && radius < CARD.minRadius;
         var control = isGlassShape(width, height, radius, keep);
-        if (!panel && !card && true && !control) return undefined;
-        // Controls and the profile bar become capsules; cards and selection highlights keep their rounded rectangle.
+        if (!panel && !card && !row && !control) return undefined;
+        // Controls, the profile bar and selection highlights become capsules; cards keep their rounded rectangle.
+        if (row) return height / 2;
         return (panel || control) && capsule ? height / 2 : radius;
     };
     appleShape.__closure = {
@@ -261,12 +271,38 @@ var appleShape = function() {
         MAX_CONTROL_WIDTH,
         PANEL,
         CARD,
+        MIN_ROW_WIDTH,
+        ROW_HIGHLIGHT,
         isGlassShape
     };
-    appleShape.__workletHash = 12307661625291;
-    appleShape.__initData = _worklet_12307661625291_init_data;
+    appleShape.__workletHash = 2945703188067;
+    appleShape.__initData = _worklet_2945703188067_init_data;
     appleShape.__stackDetails = _e;
     return appleShape;
+}();
+/** Whether a filled view is a list row's selection highlight, which tracks its fill as the selection moves. */ var _worklet_16182544207474_init_data = {
+    code: "(function isRowHighlight_shapeTs3(width,height,radius){const{MIN_ROW_WIDTH,ROW_HIGHLIGHT,CARD}=this.__closure;return width>=MIN_ROW_WIDTH&&width<=ROW_HIGHLIGHT.maxWidth&&height>=ROW_HIGHLIGHT.minHeight&&height<=ROW_HIGHLIGHT.maxHeight&&radius>=ROW_HIGHLIGHT.minRadius&&radius<CARD.minRadius;})",
+    location: "src/native/ios/shape.ts",
+    version: "3.19.4"
+};
+var isRowHighlight = function() {
+    var _e = [
+        new global.Error(),
+        -4,
+        -27
+    ];
+    var isRowHighlight = function isRowHighlight(width, height, radius) {
+        return width >= MIN_ROW_WIDTH && width <= ROW_HIGHLIGHT.maxWidth && height >= ROW_HIGHLIGHT.minHeight && height <= ROW_HIGHLIGHT.maxHeight && radius >= ROW_HIGHLIGHT.minRadius && radius < CARD.minRadius;
+    };
+    isRowHighlight.__closure = {
+        MIN_ROW_WIDTH,
+        ROW_HIGHLIGHT,
+        CARD
+    };
+    isRowHighlight.__workletHash = 16182544207474;
+    isRowHighlight.__initData = _worklet_16182544207474_init_data;
+    isRowHighlight.__stackDetails = _e;
+    return isRowHighlight;
 }();/** UIGlassEffectStyle values. */ var GLASS_STYLE = {
     regular: 0,
     clear: 1
@@ -1415,15 +1451,15 @@ var removeGlass = function() {
     removeGlass.__stackDetails = _e;
     return removeGlass;
 }();
-/** Gives one React Native view glass, takes it away, or leaves it, after React Native has finished updating it. */ var _worklet_9111492275081_init_data = {
-    code: "(function styleView_liveTs12(state,view){const{hashOf,MIN_RADIUS,sizeOf,glassOf,ROW_ROUNDING,wrapsChatInput,appleShape,removeGlass,tintedGlass,plainGlass,GLASS_TAG,FLEXIBLE_SIZE,cornersFor,note}=this.__closure;if(state.busy||!state.options.controls)return;state.busy=true;try{var _objc$call;const{objc:objc}=state;const radius=Number((_objc$call=objc.call(view,'valueForKeyPath:','layer.cornerRadius'))!==null&&_objc$call!==void 0?_objc$call:0);const had=state.glassed.has(hashOf(objc,view));if(radius<MIN_RADIUS&&!had)return;const layer=objc.call(view,'layer');if(!layer)return;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));const fill=objc.call(layer,'backgroundColor');let glass=had?glassOf(objc,view):null;const rowLike=width>=height*2&&radius<height*ROW_ROUNDING;const label=rowLike?objc.call(view,'accessibilityLabel'):null;const search=typeof label==='string'&&label.toLowerCase().includes('search');const keep=rowLike&&!search&&wrapsChatInput(objc,view);const shape=appleShape(width,height,radius,{filled:Boolean(fill)||Boolean(glass),search:search,keep:keep});if(shape===undefined){if(had)removeGlass(state,view,glass);return;}if(!glass){const effect=fill?tintedGlass(state,fill):plainGlass(state);if(!effect)return;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(glass,'setClipsToBounds:',true);objc.call(view,'insertSubview:atIndex:',glass,0);state.glassed.add(hashOf(objc,view));state.styled+=1;}else{objc.call(view,'sendSubviewToBack:',glass);}objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));const glassLayer=objc.call(glass,'layer');objc.call(glassLayer,'setCornerRadius:',shape);objc.call(glassLayer,'setCornerCurve:','continuous');const corners=cornersFor(state,shape);if(corners&&objc.respondsTo(glass,'setCornerConfiguration:'))objc.call(glass,'setCornerConfiguration:',corners);objc.call(layer,'setBackgroundColor:',null);objc.call(layer,'setCornerRadius:',shape);}catch(error){note(state,error);}finally{state.busy=false;}})",
+/** Gives one React Native view glass, takes it away, or leaves it, after React Native has finished updating it. */ var _worklet_14063207201075_init_data = {
+    code: "(function styleView_liveTs12(state,view){const{hashOf,MIN_RADIUS,sizeOf,glassOf,removeGlass,isRowHighlight,ROW_ROUNDING,wrapsChatInput,appleShape,tintedGlass,plainGlass,GLASS_TAG,FLEXIBLE_SIZE,cornersFor,note}=this.__closure;if(state.busy||!state.options.controls)return;state.busy=true;try{var _objc$call;const{objc:objc}=state;const radius=Number((_objc$call=objc.call(view,'valueForKeyPath:','layer.cornerRadius'))!==null&&_objc$call!==void 0?_objc$call:0);const had=state.glassed.has(hashOf(objc,view));if(radius<MIN_RADIUS&&!had)return;const layer=objc.call(view,'layer');if(!layer)return;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));const fill=objc.call(layer,'backgroundColor');let glass=had?glassOf(objc,view):null;const hash=hashOf(objc,view);if(state.rows.has(hash)){if(!fill){removeGlass(state,view,glass);state.rows.delete(hash);}return;}const highlight=Boolean(fill)&&!had&&isRowHighlight(width,height,radius);const rowLike=width>=height*2&&radius<height*ROW_ROUNDING;const label=rowLike?objc.call(view,'accessibilityLabel'):null;const search=typeof label==='string'&&label.toLowerCase().includes('search');const keep=rowLike&&!search&&wrapsChatInput(objc,view);const shape=appleShape(width,height,radius,{filled:Boolean(fill)||Boolean(glass),search:search,keep:keep});if(shape===undefined){if(had)removeGlass(state,view,glass);return;}if(!glass){const effect=fill?tintedGlass(state,fill):plainGlass(state);if(!effect)return;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(glass,'setClipsToBounds:',true);objc.call(view,'insertSubview:atIndex:',glass,0);state.glassed.add(hashOf(objc,view));state.styled+=1;}else{objc.call(view,'sendSubviewToBack:',glass);}objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));const glassLayer=objc.call(glass,'layer');objc.call(glassLayer,'setCornerRadius:',shape);objc.call(glassLayer,'setCornerCurve:','continuous');const corners=cornersFor(state,shape);if(corners&&objc.respondsTo(glass,'setCornerConfiguration:'))objc.call(glass,'setCornerConfiguration:',corners);if(highlight&&fill){const trace=objc.call(objc.call(objc.call(objc.getClass('UIColor'),'colorWithCGColor:',fill),'colorWithAlphaComponent:',0.01),'CGColor');objc.call(layer,'setBackgroundColor:',trace);state.rows.add(hash);}else{objc.call(layer,'setBackgroundColor:',null);}objc.call(layer,'setCornerRadius:',shape);}catch(error){note(state,error);}finally{state.busy=false;}})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
 var styleView = function() {
     var _e = [
         new global.Error(),
-        -15,
+        -16,
         -27
     ];
     var styleView = function styleView(state, view) {
@@ -1440,6 +1476,16 @@ var styleView = function() {
             var _sizeOf = sizeOf(objc.call(view, 'bounds')), width = _sizeOf.width, height = _sizeOf.height;
             var fill = objc.call(layer, 'backgroundColor');
             var glass = had ? glassOf(objc, view) : null;
+            var hash = hashOf(objc, view);
+            // A selection highlight that lost its fill (the selection moved on) loses its glass too.
+            if (state.rows.has(hash)) {
+                if (!fill) {
+                    removeGlass(state, view, glass);
+                    state.rows.delete(hash);
+                }
+                return;
+            }
+            var highlight = Boolean(fill) && !had && isRowHighlight(width, height, radius);
             var rowLike = width >= height * 2 && radius < height * ROW_ROUNDING;
             var label = rowLike ? objc.call(view, 'accessibilityLabel') : null;
             var search = typeof label === 'string' && label.toLowerCase().includes('search');
@@ -1485,8 +1531,15 @@ var styleView = function() {
             objc.call(glassLayer, 'setCornerCurve:', 'continuous');
             var corners = cornersFor(state, shape);
             if (corners && objc.respondsTo(glass, 'setCornerConfiguration:')) objc.call(glass, 'setCornerConfiguration:', corners);
-            // The glass replaces the fill React Native painted, and the view takes the glass's rounding.
-            objc.call(layer, 'setBackgroundColor:', null);
+            // The glass replaces the fill React Native painted, and the view takes the glass's rounding. A selection
+            // highlight keeps a trace of its fill, so it can tell when React Native takes the fill away again.
+            if (highlight && fill) {
+                var trace = objc.call(objc.call(objc.call(objc.getClass('UIColor'), 'colorWithCGColor:', fill), 'colorWithAlphaComponent:', 0.01), 'CGColor');
+                objc.call(layer, 'setBackgroundColor:', trace);
+                state.rows.add(hash);
+            } else {
+                objc.call(layer, 'setBackgroundColor:', null);
+            }
             objc.call(layer, 'setCornerRadius:', shape);
         } catch (error) {
             note(state, error);
@@ -1499,10 +1552,11 @@ var styleView = function() {
         MIN_RADIUS,
         sizeOf,
         glassOf,
+        removeGlass,
+        isRowHighlight,
         ROW_ROUNDING,
         wrapsChatInput,
         appleShape,
-        removeGlass,
         tintedGlass,
         plainGlass,
         GLASS_TAG,
@@ -1510,8 +1564,8 @@ var styleView = function() {
         cornersFor,
         note
     };
-    styleView.__workletHash = 9111492275081;
-    styleView.__initData = _worklet_9111492275081_init_data;
+    styleView.__workletHash = 14063207201075;
+    styleView.__initData = _worklet_14063207201075_init_data;
     styleView.__stackDetails = _e;
     return styleView;
 }();
@@ -1746,8 +1800,8 @@ var walk = function() {
  * already on screen once.
  * @param scope The UI scope whose hooks go when the plugin stops.
  * @param options The glass style and what to apply it to.
- */ var _worklet_10115585153436_init_data = {
-    code: "(function installLiveGlass_liveTs17(scope,options){const{holder,STATE_KEY,styleView,hashOf,removeGlass,glassOf,note,styleGradient,CLIP_VIEW,roundClip,convertBlur,walk}=this.__closure;const objc=scope.objc;if(!objc||!objc.getClass('UIGlassEffect'))return;const state={objc:objc,options:options,plain:null,corners:new Map(),glassed:new Set(),busy:false,styled:0,blurs:0,circles:0,errors:[]};holder()[STATE_KEY]=state;if(options.controls){objc.hook('RCTViewComponentView','finalizeUpdates:',{after:function({self:self}){return styleView(state,self);}});objc.hook('RCTViewComponentView','prepareForRecycle',{after:function({self:self}){try{if(state.glassed.has(hashOf(objc,self)))removeGlass(state,self,glassOf(objc,self));}catch(error){note(state,error);}}});}if(options.controls&&objc.getClass('RNLinearGradient')){objc.hook('RNLinearGradient','layoutSubviews',{after:function({self:self}){return styleGradient(state,self);}});}if(options.controls&&objc.getClass(CLIP_VIEW)){objc.hook(CLIP_VIEW,'layoutSubviews',{after:function({self:self}){return roundClip(state,self);}});}if(options.blur){objc.hook('UIVisualEffectView','didMoveToWindow',{after:function({self:self}){return convertBlur(state,self);}});}walk(state,function(view,name){if(name==='RCTViewComponentView')styleView(state,view);else if(name==='RNLinearGradient')styleGradient(state,view);else if(name==='UIVisualEffectView')convertBlur(state,view);else if(name===CLIP_VIEW&&options.controls)roundClip(state,view);});})",
+ */ var _worklet_1660572420460_init_data = {
+    code: "(function installLiveGlass_liveTs17(scope,options){const{holder,STATE_KEY,styleView,hashOf,removeGlass,glassOf,note,styleGradient,CLIP_VIEW,roundClip,convertBlur,walk}=this.__closure;const objc=scope.objc;if(!objc||!objc.getClass('UIGlassEffect'))return;const state={objc:objc,options:options,plain:null,corners:new Map(),glassed:new Set(),rows:new Set(),busy:false,styled:0,blurs:0,circles:0,errors:[]};holder()[STATE_KEY]=state;if(options.controls){objc.hook('RCTViewComponentView','finalizeUpdates:',{after:function({self:self}){return styleView(state,self);}});objc.hook('RCTViewComponentView','prepareForRecycle',{after:function({self:self}){try{if(state.glassed.has(hashOf(objc,self)))removeGlass(state,self,glassOf(objc,self));}catch(error){note(state,error);}}});}if(options.controls&&objc.getClass('RNLinearGradient')){objc.hook('RNLinearGradient','layoutSubviews',{after:function({self:self}){return styleGradient(state,self);}});}if(options.controls&&objc.getClass(CLIP_VIEW)){objc.hook(CLIP_VIEW,'layoutSubviews',{after:function({self:self}){return roundClip(state,self);}});}if(options.blur){objc.hook('UIVisualEffectView','didMoveToWindow',{after:function({self:self}){return convertBlur(state,self);}});}walk(state,function(view,name){if(name==='RCTViewComponentView')styleView(state,view);else if(name==='RNLinearGradient')styleGradient(state,view);else if(name==='UIVisualEffectView')convertBlur(state,view);else if(name===CLIP_VIEW&&options.controls)roundClip(state,view);});})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
@@ -1766,6 +1820,7 @@ var installLiveGlass = function() {
             plain: null,
             corners: new Map(),
             glassed: new Set(),
+            rows: new Set(),
             busy: false,
             styled: 0,
             blurs: 0,
@@ -1836,8 +1891,8 @@ var installLiveGlass = function() {
         convertBlur,
         walk
     };
-    installLiveGlass.__workletHash = 10115585153436;
-    installLiveGlass.__initData = _worklet_10115585153436_init_data;
+    installLiveGlass.__workletHash = 1660572420460;
+    installLiveGlass.__initData = _worklet_1660572420460_init_data;
     installLiveGlass.__stackDetails = _e;
     return installLiveGlass;
 }();

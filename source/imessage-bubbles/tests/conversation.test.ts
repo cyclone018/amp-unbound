@@ -92,4 +92,20 @@ describe('conversation state', () => {
 		expect(off.emoji).toEqual([]);
 		expect(off.times).toEqual({});
 	});
+
+	test('labels your latest message and lists messages with reactions', () => {
+		const base = at(2026, 12, 21, 9);
+		const list = [
+			message(base, 'me'),
+			message(base + 1000, 'them', { reactions: [{}] }),
+			message(base + 2000, 'me', { state: 'SENDING' }),
+		];
+		const state = conversationState(list, options);
+
+		expect(state.reacted).toEqual([list[1]!.id]);
+		expect(state.status).toEqual({ id: list[2]!.id, text: 'Sending…' });
+		expect(conversationState([list[0]!], options).status?.text).toBe('Delivered');
+		expect(conversationState([message(base, 'me', { state: 'SEND_FAILED' })], options).status?.text).toBe('Not Delivered');
+		expect(conversationState([list[1]!], options).status).toBeUndefined();
+	});
 });

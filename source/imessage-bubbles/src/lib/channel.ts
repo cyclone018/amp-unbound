@@ -16,6 +16,7 @@ const MessageStore = flux.getStore('Message') as Store & {
 const SelectedChannelStore = flux.getStore('SelectedChannel') as Store & { getChannelId?(): string | undefined };
 const ChannelStore = flux.getStore('Channel') as Store & { getChannel?(id: string): { type?: number } | undefined };
 const UserStore = flux.getStore('User') as Store & { getCurrentUser?(): { id?: string } | undefined };
+const TypingStore = flux.getStore('Typing') as Store & { getTypingUsers?(channelId: string): Record<string, unknown> | undefined };
 
 /** Discord's one-on-one DM channel type. */
 const DM_CHANNEL = 1;
@@ -33,6 +34,23 @@ let scope: { dispose(): void } | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let lastMessages: unknown;
 let lastChannel: string | undefined;
+let lastTyping = false;
+
+/** Shows the typing bubble while anyone but you types in the open channel. */
+function pushTyping() {
+	if (!native) return;
+
+	const channelId = SelectedChannelStore.getChannelId?.();
+	const selfId = UserStore.getCurrentUser?.()?.id;
+	const typing = channelId
+		? Object.keys(TypingStore.getTypingUsers?.(channelId) ?? {}).some((userId) => userId !== selfId)
+		: false;
+
+	if (typing === lastTyping) return;
+
+	lastTyping = typing;
+	native.ui.run(bubbles.setTyping, typing);
+}
 
 function push(force = false) {
 	timer = undefined;
@@ -88,6 +106,8 @@ export function startBubbles(bridge: NativeBridge) {
 
 	MessageStore.addChangeListener?.(schedule);
 	SelectedChannelStore.addChangeListener?.(schedule);
+	TypingStore.addChangeListener?.(pushTyping);
+	SelectedChannelStore.addChangeListener?.(pushTyping);
 	pushAll();
 }
 
@@ -97,6 +117,9 @@ export function startBubbles(bridge: NativeBridge) {
 export function stopBubbles() {
 	MessageStore.removeChangeListener?.(schedule);
 	SelectedChannelStore.removeChangeListener?.(schedule);
+	TypingStore.removeChangeListener?.(pushTyping);
+	SelectedChannelStore.removeChangeListener?.(pushTyping);
+	lastTyping = false;
 
 	if (timer) clearTimeout(timer);
 
