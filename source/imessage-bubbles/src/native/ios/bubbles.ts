@@ -943,6 +943,13 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 
 	restoreHolders(objc, touched);
 
+	// Measure the reply preview where Discord put it, so moving it never builds on the last move.
+	const replyHolder = ivar(objc, cell, '_headerView');
+
+	if (replyHolder && touched.reply) setBoundsOrigin(objc, replyHolder, 0, rectOf(objc.call(replyHolder, 'bounds')).y);
+
+	touched.reply = false;
+
 	const measured = contentRect(objc, cell, content);
 	const bubble = bubbleOf(state, content);
 	const emoji = Boolean(id && state.emoji.has(id));
@@ -1030,11 +1037,8 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 	if (reply && preview) {
 		const target = own ? right - preview.width : left + (frame ? H_PAD : 0);
 
-		moveChildren(objc, reply, Math.max(preview.x, 0), Math.max(left, target), shift);
+		moveChildren(objc, reply, preview.x, Math.max(left, target), shift);
 		touched.reply = true;
-	} else if (reply && touched.reply) {
-		setBoundsOrigin(objc, reply, 0, rectOf(objc.call(reply, 'bounds')).y);
-		touched.reply = false;
 	}
 
 	// Reactions sit under the bubble, along the same edge.
@@ -1326,7 +1330,7 @@ export function describeBubbles(): string {
 
 	const { objc } = state;
 	const lines = [
-		'# iMessage Bubbles 2.3.0',
+		'# iMessage Bubbles 2.3.1',
 		`known ${state.known} dm ${state.dm} own ${state.own.size} hiddenNames ${state.hiddenNames.size} runs ${state.runStarts.size}/${state.runEnds.size} emoji ${state.emoji.size} times ${state.times.size}`,
 		`glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))}`,
 		...state.errors.map((error) => `error: ${error}`),
