@@ -1664,8 +1664,11 @@ var glassPills = function() {
     glassPills.__stackDetails = _e;
     return glassPills;
 }();
-/** Takes the avatar column out of Discord's layout, or puts it back, so messages use its width. */ var _worklet_4329532847992_init_data = {
-    code: "(function showAvatarColumn_bubblesTs40(objc,cell,show){const{ivar,includeInLayout}=this.__closure;var _ivar;const column=(_ivar=ivar(objc,cell,'_avatarWrapperView'))!==null&&_ivar!==void 0?_ivar:ivar(objc,cell,'_avatarView');if(!column)return;includeInLayout(objc,column,show);objc.call(column,'setAlpha:',show?1:0);})",
+/**
+ * Keeps the avatar column in Discord's layout, which lays its text out for the column's width, and hides or shows it.
+ * The row moves left instead, so the space it leaves never shows.
+ */ var _worklet_1801543346989_init_data = {
+    code: "(function showAvatarColumn_bubblesTs40(objc,cell,show){const{ivar,includeInLayout}=this.__closure;var _ivar;const column=(_ivar=ivar(objc,cell,'_avatarWrapperView'))!==null&&_ivar!==void 0?_ivar:ivar(objc,cell,'_avatarView');if(!column)return;includeInLayout(objc,column,true);objc.call(column,'setAlpha:',show?1:0);})",
     location: "src/native/ios/bubbles.ts",
     version: "3.19.4"
 };
@@ -1678,15 +1681,16 @@ var showAvatarColumn = function() {
     var showAvatarColumn = function showAvatarColumn(objc, cell, show) {
         var column = ivar(objc, cell, '_avatarWrapperView') ?? ivar(objc, cell, '_avatarView');
         if (!column) return;
-        includeInLayout(objc, column, show);
+        // 2.3.0 took the column out of the layout, which made text run wider than Discord laid it out; put it back.
+        includeInLayout(objc, column, true);
         objc.call(column, 'setAlpha:', show ? 1 : 0);
     };
     showAvatarColumn.__closure = {
         ivar,
         includeInLayout
     };
-    showAvatarColumn.__workletHash = 4329532847992;
-    showAvatarColumn.__initData = _worklet_4329532847992_init_data;
+    showAvatarColumn.__workletHash = 1801543346989;
+    showAvatarColumn.__initData = _worklet_1801543346989_init_data;
     showAvatarColumn.__stackDetails = _e;
     return showAvatarColumn;
 }();
@@ -2307,8 +2311,8 @@ var describeTree = function() {
 /**
  * @description Describes the message rows on screen, for pasting to Claude when bubbles look wrong. Message text is left out.
  * @returns The report.
- */ var _worklet_2227528836487_init_data = {
-    code: "(function describeBubbles_bubblesTs51(){const{holder,STATE_KEY,visibleCells,listOf,messageIdOf,hashOf,ivar,send,rectOf,describeTree}=this.__closure;const state=holder()[STATE_KEY];if(!state)return'iMessage Bubbles is not running on this thread.';const{objc:objc}=state;const lines=['# iMessage Bubbles 2.3.1',\"known \"+state.known+\" dm \"+state.dm+\" own \"+state.own.size+\" hiddenNames \"+state.hiddenNames.size+\" runs \"+state.runStarts.size+\"/\"+state.runEnds.size+\" emoji \"+state.emoji.size+\" times \"+state.times.size,\"glass \"+Boolean(objc.getClass('UIGlassEffect'))+\" corners \"+Boolean(objc.getClass('UICornerConfiguration')),...state.errors.map(function(error){return\"error: \"+error;})];const cells=visibleCells(objc).slice(0,8);const table=cells[0]?objc.call(cells[0],'superview'):null;if(table){const kinds=[...new Set(listOf(objc,objc.call(table,'subviews')).map(function(view){var _objc$className;return(_objc$className=objc.className(view))!==null&&_objc$className!==void 0?_objc$className:'?';}))];lines.push(\"table \"+objc.className(table)+\" rows: \"+kinds.join(', '),\"collapsed dividers: \"+([...state.dividers].join(', ')||'none'));}for(const cell of cells){var _touched$last;const{id:id,path:path}=messageIdOf(objc,cell);const touched=state.touched.get(hashOf(objc,cell));const header=ivar(objc,cell,'_messageHeaderView');const content=objc.call(cell,'contentView');const model=send(objc,cell,'viewModel');lines.push('',\"## row \"+Math.round(rectOf(objc.call(cell,'frame')).y)+\" (\"+path+\")\",\"own \"+Boolean(id&&state.own.has(id))+\" hideName \"+Boolean(id&&state.hiddenNames.has(id))+\" start \"+Boolean(id&&state.runStarts.has(id))+\" end \"+Boolean(id&&state.runEnds.has(id))+\" header \"+(header?Boolean(objc.call(header,'isHidden'))?'hidden':'shown':'none'),\"viewModel \"+(model?objc.className(model):'none')+(model?\" id selectors: \"+(['messageId','messageID','id','identifier','message'].filter(function(selector){return objc.respondsTo(model,selector);}).join(', ')||'none'):''),\"last: \"+((_touched$last=touched===null||touched===void 0?void 0:touched.last)!==null&&_touched$last!==void 0?_touched$last:'not styled'));if(content)describeTree(objc,content,lines);}return lines.join('\\n');})",
+ */ var _worklet_4275931160868_init_data = {
+    code: "(function describeBubbles_bubblesTs51(){const{holder,STATE_KEY,visibleCells,listOf,messageIdOf,hashOf,ivar,send,rectOf,describeTree}=this.__closure;const state=holder()[STATE_KEY];if(!state)return'iMessage Bubbles is not running on this thread.';const{objc:objc}=state;const lines=['# iMessage Bubbles 2.3.2',\"known \"+state.known+\" dm \"+state.dm+\" own \"+state.own.size+\" hiddenNames \"+state.hiddenNames.size+\" runs \"+state.runStarts.size+\"/\"+state.runEnds.size+\" emoji \"+state.emoji.size+\" times \"+state.times.size,\"glass \"+Boolean(objc.getClass('UIGlassEffect'))+\" corners \"+Boolean(objc.getClass('UICornerConfiguration')),...state.errors.map(function(error){return\"error: \"+error;})];const cells=visibleCells(objc).slice(0,8);const table=cells[0]?objc.call(cells[0],'superview'):null;if(table){const kinds=[...new Set(listOf(objc,objc.call(table,'subviews')).map(function(view){var _objc$className;return(_objc$className=objc.className(view))!==null&&_objc$className!==void 0?_objc$className:'?';}))];lines.push(\"table \"+objc.className(table)+\" rows: \"+kinds.join(', '),\"collapsed dividers: \"+([...state.dividers].join(', ')||'none'));}for(const cell of cells){var _touched$last;const{id:id,path:path}=messageIdOf(objc,cell);const touched=state.touched.get(hashOf(objc,cell));const header=ivar(objc,cell,'_messageHeaderView');const content=objc.call(cell,'contentView');const model=send(objc,cell,'viewModel');lines.push('',\"## row \"+Math.round(rectOf(objc.call(cell,'frame')).y)+\" (\"+path+\")\",\"own \"+Boolean(id&&state.own.has(id))+\" hideName \"+Boolean(id&&state.hiddenNames.has(id))+\" start \"+Boolean(id&&state.runStarts.has(id))+\" end \"+Boolean(id&&state.runEnds.has(id))+\" header \"+(header?Boolean(objc.call(header,'isHidden'))?'hidden':'shown':'none'),\"viewModel \"+(model?objc.className(model):'none')+(model?\" id selectors: \"+(['messageId','messageID','id','identifier','message'].filter(function(selector){return objc.respondsTo(model,selector);}).join(', ')||'none'):''),\"last: \"+((_touched$last=touched===null||touched===void 0?void 0:touched.last)!==null&&_touched$last!==void 0?_touched$last:'not styled'));if(content)describeTree(objc,content,lines);}return lines.join('\\n');})",
     location: "src/native/ios/bubbles.ts",
     version: "3.19.4"
 };
@@ -2338,7 +2342,7 @@ var describeBubbles = function() {
         if (!state) return 'iMessage Bubbles is not running on this thread.';
         var objc = state.objc;
         var lines = [
-            '# iMessage Bubbles 2.3.1',
+            '# iMessage Bubbles 2.3.2',
             `known ${state.known} dm ${state.dm} own ${state.own.size} hiddenNames ${state.hiddenNames.size} runs ${state.runStarts.size}/${state.runEnds.size} emoji ${state.emoji.size} times ${state.times.size}`,
             `glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))}`,
             ...state.errors.map((error)=>`error: ${error}`)
@@ -2368,8 +2372,8 @@ var describeBubbles = function() {
         rectOf,
         describeTree
     };
-    describeBubbles.__workletHash = 2227528836487;
-    describeBubbles.__initData = _worklet_2227528836487_init_data;
+    describeBubbles.__workletHash = 4275931160868;
+    describeBubbles.__initData = _worklet_4275931160868_init_data;
     describeBubbles.__stackDetails = _e;
     return describeBubbles;
 }();

@@ -858,14 +858,18 @@ function glassPills(state: BubbleState, reactions: NativeObjectHandle) {
 	}
 }
 
-/** Takes the avatar column out of Discord's layout, or puts it back, so messages use its width. */
+/**
+ * Keeps the avatar column in Discord's layout, which lays its text out for the column's width, and hides or shows it.
+ * The row moves left instead, so the space it leaves never shows.
+ */
 function showAvatarColumn(objc: NativeObjCBridge, cell: NativeObjectHandle, show: boolean) {
 	'worklet';
 	const column = ivar(objc, cell, '_avatarWrapperView') ?? ivar(objc, cell, '_avatarView');
 
 	if (!column) return;
 
-	includeInLayout(objc, column, show);
+	// 2.3.0 took the column out of the layout, which made text run wider than Discord laid it out; put it back.
+	includeInLayout(objc, column, true);
 	objc.call(column, 'setAlpha:', show ? 1 : 0);
 }
 
@@ -1330,7 +1334,7 @@ export function describeBubbles(): string {
 
 	const { objc } = state;
 	const lines = [
-		'# iMessage Bubbles 2.3.1',
+		'# iMessage Bubbles 2.3.2',
 		`known ${state.known} dm ${state.dm} own ${state.own.size} hiddenNames ${state.hiddenNames.size} runs ${state.runStarts.size}/${state.runEnds.size} emoji ${state.emoji.size} times ${state.times.size}`,
 		`glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))}`,
 		...state.errors.map((error) => `error: ${error}`),
