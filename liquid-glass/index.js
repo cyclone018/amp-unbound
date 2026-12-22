@@ -511,6 +511,46 @@ function makeCorners(objc, radius) {
             args: step.args
         }));
 }
+/** How much of a view's own fill colour its glass keeps: a blue button stays blue glass, a grey card grey glass. */ var FILL_TINT = 0.7;
+/**
+ * @description The steps that put new glass tinted with the view's own fill behind it, so coloured buttons keep their
+ * colour as glass.
+ */ function tintedGlassUnit(Glass, UIColor, style, fill, EffectView, view, layer, frame, shape, radius) {
+    var TINT_STEPS = 4;
+    // The glass argument points back at the effect made in step 0 once the unit's own steps move past the tint steps.
+    var body = addGlassUnit(EffectView, view, layer, ref(-TINT_STEPS), frame, shape, radius).map((step)=>shifted(step, TINT_STEPS));
+    return [
+        {
+            target: Glass,
+            selector: 'effectWithStyle:',
+            args: [
+                style
+            ]
+        },
+        {
+            target: UIColor,
+            selector: 'colorWithCGColor:',
+            args: [
+                fill
+            ]
+        },
+        {
+            target: ref(1),
+            selector: 'colorWithAlphaComponent:',
+            args: [
+                FILL_TINT
+            ]
+        },
+        {
+            target: ref(0),
+            selector: 'setTintColor:',
+            args: [
+                ref(2)
+            ]
+        },
+        ...body
+    ];
+}
 /** The steps that put new glass behind a view. */ function addGlassUnit(EffectView, view, layer, glass, frame) {
     var shape = arguments.length > 5 && arguments[5] !== void 0 ? arguments[5] : [], radius = arguments.length > 6 && arguments[6] !== void 0 ? arguments[6] : 0;
     return [
@@ -589,7 +629,7 @@ function makeCorners(objc, radius) {
         ] : []
     ];
 }
-/** Puts glass behind rounded controls and panels across every window, and takes it off views that stopped qualifying. */ async function glassControls(objc, glass) {
+/** Puts glass behind rounded controls and panels across every window, and takes it off views that stopped qualifying. */ async function glassControls(objc, glass, style) {
     var _loop = async function(group) {
         var results = await objc.batch(group.flatMap((view, i)=>[
                 {
@@ -647,7 +687,8 @@ function makeCorners(objc, radius) {
                     layer,
                     width,
                     height,
-                    radius: shaped
+                    radius: shaped,
+                    fill: results[i * READS + 3]
                 });
             }
         });
@@ -663,7 +704,7 @@ function makeCorners(objc, radius) {
             };
         }));
         var units = group1.map((param, i)=>{
-            var view = param.view, layer = param.layer, width = param.width, height = param.height, radius = param.radius;
+            var view = param.view, layer = param.layer, width = param.width, height = param.height, radius = param.radius, fill = param.fill;
             var glassView = existing[i];
             var frame = objc.struct('CGRect', {
                 origin: {
@@ -706,14 +747,16 @@ function makeCorners(objc, radius) {
                         radius
                     ]
                 }
-            ] : addGlassUnit(EffectView, view, layer, glass, frame, shapeSteps(objc, ref(1), radius), radius);
+            ] : Glass && UIColor && isHandle(fill) ? tintedGlassUnit(Glass, UIColor, style, fill, EffectView, view, layer, frame, shapeSteps(objc, ref(1), radius), radius) : addGlassUnit(EffectView, view, layer, glass, frame, shapeSteps(objc, ref(1), radius), radius);
         });
         for (var batch of packUnits(units))await objc.batch(batch);
-        var added = units.filter((unit)=>unit[0]?.selector === 'alloc').length;
+        var added = units.filter((unit)=>unit.some((step)=>step.selector === 'alloc')).length;
         scanStats.added += added;
         scanStats.refreshed += units.length - added;
     };
     var EffectView = objc.getClass('UIVisualEffectView');
+    var Glass = objc.getClass('UIGlassEffect');
+    var UIColor = objc.getClass('UIColor');
     if (!EffectView) return;
     scanStats.stage = 'windows';
     var windows = await allWindows(objc);
@@ -845,7 +888,7 @@ function makeCorners(objc, radius) {
                 for (var window of (await allWindows(objc)))await glassBlurs(objc, window, glass);
             }
             if (options.controls) {
-                await glassControls(objc, glass);
+                await glassControls(objc, glass, GLASS_STYLE[options.style]);
                 await pruneGlass(objc);
             }
         } catch (error) {
@@ -941,7 +984,7 @@ function makeCorners(objc, radius) {
         lines.push(`${objc.className(view)} [${isHandle(effect) ? objc.className(effect) : 'none'}] < ${names}`);
     }
     return lines.join('\n');
-}var ios=/*#__PURE__*/Object.freeze({__proto__:null,addGlassUnit:addGlassUnit,appleShape:appleShape,describeLayout:describeLayout,isGlassShape:isGlassShape,keyWindow:keyWindow,makeGlass:makeGlass,packUnits:packUnits,removeControlGlass:removeControlGlass,scanStats:scanStats,shapeSteps:shapeSteps,sizeOf:sizeOf,startGlass:startGlass$1});/** Liquid Glass; iOS only. */ var glass = unbound.native.definePlatform({
+}var ios=/*#__PURE__*/Object.freeze({__proto__:null,addGlassUnit:addGlassUnit,appleShape:appleShape,describeLayout:describeLayout,isGlassShape:isGlassShape,keyWindow:keyWindow,makeGlass:makeGlass,packUnits:packUnits,removeControlGlass:removeControlGlass,scanStats:scanStats,shapeSteps:shapeSteps,sizeOf:sizeOf,startGlass:startGlass$1,tintedGlassUnit:tintedGlassUnit});/** Liquid Glass; iOS only. */ var glass = unbound.native.definePlatform({
     ios
 });var TINT = {
     none: 0,
