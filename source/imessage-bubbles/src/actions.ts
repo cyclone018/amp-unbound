@@ -32,19 +32,8 @@ export async function copyModules() {
 		const paths = [...metro.data.filePaths.keys()].filter((path) => LOOK_FOR.test(path)).sort();
 		const lines = [`# modules (${paths.length} of ${metro.data.filePaths.size})`];
 
-		for (const path of paths.slice(0, 500)) {
-			let names = '';
-
-			try {
-				const module = metro.findByFilePath(path, { lazy: false }) as Record<string, unknown> | undefined;
-
-				names = module && typeof module === 'object' ? Object.keys(module).slice(0, 8).join(', ') : typeof module;
-			} catch (error) {
-				names = `error: ${String(error)}`;
-			}
-
-			lines.push(`${path}: ${names}`);
-		}
+		// Paths only: loading this many modules to read their exports stalls Discord.
+		lines.push(...paths.slice(0, 800));
 
 		(metro.common.Clipboard as { setString(value: string): void }).setString(lines.join('\n'));
 		toasts.success('REPORT_COPIED');

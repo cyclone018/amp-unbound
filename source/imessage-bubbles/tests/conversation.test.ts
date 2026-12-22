@@ -103,6 +103,7 @@ describe('conversation state', () => {
 		const state = conversationState(list, options);
 
 		expect(state.reacted).toEqual([list[1]!.id]);
+		expect(state.stamps[list[0]!.id]).toBe('9:00 AM');
 		expect(state.status).toEqual({ id: list[2]!.id, text: 'Sending…' });
 		expect(conversationState([list[0]!], options).status?.text).toBe('Delivered');
 		expect(conversationState([message(base, 'me', { state: 'SEND_FAILED' })], options).status?.text).toBe('Not Delivered');

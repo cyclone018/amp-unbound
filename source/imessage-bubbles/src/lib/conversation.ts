@@ -55,6 +55,8 @@ export type ConversationState = {
 	times: Record<string, string>;
 	/** Messages with reactions, whose tapbacks tuck onto the bubble's corner. */
 	reacted: string[];
+	/** Each message's send time ("9:41 PM"), shown beside it when you swipe or tap it. */
+	stamps: Record<string, string>;
 	/** The label under the user's latest message, like Messages' "Delivered". */
 	status?: { id: string; text: string };
 };
@@ -185,6 +187,7 @@ export function conversationState(
 		emoji: [],
 		times: {},
 		reacted: [],
+		stamps: {},
 	};
 	let lastOwn: ChatMessage | undefined;
 	let first: ChatMessage | undefined;
@@ -210,6 +213,7 @@ export function conversationState(
 		}
 
 		if (message.reactions?.length) state.reacted.push(message.id);
+		if (time !== undefined) state.stamps[message.id] = clock(new Date(time));
 		if (mine || (dm && !dmNames)) state.hiddenNames.push(message.id);
 		if (bigEmoji && !hasExtras(message) && isEmojiOnly(message.content)) state.emoji.push(message.id);
 		if (centeredTimes && gap) state.times[message.id] = timeLabel(time!, now);

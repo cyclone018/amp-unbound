@@ -18,6 +18,9 @@ const PILL_TAG = 0x1b5b21;
 const CARD_TAG = 0x1b5b22;
 const STATUS_TAG = 0x1b5b23;
 const TYPING_TAG = 0x1b5b24;
+const STAMP_TAG = 0x1b5b25;
+/** A press shorter than this is a tap, which shows the message's time; a longer one is Discord's long-press menu. */
+const TAP_MS = 350;
 /** Room under your latest message for its "Delivered" label. */
 const STATUS_ROOM = 16;
 /** How far tapbacks tuck up onto the bubble's corner, and how much shorter that makes the row. */
@@ -96,6 +99,12 @@ type BubbleState = {
 	times: Map<string, string>;
 	reacted: Set<string>;
 	status?: { id: string; text: string };
+	/** Each message's send time, as "9:41 PM", shown beside it while you swipe or after you tap it. */
+	stamps: Map<string, string>;
+	/** The message whose time a tap showed. */
+	revealed?: string;
+	/** When the current press began, to tell a tap from a long press. */
+	pressedAt?: number;
 	/** Reaction views Discord marked as yours, by hash, from the fill it tried to give them. */
 	mine: Map<number, boolean>;
 	/** The glass each reaction pill has, by hash, so it only changes when the reaction does. */
@@ -759,6 +768,49 @@ function statusLabelOf(objc: NativeObjCBridge, cell: NativeObjectHandle, create:
 	return label;
 }
 
+/**
+ * Shows a message's time beside its bubble, on the far side from its sender's edge, at `alpha` (0 hides it).
+ */
+function showStamp(state: BubbleState, cell: NativeObjectHandle, alpha: number) {
+	'worklet';
+	const { objc } = state;
+	const { id } = messageIdOf(objc, cell);
+	const text = id ? state.stamps.get(id) : undefined;
+	let label = objc.call(cell, 'viewWithTag:', STAMP_TAG) as NativeObjectHandle | null;
+
+	if (!text || alpha <= 0.01) {
+		if (label) objc.call(label, 'setAlpha:', 0);
+		return;
+	}
+
+	const content = objc.call(cell, 'contentView') as NativeObjectHandle | null;
+	const bubble = content ? (objc.call(content, 'viewWithTag:', BUBBLE_TAG) as NativeObjectHandle | null) : null;
+
+	if (!content || !bubble || Boolean(objc.call(bubble, 'isHidden'))) return;
+
+	if (!label) {
+		label = objc.alloc('UILabel');
+		objc.call(label, 'setTag:', STAMP_TAG);
+		objc.call(label, 'setFont:', objc.call(objc.getClass('UIFont')!, 'systemFontOfSize:weight:', 11, 0.23));
+		objc.call(label, 'setTextColor:', objc.call(objc.getClass('UIColor')!, 'secondaryLabelColor'));
+		objc.call(label, 'setUserInteractionEnabled:', false);
+		objc.call(cell, 'addSubview:', label);
+	}
+
+	const frame = rectOf(objc.call(bubble, 'frame'));
+	const offset = rectOf(objc.call(content, 'bounds'));
+	const own = state.own.has(id!);
+	const x = frame.x - offset.x;
+	const y = frame.y - offset.y + frame.height / 2 - 7;
+	const width = 64;
+
+	objc.call(label, 'setText:', text);
+	objc.call(label, 'setTextAlignment:', own ? 2 : 0);
+	objc.call(label, 'setFrame:', cgRect(objc, { x: own ? x - width - 6 : x + frame.width + 6, y, width, height: 14 }));
+	objc.call(label, 'setAlpha:', alpha);
+	objc.call(cell, 'bringSubviewToFront:', label);
+}
+
 /** Tells whether a table row is one of Discord's date or "new messages" dividers, by its class name. */
 function isDivider(objc: NativeObjCBridge, view: NativeObjectHandle): boolean {
 	'worklet';
@@ -850,7 +902,7 @@ function paintGlow(
 	content: NativeObjectHandle,
 	frame: Rect | undefined,
 	radius: number,
-	color: number[] = MENTION,
+	color: number[] | undefined,
 ) {
 	'worklet';
 	let glow = objc.call(content, 'viewWithTag:', GLOW_TAG) as NativeObjectHandle | null;
@@ -877,6 +929,8 @@ function paintGlow(
 	}
 
 	// Mentions glow gold; replies and jumps glow in the colour Discord would have tinted them.
+	if (!color) return;
+
 	objc.call(glow, 'setBackgroundColor:', uiColor(objc, color, 0.18));
 
 	try {
@@ -1127,7 +1181,7 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 
 	if (!anchor || !bubble) {
 		if (bubble) objc.call(bubble, 'setHidden:', true);
-		paintGlow(objc, content, undefined, RADIUS);
+		paintGlow(objc, content, undefined, RADIUS, undefined);
 		setBoundsOrigin(objc, content, 0, -extra.top);
 		touched.last = anchor ? 'no bubble view' : 'no content found';
 		return;
@@ -1296,6 +1350,8 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 			objc.call(cell, 'bringSubviewToFront:', statusLabel);
 		}
 	}
+
+	showStamp(state, cell, id && id === state.revealed ? 1 : 0);
 }
 
 /** Puts back what the plugin changed on a row, before Discord reuses it for another message. */
@@ -1316,7 +1372,7 @@ function reset(state: BubbleState, cell: NativeObjectHandle) {
 
 	if (content) {
 		setBoundsOrigin(objc, content, 0, 0);
-		paintGlow(objc, content, undefined, RADIUS);
+		paintGlow(objc, content, undefined, RADIUS, undefined);
 
 		const bubble = objc.call(content, 'viewWithTag:', BUBBLE_TAG) as NativeObjectHandle | null;
 
@@ -1330,6 +1386,10 @@ function reset(state: BubbleState, cell: NativeObjectHandle) {
 	const statusLabel = statusLabelOf(objc, cell, false);
 
 	if (statusLabel) objc.call(statusLabel, 'setHidden:', true);
+
+	const stamp = objc.call(cell, 'viewWithTag:', STAMP_TAG) as NativeObjectHandle | null;
+
+	if (stamp) objc.call(stamp, 'setAlpha:', 0);
 }
 
 function visibleCells(objc: NativeObjCBridge): NativeObjectHandle[] {
@@ -1378,6 +1438,7 @@ export function installBubbles(scope: NativeUIScope, options: BubbleOptions) {
 		emoji: new Set(),
 		times: new Map(),
 		reacted: new Set(),
+		stamps: new Map(),
 		mine: new Map(),
 		pillKinds: new Map(),
 		swipe: {},
@@ -1420,9 +1481,23 @@ export function installBubbles(scope: NativeUIScope, options: BubbleOptions) {
 			const content = objc.call(self, 'contentView') as NativeObjectHandle | null;
 			const scale = args[0] ? PRESS_SCALE : 1;
 
-			seen('cell highlight', args[0]);
-
 			if (content) objc.call(content, 'setTransform:', objc.struct('CGAffineTransform', { a: scale, b: 0, c: 0, d: scale, tx: 0, ty: 0 }));
+
+			// A quick tap shows that message's time beside it; tapping it again, or another message, moves it on.
+			if (args[0]) {
+				state.pressedAt = Date.now();
+			} else if (state.pressedAt !== undefined && Date.now() - state.pressedAt < TAP_MS) {
+				const { id } = messageIdOf(objc, self);
+
+				state.revealed = id && state.revealed !== id ? id : undefined;
+				state.pressedAt = undefined;
+
+				for (const cell of visibleCells(objc)) {
+					showStamp(state, cell, messageIdOf(objc, cell).id === state.revealed && state.revealed ? 1 : 0);
+				}
+			} else {
+				state.pressedAt = undefined;
+			}
 		} catch (error) {
 			note(state, error);
 		}
@@ -1433,21 +1508,26 @@ export function installBubbles(scope: NativeUIScope, options: BubbleOptions) {
 	objc.hook(CELL, 'setHighlighted:animated:', { replace: press });
 	objc.hook(CELL, 'setSelected:animated:', { replace: press });
 
-	// Diagnostics: what moves while you swipe a message, to build swipe-to-see-times on.
+	// Swiping a message left (Discord's swipe-to-reply) shows its time beside it as the swipe goes, like Messages.
 	if (objc.getClass('DCDSwipeToReplyView')) {
-		for (const selector of ['setFrame:', 'setCenter:', 'setTransform:', 'setAlpha:', 'setProgress:']) {
-			try {
-				objc.hook('DCDSwipeToReplyView', selector, { after: ({ args }) => seen(`swipe ${selector}`, args[0]) });
-			} catch {
-				// Not every selector exists.
-			}
-		}
-	}
+		objc.hook('DCDSwipeToReplyView', 'setProgress:', {
+			after: ({ self, args }) => {
+				try {
+					const raw = typeof args[0] === 'number' ? args[0] : Number(send(objc, self, 'progress'));
 
-	try {
-		objc.hook('UITableViewCellContentView', 'setTransform:', { after: ({ args }) => seen('content setTransform:', args[0]) });
-	} catch {
-		// Diagnostics only.
+					if (!Number.isFinite(raw)) return;
+
+					seen('swipe progress', raw);
+
+					const content = objc.call(self, 'superview') as NativeObjectHandle | null;
+					const cell = content ? (objc.call(content, 'superview') as NativeObjectHandle | null) : null;
+
+					if (cell && objc.className(cell) === CELL) showStamp(state, cell, Math.min(1, Math.max(0, raw * 2)));
+				} catch (error) {
+					note(state, error);
+				}
+			},
+		});
 	}
 
 	objc.hook(CELL, 'sizeThatFits:', {
@@ -1538,6 +1618,7 @@ export function setConversation(conversation: ConversationState) {
 	state.emoji = new Set(conversation.emoji);
 	state.times = new Map(Object.entries(conversation.times));
 	state.reacted = new Set(conversation.reacted);
+	state.stamps = new Map(Object.entries(conversation.stamps));
 	state.status = conversation.status;
 
 	if (!changed) return;
@@ -1737,7 +1818,7 @@ function describeBubblesUnsafe(): string {
 
 	const { objc } = state;
 	const lines = [
-		'# iMessage Bubbles 2.6.0',
+		'# iMessage Bubbles 2.6.1',
 		`known ${state.known} dm ${state.dm} own ${state.own.size} hiddenNames ${state.hiddenNames.size} runs ${state.runStarts.size}/${state.runEnds.size} emoji ${state.emoji.size} times ${state.times.size}`,
 		`glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))}`,
 		`status ${state.status ? `${state.status.text} on ${state.status.id}` : 'none'} reacted ${state.reacted.size} mine ${[...state.mine.values()].filter(Boolean).length}/${state.mine.size} typing ${state.typing ? 'made' : 'none'}`,

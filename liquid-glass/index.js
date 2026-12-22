@@ -1151,6 +1151,7 @@ function makeCorners(objc, radius) {
 /** The tag on the glass views the plugin adds; the same tag the one-off cleanup looks for. */ var GLASS_TAG = 0x61a55;
 /** `UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight`. */ var FLEXIBLE_SIZE = 18;
 /** How much of a view's own fill its glass keeps, so a blue button stays blue glass. */ var FILL_TINT = 0.7;
+/** Selection highlights take only a hint of their grey, so they read as glass rather than Discord's box. */ var HIGHLIGHT_TINT = 0.25;
 /** Views less rounded than this never get glass, so most views are passed over after two cheap reads. */ var MIN_RADIUS = 6;
 /** Rows round by less than this share of their height; only those need the chat-box check. */ var ROW_ROUNDING = 0.3;
 var PROTECTED = [
@@ -1305,8 +1306,8 @@ var plainGlass = function() {
     plainGlass.__stackDetails = _e;
     return plainGlass;
 }();
-/** Glass tinted with a view's own fill, so coloured buttons keep their colour. */ var _worklet_12212262371530_init_data = {
-    code: "(function tintedGlass_liveTs7(state,fill){const{FILL_TINT}=this.__closure;const{objc:objc,options:options}=state;const Glass=objc.getClass('UIGlassEffect');if(!Glass)return null;const effect=objc.call(Glass,'effectWithStyle:',options.style);const color=objc.call(objc.getClass('UIColor'),'colorWithCGColor:',fill);if(effect&&color)objc.call(effect,'setTintColor:',objc.call(color,'colorWithAlphaComponent:',FILL_TINT));return effect;})",
+/** Glass tinted with a view's own fill, so coloured buttons keep their colour. */ var _worklet_12078683501499_init_data = {
+    code: "(function tintedGlass_liveTs7(state,fill,alpha=FILL_TINT){const{FILL_TINT}=this.__closure;const{objc:objc,options:options}=state;const Glass=objc.getClass('UIGlassEffect');if(!Glass)return null;const effect=objc.call(Glass,'effectWithStyle:',options.style);const color=objc.call(objc.getClass('UIColor'),'colorWithCGColor:',fill);if(effect&&color)objc.call(effect,'setTintColor:',objc.call(color,'colorWithAlphaComponent:',alpha));return effect;})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
@@ -1317,19 +1318,20 @@ var tintedGlass = function() {
         -27
     ];
     var tintedGlass = function tintedGlass(state, fill) {
+        var alpha = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : FILL_TINT;
         var objc = state.objc, options = state.options;
         var Glass = objc.getClass('UIGlassEffect');
         if (!Glass) return null;
         var effect = objc.call(Glass, 'effectWithStyle:', options.style);
         var color = objc.call(objc.getClass('UIColor'), 'colorWithCGColor:', fill);
-        if (effect && color) objc.call(effect, 'setTintColor:', objc.call(color, 'colorWithAlphaComponent:', FILL_TINT));
+        if (effect && color) objc.call(effect, 'setTintColor:', objc.call(color, 'colorWithAlphaComponent:', alpha));
         return effect;
     };
     tintedGlass.__closure = {
         FILL_TINT
     };
-    tintedGlass.__workletHash = 12212262371530;
-    tintedGlass.__initData = _worklet_12212262371530_init_data;
+    tintedGlass.__workletHash = 12078683501499;
+    tintedGlass.__initData = _worklet_12078683501499_init_data;
     tintedGlass.__stackDetails = _e;
     return tintedGlass;
 }();
@@ -1451,15 +1453,15 @@ var removeGlass = function() {
     removeGlass.__stackDetails = _e;
     return removeGlass;
 }();
-/** Gives one React Native view glass, takes it away, or leaves it, after React Native has finished updating it. */ var _worklet_14063207201075_init_data = {
-    code: "(function styleView_liveTs12(state,view){const{hashOf,MIN_RADIUS,sizeOf,glassOf,removeGlass,isRowHighlight,ROW_ROUNDING,wrapsChatInput,appleShape,tintedGlass,plainGlass,GLASS_TAG,FLEXIBLE_SIZE,cornersFor,note}=this.__closure;if(state.busy||!state.options.controls)return;state.busy=true;try{var _objc$call;const{objc:objc}=state;const radius=Number((_objc$call=objc.call(view,'valueForKeyPath:','layer.cornerRadius'))!==null&&_objc$call!==void 0?_objc$call:0);const had=state.glassed.has(hashOf(objc,view));if(radius<MIN_RADIUS&&!had)return;const layer=objc.call(view,'layer');if(!layer)return;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));const fill=objc.call(layer,'backgroundColor');let glass=had?glassOf(objc,view):null;const hash=hashOf(objc,view);if(state.rows.has(hash)){if(!fill){removeGlass(state,view,glass);state.rows.delete(hash);}return;}const highlight=Boolean(fill)&&!had&&isRowHighlight(width,height,radius);const rowLike=width>=height*2&&radius<height*ROW_ROUNDING;const label=rowLike?objc.call(view,'accessibilityLabel'):null;const search=typeof label==='string'&&label.toLowerCase().includes('search');const keep=rowLike&&!search&&wrapsChatInput(objc,view);const shape=appleShape(width,height,radius,{filled:Boolean(fill)||Boolean(glass),search:search,keep:keep});if(shape===undefined){if(had)removeGlass(state,view,glass);return;}if(!glass){const effect=fill?tintedGlass(state,fill):plainGlass(state);if(!effect)return;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(glass,'setClipsToBounds:',true);objc.call(view,'insertSubview:atIndex:',glass,0);state.glassed.add(hashOf(objc,view));state.styled+=1;}else{objc.call(view,'sendSubviewToBack:',glass);}objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));const glassLayer=objc.call(glass,'layer');objc.call(glassLayer,'setCornerRadius:',shape);objc.call(glassLayer,'setCornerCurve:','continuous');const corners=cornersFor(state,shape);if(corners&&objc.respondsTo(glass,'setCornerConfiguration:'))objc.call(glass,'setCornerConfiguration:',corners);if(highlight&&fill){const trace=objc.call(objc.call(objc.call(objc.getClass('UIColor'),'colorWithCGColor:',fill),'colorWithAlphaComponent:',0.01),'CGColor');objc.call(layer,'setBackgroundColor:',trace);state.rows.add(hash);}else{objc.call(layer,'setBackgroundColor:',null);}objc.call(layer,'setCornerRadius:',shape);}catch(error){note(state,error);}finally{state.busy=false;}})",
+/** Gives one React Native view glass, takes it away, or leaves it, after React Native has finished updating it. */ var _worklet_3350115707860_init_data = {
+    code: "(function styleView_liveTs12(state,view){const{hashOf,MIN_RADIUS,sizeOf,glassOf,removeGlass,isRowHighlight,ROW_ROUNDING,wrapsChatInput,appleShape,tintedGlass,HIGHLIGHT_TINT,FILL_TINT,plainGlass,GLASS_TAG,FLEXIBLE_SIZE,cornersFor,note}=this.__closure;if(state.busy||!state.options.controls)return;state.busy=true;try{var _objc$call;const{objc:objc}=state;const radius=Number((_objc$call=objc.call(view,'valueForKeyPath:','layer.cornerRadius'))!==null&&_objc$call!==void 0?_objc$call:0);const had=state.glassed.has(hashOf(objc,view));if(radius<MIN_RADIUS&&!had)return;const layer=objc.call(view,'layer');if(!layer)return;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));const fill=objc.call(layer,'backgroundColor');let glass=had?glassOf(objc,view):null;const hash=hashOf(objc,view);if(state.rows.has(hash)){if(!fill){removeGlass(state,view,glass);state.rows.delete(hash);}return;}const highlight=Boolean(fill)&&!had&&isRowHighlight(width,height,radius);const rowLike=width>=height*2&&radius<height*ROW_ROUNDING;const label=rowLike?objc.call(view,'accessibilityLabel'):null;const search=typeof label==='string'&&label.toLowerCase().includes('search');const keep=rowLike&&!search&&wrapsChatInput(objc,view);const shape=appleShape(width,height,radius,{filled:Boolean(fill)||Boolean(glass),search:search,keep:keep});if(shape===undefined){if(had)removeGlass(state,view,glass);return;}if(!glass){const effect=fill?tintedGlass(state,fill,highlight?HIGHLIGHT_TINT:FILL_TINT):plainGlass(state);if(!effect)return;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(glass,'setClipsToBounds:',true);objc.call(view,'insertSubview:atIndex:',glass,0);state.glassed.add(hashOf(objc,view));state.styled+=1;}else{objc.call(view,'sendSubviewToBack:',glass);}objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));const glassLayer=objc.call(glass,'layer');objc.call(glassLayer,'setCornerRadius:',shape);objc.call(glassLayer,'setCornerCurve:','continuous');if(highlight){objc.call(glassLayer,'setBorderWidth:',0.75);objc.call(glassLayer,'setBorderColor:',objc.call(objc.call(objc.getClass('UIColor'),'colorWithWhite:alpha:',1,0.18),'CGColor'));}const corners=cornersFor(state,shape);if(corners&&objc.respondsTo(glass,'setCornerConfiguration:'))objc.call(glass,'setCornerConfiguration:',corners);if(highlight&&fill){const trace=objc.call(objc.call(objc.call(objc.getClass('UIColor'),'colorWithCGColor:',fill),'colorWithAlphaComponent:',0.01),'CGColor');objc.call(layer,'setBackgroundColor:',trace);state.rows.add(hash);}else{objc.call(layer,'setBackgroundColor:',null);}objc.call(layer,'setCornerRadius:',shape);}catch(error){note(state,error);}finally{state.busy=false;}})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
 var styleView = function() {
     var _e = [
         new global.Error(),
-        -16,
+        -18,
         -27
     ];
     var styleView = function styleView(state, view) {
@@ -1500,7 +1502,7 @@ var styleView = function() {
                 return;
             }
             if (!glass) {
-                var effect = fill ? tintedGlass(state, fill) : plainGlass(state);
+                var effect = fill ? tintedGlass(state, fill, highlight ? HIGHLIGHT_TINT : FILL_TINT) : plainGlass(state);
                 if (!effect) return;
                 glass = objc.create('UIVisualEffectView', 'initWithEffect:', [
                     effect
@@ -1529,6 +1531,11 @@ var styleView = function() {
             var glassLayer = objc.call(glass, 'layer');
             objc.call(glassLayer, 'setCornerRadius:', shape);
             objc.call(glassLayer, 'setCornerCurve:', 'continuous');
+            // A thin bright rim, like the edge of iOS 26's selection glass.
+            if (highlight) {
+                objc.call(glassLayer, 'setBorderWidth:', 0.75);
+                objc.call(glassLayer, 'setBorderColor:', objc.call(objc.call(objc.getClass('UIColor'), 'colorWithWhite:alpha:', 1, 0.18), 'CGColor'));
+            }
             var corners = cornersFor(state, shape);
             if (corners && objc.respondsTo(glass, 'setCornerConfiguration:')) objc.call(glass, 'setCornerConfiguration:', corners);
             // The glass replaces the fill React Native painted, and the view takes the glass's rounding. A selection
@@ -1558,14 +1565,16 @@ var styleView = function() {
         wrapsChatInput,
         appleShape,
         tintedGlass,
+        HIGHLIGHT_TINT,
+        FILL_TINT,
         plainGlass,
         GLASS_TAG,
         FLEXIBLE_SIZE,
         cornersFor,
         note
     };
-    styleView.__workletHash = 14063207201075;
-    styleView.__initData = _worklet_14063207201075_init_data;
+    styleView.__workletHash = 3350115707860;
+    styleView.__initData = _worklet_3350115707860_init_data;
     styleView.__stackDetails = _e;
     return styleView;
 }();
