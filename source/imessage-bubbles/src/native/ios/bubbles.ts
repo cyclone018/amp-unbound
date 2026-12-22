@@ -1541,6 +1541,7 @@ export function installBubbles(scope: NativeUIScope, options: BubbleOptions) {
 			const scale = args[0] ? PRESS_SCALE : 1;
 
 			if (content) objc.call(content, 'setTransform:', objc.struct('CGAffineTransform', { a: scale, b: 0, c: 0, d: scale, tx: 0, ty: 0 }));
+			seen('press', args[0]);
 
 			// A quick tap shows that message's time beside it; tapping it again, or another message, moves it on.
 			if (args[0]) {
@@ -1827,7 +1828,7 @@ function describeBubblesUnsafe(): string {
 
 	const { objc } = state;
 	const lines = [
-		'# iMessage Bubbles 2.6.2',
+		'# iMessage Bubbles 2.6.3',
 		`known ${state.known} dm ${state.dm} own ${state.own.size} hiddenNames ${state.hiddenNames.size} runs ${state.runStarts.size}/${state.runEnds.size} emoji ${state.emoji.size} times ${state.times.size}`,
 		`glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))}`,
 		`status ${state.status ? `${state.status.text} on ${state.status.id}` : 'none'} reacted ${state.reacted.size} mine ${[...state.mine.values()].filter(Boolean).length}/${state.mine.size} typing ${state.typing ? 'made' : 'none'}`,
