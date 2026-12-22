@@ -1482,15 +1482,15 @@ var isSheet = function() {
 /**
  * Lightens the dimming layer behind sheets: a filled view as big as the screen inside the full-window overlay that
  * sheets are shown in. Its fill becomes a light black; the fade Discord animates on its opacity still plays.
- */ var _worklet_14719328244975_init_data = {
-    code: "(function lightenBackdropView_liveTs13(state,view,width,height){const{SHEET,BACKDROP_MIN_HEIGHT,BACKDROP_ALPHA}=this.__closure;var _objc$call;const{objc:objc}=state;if(width<SHEET.minWidth||height<BACKDROP_MIN_HEIGHT)return false;const screen=objc.call(objc.getClass('UIScreen'),'mainScreen');if(height<Number((_objc$call=objc.call(screen,'valueForKeyPath:','bounds.size.height'))!==null&&_objc$call!==void 0?_objc$call:0)-1)return false;const layer=objc.call(view,'layer');if(!objc.call(layer,'backgroundColor'))return false;let node=objc.call(view,'superview');for(let depth=0;node&&depth<6;depth++){if(objc.className(node)==='RNSFullWindowOverlayContainer'){objc.call(layer,'setBackgroundColor:',objc.call(objc.call(objc.getClass('UIColor'),'colorWithWhite:alpha:',0,BACKDROP_ALPHA),'CGColor'));state.backdrops+=1;return true;}node=objc.call(node,'superview');}return false;})",
+ */ var _worklet_6856834350783_init_data = {
+    code: "(function lightenBackdropView_liveTs13(state,view,width,height){const{SHEET,BACKDROP_MIN_HEIGHT,sizeOf,BACKDROP_ALPHA}=this.__closure;const{objc:objc}=state;if(width<SHEET.minWidth||height<BACKDROP_MIN_HEIGHT)return false;const screen=objc.call(objc.getClass('UIScreen'),'mainScreen');if(height<sizeOf(objc.call(screen,'bounds')).height-1)return false;const layer=objc.call(view,'layer');if(!objc.call(layer,'backgroundColor'))return false;let node=objc.call(view,'superview');for(let depth=0;node&&depth<6;depth++){if(objc.className(node)==='RNSFullWindowOverlayContainer'){objc.call(layer,'setBackgroundColor:',objc.call(objc.call(objc.getClass('UIColor'),'colorWithWhite:alpha:',0,BACKDROP_ALPHA),'CGColor'));state.backdrops+=1;return true;}node=objc.call(node,'superview');}return false;})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
 var lightenBackdropView = function() {
     var _e = [
         new global.Error(),
-        -4,
+        -5,
         -27
     ];
     var lightenBackdropView = function lightenBackdropView(state, view, width, height) {
@@ -1498,7 +1498,7 @@ var lightenBackdropView = function() {
         if (width < SHEET.minWidth || height < BACKDROP_MIN_HEIGHT) return false;
         // Exactly the screen's height: the sheet's own fill is a little shorter, and must stay glass.
         var screen = objc.call(objc.getClass('UIScreen'), 'mainScreen');
-        if (height < Number(objc.call(screen, 'valueForKeyPath:', 'bounds.size.height') ?? 0) - 1) return false;
+        if (height < sizeOf(objc.call(screen, 'bounds')).height - 1) return false;
         var layer = objc.call(view, 'layer');
         if (!objc.call(layer, 'backgroundColor')) return false;
         var node = objc.call(view, 'superview');
@@ -1515,31 +1515,31 @@ var lightenBackdropView = function() {
     lightenBackdropView.__closure = {
         SHEET,
         BACKDROP_MIN_HEIGHT,
+        sizeOf,
         BACKDROP_ALPHA
     };
-    lightenBackdropView.__workletHash = 14719328244975;
-    lightenBackdropView.__initData = _worklet_14719328244975_init_data;
+    lightenBackdropView.__workletHash = 6856834350783;
+    lightenBackdropView.__initData = _worklet_6856834350783_init_data;
     lightenBackdropView.__stackDetails = _e;
     return lightenBackdropView;
 }();
 /**
  * A bottom sheet paints its fill on a square view that a rounded parent of the same size clips. That fill becomes
  * plain glass, rounded like the parent, so the sheet shows what's behind it.
- */ var _worklet_13494467493846_init_data = {
-    code: "(function styleClippedSheet_liveTs14(state,view){const{SHEET,lightenBackdropView,hashOf,glassOf,plainGlass,GLASS_TAG,FLEXIBLE_SIZE}=this.__closure;var _objc$call,_objc$call2;const{objc:objc}=state;const width=Number((_objc$call=objc.call(view,'valueForKeyPath:','bounds.size.width'))!==null&&_objc$call!==void 0?_objc$call:0);const height=Number((_objc$call2=objc.call(view,'valueForKeyPath:','bounds.size.height'))!==null&&_objc$call2!==void 0?_objc$call2:0);if(width<SHEET.minWidth||height<SHEET.minHeight)return false;if(lightenBackdropView(state,view,width,height))return true;const layer=objc.call(view,'layer');const hash=hashOf(objc,view);let glass=glassOf(objc,view);if(!state.sheets.has(hash)){var _objc$call3,_objc$call4,_objc$call5;if(!objc.call(layer,'backgroundColor'))return false;const parent=objc.call(view,'superview');if(!parent)return false;const parentRadius=Number((_objc$call3=objc.call(parent,'valueForKeyPath:','layer.cornerRadius'))!==null&&_objc$call3!==void 0?_objc$call3:0);const parentWidth=Number((_objc$call4=objc.call(parent,'valueForKeyPath:','bounds.size.width'))!==null&&_objc$call4!==void 0?_objc$call4:0);const parentHeight=Number((_objc$call5=objc.call(parent,'valueForKeyPath:','bounds.size.height'))!==null&&_objc$call5!==void 0?_objc$call5:0);if(parentRadius<SHEET.minRadius||Math.abs(parentWidth-width)>1||Math.abs(parentHeight-height)>1)return false;const effect=plainGlass(state);if(!effect)return false;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(view,'insertSubview:atIndex:',glass,0);state.sheets.add(hash);state.styled+=1;}if(glass){objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));objc.call(view,'sendSubviewToBack:',glass);}objc.call(layer,'setBackgroundColor:',null);return true;})",
+ */ var _worklet_5787352536085_init_data = {
+    code: "(function styleClippedSheet_liveTs14(state,view){const{sizeOf,SHEET,lightenBackdropView,hashOf,glassOf,plainGlass,GLASS_TAG,FLEXIBLE_SIZE}=this.__closure;const{objc:objc}=state;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));if(width<SHEET.minWidth||height<SHEET.minHeight)return false;if(lightenBackdropView(state,view,width,height))return true;const layer=objc.call(view,'layer');const hash=hashOf(objc,view);let glass=glassOf(objc,view);if(!state.sheets.has(hash)){var _objc$call;if(!objc.call(layer,'backgroundColor'))return false;const parent=objc.call(view,'superview');if(!parent)return false;const parentRadius=Number((_objc$call=objc.call(parent,'valueForKeyPath:','layer.cornerRadius'))!==null&&_objc$call!==void 0?_objc$call:0);const{width:parentWidth,height:parentHeight}=sizeOf(objc.call(parent,'bounds'));if(parentRadius<SHEET.minRadius||Math.abs(parentWidth-width)>1||Math.abs(parentHeight-height)>1)return false;const effect=plainGlass(state);if(!effect)return false;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(view,'insertSubview:atIndex:',glass,0);state.sheets.add(hash);state.styled+=1;}if(glass){objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));objc.call(view,'sendSubviewToBack:',glass);}objc.call(layer,'setBackgroundColor:',null);return true;})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
 var styleClippedSheet = function() {
     var _e = [
         new global.Error(),
-        -8,
+        -9,
         -27
     ];
     var styleClippedSheet = function styleClippedSheet(state, view) {
         var objc = state.objc;
-        var width = Number(objc.call(view, 'valueForKeyPath:', 'bounds.size.width') ?? 0);
-        var height = Number(objc.call(view, 'valueForKeyPath:', 'bounds.size.height') ?? 0);
+        var _sizeOf = sizeOf(objc.call(view, 'bounds')), width = _sizeOf.width, height = _sizeOf.height;
         if (width < SHEET.minWidth || height < SHEET.minHeight) return false;
         if (lightenBackdropView(state, view, width, height)) return true;
         var layer = objc.call(view, 'layer');
@@ -1550,8 +1550,7 @@ var styleClippedSheet = function() {
             var parent = objc.call(view, 'superview');
             if (!parent) return false;
             var parentRadius = Number(objc.call(parent, 'valueForKeyPath:', 'layer.cornerRadius') ?? 0);
-            var parentWidth = Number(objc.call(parent, 'valueForKeyPath:', 'bounds.size.width') ?? 0);
-            var parentHeight = Number(objc.call(parent, 'valueForKeyPath:', 'bounds.size.height') ?? 0);
+            var _sizeOf1 = sizeOf(objc.call(parent, 'bounds')), parentWidth = _sizeOf1.width, parentHeight = _sizeOf1.height;
             if (parentRadius < SHEET.minRadius || Math.abs(parentWidth - width) > 1 || Math.abs(parentHeight - height) > 1) return false;
             var effect = plainGlass(state);
             if (!effect) return false;
@@ -1582,6 +1581,7 @@ var styleClippedSheet = function() {
         return true;
     };
     styleClippedSheet.__closure = {
+        sizeOf,
         SHEET,
         lightenBackdropView,
         hashOf,
@@ -1590,8 +1590,8 @@ var styleClippedSheet = function() {
         GLASS_TAG,
         FLEXIBLE_SIZE
     };
-    styleClippedSheet.__workletHash = 13494467493846;
-    styleClippedSheet.__initData = _worklet_13494467493846_init_data;
+    styleClippedSheet.__workletHash = 5787352536085;
+    styleClippedSheet.__initData = _worklet_5787352536085_init_data;
     styleClippedSheet.__stackDetails = _e;
     return styleClippedSheet;
 }();
