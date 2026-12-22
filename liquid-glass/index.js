@@ -1,6 +1,6 @@
 ({__plugin:null,__load(){if(this.__plugin)return this.__plugin;this.__plugin=(function () {
 'use strict';
-const locales = unbound.i18n.createLocales({"GLASS_STYLE":"Glass style","GLASS_STYLE_SUBTITLE":"Regular is frostier and easier to read. Clear is more see-through.","GLASS_REGULAR":"Regular","GLASS_CLEAR":"Clear","CONVERT_BLUR":"Glass blurs","CONVERT_BLUR_SUBTITLE":"Turns every blur Discord or other plugins draw (like Chat Bubbles) into Liquid Glass.","GLASS_CONTROLS":"Glass buttons, pills and panels","GLASS_CONTROLS_SUBTITLE":"Puts glass behind rounded controls and cards: tab bar, search, buttons, pills. Skips icons, avatars and tall panels.","GLASS_SHEETS":"Glass sheets and menus","GLASS_SHEETS_SUBTITLE":"Experimental: gives bottom sheets a glass background. Can cover sheet content; off by default.","COPY_LAYOUT":"Copy layout for tuning","COPY_LAYOUT_SUBTITLE":"Copies Discord's on-screen view layout so you can paste it to Claude.","LAYOUT_COPIED":"Layout copied to clipboard","LAYOUT_FAILED":"Couldn't read the layout","NEEDS_IOS_26":"Liquid Glass needs iOS 26 or later","TINT":"Tint","TINT_SUBTITLE":"Shades the glass so it reads over any background, and follows your light or dark theme.","TINT_NONE":"None","TINT_LIGHT":"Light","TINT_MEDIUM":"Medium","TINT_STRONG":"Strong"});
+const locales = unbound.i18n.createLocales({"GLASS_STYLE":"Glass style","GLASS_STYLE_SUBTITLE":"Regular is frostier and easier to read. Clear is more see-through.","GLASS_REGULAR":"Regular","GLASS_CLEAR":"Clear","CONVERT_BLUR":"Glass blurs","CONVERT_BLUR_SUBTITLE":"Turns every blur Discord or other plugins draw (like Chat Bubbles) into Liquid Glass.","GLASS_CONTROLS":"Glass buttons, pills and panels","GLASS_CONTROLS_SUBTITLE":"Puts glass behind rounded controls and cards: tab bar, search, buttons, pills. Skips icons, avatars and tall panels.","GLASS_SHEETS":"Glass sheets and menus","GLASS_SHEETS_SUBTITLE":"Experimental: gives bottom sheets a glass background. Can cover sheet content; off by default.","COPY_LAYOUT":"Copy layout for tuning","COPY_LAYOUT_SUBTITLE":"Copies Discord's on-screen view layout so you can paste it to Claude.","LAYOUT_COPIED":"Layout copied to clipboard","LAYOUT_FAILED":"Couldn't read the layout","NEEDS_IOS_26":"Liquid Glass needs iOS 26 or later","TINT":"Tint","TINT_SUBTITLE":"Shades the glass so it reads over any background, and follows your light or dark theme.","TINT_NONE":"None","TINT_LIGHT":"Light","TINT_MEDIUM":"Medium","TINT_STRONG":"Strong","COPY_MODULES":"Copy Discord module list","COPY_MODULES_SUBTITLE":"Copies the names of Discord parts this plugin may hide, to paste to Claude."});
 const messages = locales.messages;
 locales.format;
 const useMessages = locales.useMessages;const predicates = {};
@@ -75,6 +75,13 @@ const defined = unbound.storage.define({
 			"subtitle": "GLASS_SHEETS_SUBTITLE",
 			"requiresRestart": true,
 			"default": false
+		},
+		"copyModules": {
+			"kind": "button",
+			"displayAs": "button",
+			"title": "COPY_MODULES",
+			"subtitle": "COPY_MODULES_SUBTITLE",
+			"action": "copyModules"
 		},
 		"copyLayout": {
 			"kind": "button",
@@ -216,6 +223,30 @@ function chunks(items, size) {
     var isIcon = Math.abs(width - height) < 6 && width <= MAX_ICON_SIZE;
     var isRow = !keep && width >= MIN_ROW_WIDTH && radius < height * ROW_ROUNDING;
     return !isIcon && !isRow && short >= 24 && width <= MAX_CONTROL_WIDTH && height <= MAX_CONTROL_HEIGHT && radius >= 8 && radius >= short * MIN_ROUNDING;
+}
+/** Small square buttons (members, search, +) up to this size become glass circles, as iOS draws them. */ var MIN_BUTTON = 24;
+var MAX_BUTTON = 56;
+/** Controls up to this tall and at least this much wider than tall become capsules. */ var MAX_CAPSULE_HEIGHT = 80;
+var CAPSULE_RATIO = 1.6;
+/** The bar with your avatar and name at the bottom of the server list: wide, a little taller than a row, rounded. */ var PANEL = {
+    minWidth: 280,
+    minHeight: 48,
+    maxHeight: 80,
+    minRadius: 12
+};
+/**
+ * @description Decides whether a view becomes glass and how round, the way iOS draws controls: small square buttons
+ * become circles, short wide controls and search fields become capsules, larger cards keep their own rounding.
+ * @returns The corner radius for the glass, or `undefined` when the view stays as it is.
+ */ function appleShape(width, height, radius) {
+    var _ref = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : {}, _ref_filled = _ref.filled, filled = _ref_filled === void 0 ? false : _ref_filled, _ref_search = _ref.search, search = _ref_search === void 0 ? false : _ref_search, _ref_keep = _ref.keep, keep = _ref_keep === void 0 ? false : _ref_keep;
+    var square = Math.abs(width - height) < 6;
+    var capsule = height <= MAX_CAPSULE_HEIGHT && width >= height * CAPSULE_RATIO;
+    if (square && filled && width >= MIN_BUTTON && width <= MAX_BUTTON) return width / 2;
+    if (search && filled && height >= MIN_BUTTON && height <= MAX_BUTTON && width <= MAX_CONTROL_WIDTH) return height / 2;
+    var panel = filled && width >= PANEL.minWidth && width <= MAX_CONTROL_WIDTH && height >= PANEL.minHeight && height <= PANEL.maxHeight && radius >= PANEL.minRadius;
+    if (!panel && !isGlassShape(width, height, radius, keep)) return undefined;
+    return capsule ? height / 2 : radius;
 }
 /** Shifts a step's references by `offset`, for a unit placed `offset` steps into a batch. */ function shifted(step, offset) {
     var move = (value)=>isRef(value) ? ref(value.$nativeBatchResult + offset) : value;
@@ -461,7 +492,7 @@ function makeCorners(objc, radius) {
         }));
 }
 /** The steps that put new glass behind a view. */ function addGlassUnit(EffectView, view, layer, glass, frame) {
-    var shape = arguments.length > 5 && arguments[5] !== void 0 ? arguments[5] : [];
+    var shape = arguments.length > 5 && arguments[5] !== void 0 ? arguments[5] : [], radius = arguments.length > 6 && arguments[6] !== void 0 ? arguments[6] : 0;
     return [
         {
             target: EffectView,
@@ -519,14 +550,23 @@ function makeCorners(objc, radius) {
                 0
             ]
         },
-        // The glass replaces the solid fill React Native painted.
+        // The glass replaces the solid fill React Native painted, and the view takes the glass's rounding.
         {
             target: layer,
             selector: 'setBackgroundColor:',
             args: [
                 null
             ]
-        }
+        },
+        ...radius > 0 ? [
+            {
+                target: layer,
+                selector: 'setCornerRadius:',
+                args: [
+                    radius
+                ]
+            }
+        ] : []
     ];
 }
 /** Puts glass behind rounded controls and panels across every window, and takes it off views that stopped qualifying. */ async function glassControls(objc, glass) {
@@ -543,25 +583,51 @@ function makeCorners(objc, radius) {
                     args: []
                 },
                 {
-                    target: ref(i * 3 + 1),
+                    target: ref(i * READS + 1),
                     selector: 'cornerRadius',
+                    args: []
+                },
+                {
+                    target: ref(i * READS + 1),
+                    selector: 'backgroundColor',
+                    args: []
+                },
+                {
+                    target: view,
+                    selector: 'viewWithTag:',
+                    args: [
+                        CONTROL_GLASS_TAG
+                    ]
+                },
+                {
+                    target: view,
+                    selector: 'accessibilityLabel',
                     args: []
                 }
             ]));
         group.forEach((view, i)=>{
-            var _sizeOf = sizeOf(results[i * 3]), width = _sizeOf.width, height = _sizeOf.height;
-            var layer = results[i * 3 + 1];
-            var radius = Number(results[i * 3 + 2] ?? 0);
+            var _sizeOf = sizeOf(results[i * READS]), width = _sizeOf.width, height = _sizeOf.height;
+            var layer = results[i * READS + 1];
+            var radius = Number(results[i * READS + 2] ?? 0);
+            // A view that has glass had its fill cleared by it, so it still counts as filled.
+            var filled = Boolean(results[i * READS + 3]) || isHandle(results[i * READS + 4]);
+            var label = results[i * READS + 5];
+            var search = typeof label === 'string' && /search/i.test(label);
             if (scanStats.sampleSizes.length < 6 && radius > 0) {
                 scanStats.sampleSizes.push(`${Math.round(width)}x${Math.round(height)} r${Math.round(radius)} raw=${JSON.stringify(results[i * 3]).slice(0, 80)}`);
             }
-            if (isHandle(layer) && isGlassShape(width, height, radius, keep.has(view))) {
+            var shaped = isHandle(layer) ? appleShape(width, height, radius, {
+                filled,
+                search,
+                keep: keep.has(view)
+            }) : undefined;
+            if (isHandle(layer) && shaped !== undefined) {
                 qualifying.push({
                     view,
                     layer,
                     width,
                     height,
-                    radius
+                    radius: shaped
                 });
             }
         });
@@ -612,8 +678,15 @@ function makeCorners(objc, radius) {
                     args: [
                         null
                     ]
+                },
+                {
+                    target: layer,
+                    selector: 'setCornerRadius:',
+                    args: [
+                        radius
+                    ]
                 }
-            ] : addGlassUnit(EffectView, view, layer, glass, frame, shapeSteps(objc, ref(1), radius));
+            ] : addGlassUnit(EffectView, view, layer, glass, frame, shapeSteps(objc, ref(1), radius), radius);
         });
         for (var batch of packUnits(units))await objc.batch(batch);
         var added = units.filter((unit)=>unit[0]?.selector === 'alloc').length;
@@ -631,8 +704,9 @@ function makeCorners(objc, radius) {
     scanStats.sampleSizes = [];
     scanStats.stage = 'measure';
     var qualifying = [];
-    // Three reads per view: its bounds, its layer and the layer's radius.
-    for (var group of chunks(views, Math.floor(MAX_BATCH / 3)))await _loop(group);
+    // Six reads per view: its bounds, its layer, the layer's radius and fill, whether it already has glass, and its label.
+    var READS = 6;
+    for (var group of chunks(views, Math.floor(MAX_BATCH / READS)))await _loop(group);
     scanStats.qualifying = qualifying.length;
     scanStats.stage = 'apply';
     for (var group1 of chunks(qualifying, MAX_BATCH))await _loop1(group1);
@@ -685,7 +759,11 @@ function makeCorners(objc, radius) {
                 if (Number(results[i * 5]) !== CONTROL_GLASS_TAG) return false;
                 var _sizeOf = sizeOf(results[i * 5 + 2]), width = _sizeOf.width, height = _sizeOf.height;
                 // The lenient rule: the scan decides rows itself, so only glass whose host stopped being a rounded control goes.
-                return !isGlassShape(width, height, Number(results[i * 5 + 4] ?? 0), true);
+                // A host that has glass lost its fill to it, so it counts as filled.
+                return appleShape(width, height, Number(results[i * 5 + 4] ?? 0), {
+                    filled: true,
+                    keep: true
+                }) === undefined;
             });
             if (staleIndexes.length) {
                 await objc.batch(staleIndexes.map((i)=>({
@@ -843,7 +921,7 @@ function makeCorners(objc, radius) {
         lines.push(`${objc.className(view)} [${isHandle(effect) ? objc.className(effect) : 'none'}] < ${names}`);
     }
     return lines.join('\n');
-}var ios=/*#__PURE__*/Object.freeze({__proto__:null,addGlassUnit:addGlassUnit,describeLayout:describeLayout,isGlassShape:isGlassShape,keyWindow:keyWindow,makeGlass:makeGlass,packUnits:packUnits,removeControlGlass:removeControlGlass,scanStats:scanStats,shapeSteps:shapeSteps,sizeOf:sizeOf,startGlass:startGlass$1});/** Liquid Glass; iOS only. */ var glass = unbound.native.definePlatform({
+}var ios=/*#__PURE__*/Object.freeze({__proto__:null,addGlassUnit:addGlassUnit,appleShape:appleShape,describeLayout:describeLayout,isGlassShape:isGlassShape,keyWindow:keyWindow,makeGlass:makeGlass,packUnits:packUnits,removeControlGlass:removeControlGlass,scanStats:scanStats,shapeSteps:shapeSteps,sizeOf:sizeOf,startGlass:startGlass$1});/** Liquid Glass; iOS only. */ var glass = unbound.native.definePlatform({
     ios
 });var TINT = {
     none: 0,
@@ -932,7 +1010,39 @@ var stopScans;
     } catch (error) {
         unbound.toasts.error('LAYOUT_FAILED', error);
     }
-}var __unboundSettingsActions=/*#__PURE__*/Object.freeze({__proto__:null,copyLayout:copyLayout});var native;
+}
+/** Discord module paths that may draw the clutter this plugin can hide, for pasting to Claude. */ var CLUTTER = /nameplate|boost|account_?panel|user_?panel|AccountPanel|UserPanel|panel_?footer|profile_?(bar|panel)|guild_header|GuildHeader|channel_list|ChannelList/i;
+/** Copies the paths and export names of Discord modules that may draw clutter, for finding what to hide. */ async function copyModules() {
+    try {
+        var paths = [
+            ...unbound.metro.data.filePaths.keys()
+        ].filter((path)=>CLUTTER.test(path)).sort();
+        var lines = [
+            `# modules (${paths.length} of ${unbound.metro.data.filePaths.size})`
+        ];
+        for (var path of paths.slice(0, 400)){
+            var names = '';
+            try {
+                var module = unbound.metro.findByFilePath(path, {
+                    lazy: false
+                });
+                var keys = module && typeof module === 'object' ? Object.keys(module) : [];
+                var type = typeof module === 'function' ? `fn ${module.name ?? ''}` : '';
+                names = [
+                    type,
+                    ...keys
+                ].filter(Boolean).slice(0, 12).join(', ');
+            } catch (error) {
+                names = `error: ${String(error)}`;
+            }
+            lines.push(`${path}: ${names}`);
+        }
+        unbound.metro.common.Clipboard.setString(lines.join('\n'));
+        unbound.toasts.success('LAYOUT_COPIED');
+    } catch (error) {
+        unbound.toasts.error('LAYOUT_FAILED', error);
+    }
+}var __unboundSettingsActions=/*#__PURE__*/Object.freeze({__proto__:null,copyLayout:copyLayout,copyModules:copyModules});var native;
 function start(context) {
     native = context.native;
     bridge.objc = context.native.objc;
