@@ -1306,19 +1306,18 @@ var plainGlass = function() {
     plainGlass.__stackDetails = _e;
     return plainGlass;
 }();
-/** Glass tinted with a view's own fill, so coloured buttons keep their colour. */ var _worklet_12078683501499_init_data = {
-    code: "(function tintedGlass_liveTs7(state,fill,alpha=FILL_TINT){const{FILL_TINT}=this.__closure;const{objc:objc,options:options}=state;const Glass=objc.getClass('UIGlassEffect');if(!Glass)return null;const effect=objc.call(Glass,'effectWithStyle:',options.style);const color=objc.call(objc.getClass('UIColor'),'colorWithCGColor:',fill);if(effect&&color)objc.call(effect,'setTintColor:',objc.call(color,'colorWithAlphaComponent:',alpha));return effect;})",
+/** Glass tinted with a view's own fill, so coloured buttons keep their colour. */ var _worklet_4487331092346_init_data = {
+    code: "(function tintedGlass_liveTs7(state,fill,alpha){const{objc:objc,options:options}=state;const Glass=objc.getClass('UIGlassEffect');if(!Glass)return null;const effect=objc.call(Glass,'effectWithStyle:',options.style);const color=objc.call(objc.getClass('UIColor'),'colorWithCGColor:',fill);if(effect&&color)objc.call(effect,'setTintColor:',objc.call(color,'colorWithAlphaComponent:',alpha));return effect;})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
 var tintedGlass = function() {
     var _e = [
         new global.Error(),
-        -2,
+        1,
         -27
     ];
-    var tintedGlass = function tintedGlass(state, fill) {
-        var alpha = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : FILL_TINT;
+    var tintedGlass = function tintedGlass(state, fill, alpha) {
         var objc = state.objc, options = state.options;
         var Glass = objc.getClass('UIGlassEffect');
         if (!Glass) return null;
@@ -1327,11 +1326,9 @@ var tintedGlass = function() {
         if (effect && color) objc.call(effect, 'setTintColor:', objc.call(color, 'colorWithAlphaComponent:', alpha));
         return effect;
     };
-    tintedGlass.__closure = {
-        FILL_TINT
-    };
-    tintedGlass.__workletHash = 12078683501499;
-    tintedGlass.__initData = _worklet_12078683501499_init_data;
+    tintedGlass.__closure = {};
+    tintedGlass.__workletHash = 4487331092346;
+    tintedGlass.__initData = _worklet_4487331092346_init_data;
     tintedGlass.__stackDetails = _e;
     return tintedGlass;
 }();
@@ -1657,15 +1654,15 @@ var convertBlur = function() {
     minHeight: 280,
     minRadius: 16
 };
-var _worklet_15253620574527_init_data = {
-    code: "(function styleGradient_liveTs15(state,view){const{CARD_GRADIENT,sizeOf,glassOf,listOf,tintedGlass,plainGlass,GLASS_TAG,FLEXIBLE_SIZE,cornersFor,note}=this.__closure;if(state.busy||!state.options.controls)return;state.busy=true;try{var _objc$call;const{objc:objc}=state;const radius=Number((_objc$call=objc.call(view,'valueForKeyPath:','layer.cornerRadius'))!==null&&_objc$call!==void 0?_objc$call:0);if(radius<CARD_GRADIENT.minRadius)return;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));if(width<CARD_GRADIENT.minWidth||height<CARD_GRADIENT.minHeight)return;let glass=glassOf(objc,view);const layer=objc.call(view,'layer');const colors=objc.respondsTo(layer,'colors')?listOf(objc,objc.call(layer,'colors')):[];if(!glass){const effect=colors[0]?tintedGlass(state,colors[0]):plainGlass(state);if(!effect)return;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(glass,'setClipsToBounds:',true);objc.call(view,'insertSubview:atIndex:',glass,0);state.styled+=1;}else if(colors.length&&glass){}if(colors.length)objc.call(layer,'setColors:',null);objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));const glassLayer=objc.call(glass,'layer');objc.call(glassLayer,'setCornerRadius:',radius);objc.call(glassLayer,'setCornerCurve:','continuous');const corners=cornersFor(state,radius);if(corners&&objc.respondsTo(glass,'setCornerConfiguration:'))objc.call(glass,'setCornerConfiguration:',corners);}catch(error){note(state,error);}finally{state.busy=false;}})",
+var _worklet_13742079555967_init_data = {
+    code: "(function styleGradient_liveTs15(state,view){const{CARD_GRADIENT,sizeOf,glassOf,listOf,tintedGlass,FILL_TINT,plainGlass,GLASS_TAG,FLEXIBLE_SIZE,cornersFor,note}=this.__closure;if(state.busy||!state.options.controls)return;state.busy=true;try{var _objc$call;const{objc:objc}=state;const radius=Number((_objc$call=objc.call(view,'valueForKeyPath:','layer.cornerRadius'))!==null&&_objc$call!==void 0?_objc$call:0);if(radius<CARD_GRADIENT.minRadius)return;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));if(width<CARD_GRADIENT.minWidth||height<CARD_GRADIENT.minHeight)return;let glass=glassOf(objc,view);const layer=objc.call(view,'layer');const colors=objc.respondsTo(layer,'colors')?listOf(objc,objc.call(layer,'colors')):[];if(!glass){const effect=colors[0]?tintedGlass(state,colors[0],FILL_TINT):plainGlass(state);if(!effect)return;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(glass,'setClipsToBounds:',true);objc.call(view,'insertSubview:atIndex:',glass,0);state.styled+=1;}else if(colors.length&&glass){}if(colors.length)objc.call(layer,'setColors:',null);objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));const glassLayer=objc.call(glass,'layer');objc.call(glassLayer,'setCornerRadius:',radius);objc.call(glassLayer,'setCornerCurve:','continuous');const corners=cornersFor(state,radius);if(corners&&objc.respondsTo(glass,'setCornerConfiguration:'))objc.call(glass,'setCornerConfiguration:',corners);}catch(error){note(state,error);}finally{state.busy=false;}})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
 var styleGradient = function() {
     var _e = [
         new global.Error(),
-        -11,
+        -12,
         -27
     ];
     var styleGradient = function styleGradient(state, view) {
@@ -1681,7 +1678,7 @@ var styleGradient = function() {
             var layer = objc.call(view, 'layer');
             var colors = objc.respondsTo(layer, 'colors') ? listOf(objc, objc.call(layer, 'colors')) : [];
             if (!glass) {
-                var effect = colors[0] ? tintedGlass(state, colors[0]) : plainGlass(state);
+                var effect = colors[0] ? tintedGlass(state, colors[0], FILL_TINT) : plainGlass(state);
                 if (!effect) return;
                 glass = objc.create('UIVisualEffectView', 'initWithEffect:', [
                     effect
@@ -1724,14 +1721,15 @@ var styleGradient = function() {
         glassOf,
         listOf,
         tintedGlass,
+        FILL_TINT,
         plainGlass,
         GLASS_TAG,
         FLEXIBLE_SIZE,
         cornersFor,
         note
     };
-    styleGradient.__workletHash = 15253620574527;
-    styleGradient.__initData = _worklet_15253620574527_init_data;
+    styleGradient.__workletHash = 13742079555967;
+    styleGradient.__initData = _worklet_13742079555967_init_data;
     styleGradient.__stackDetails = _e;
     return styleGradient;
 }();
