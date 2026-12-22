@@ -41,11 +41,6 @@ export default defineSettings({
 		subtitle: 'DM_NAMES_SUBTITLE',
 		requiresRestart: true,
 	}),
-	copyModules: setting.button({
-		title: 'COPY_MODULES',
-		subtitle: 'COPY_MODULES_SUBTITLE',
-		action: 'copyModules',
-	}),
 	copyReport: setting.button({
 		title: 'COPY_REPORT',
 		subtitle: 'COPY_REPORT_SUBTITLE',

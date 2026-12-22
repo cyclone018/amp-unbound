@@ -2117,52 +2117,16 @@ var scope;
         unbound.toasts.error('LAYOUT_FAILED', error);
     }
 }
-/** Discord module paths that may draw the clutter this plugin can hide, for pasting to Claude. */ var CLUTTER = /progress_?bar|ProgressBar|guild_action|GuildAction|premium_progress|PremiumProgress|boost_?goal|BoostGoal|guild_boosting|GuildBoosting|font_?scal|FontScal|text_?scal|TextScal|fontSize|font_size|zoom|Zoom|accessibility/i;
-/** Copies the paths and export names of Discord modules that may draw clutter, for finding what to hide. */ async function copyModules() {
+/** Discord module paths worth knowing about: clutter, typing text, sheets, menus, pickers, rows and highlights. */ var LOOK_FOR = /progress_?bar|ProgressBar|boost_?goal|BoostGoal|typing|Typing|ActionSheet|action_sheet|ContextMenu|context_menu|LongPress|long_press|ExpressionPicker|expression_picker|EmojiPicker|emoji_picker|BottomSheet|bottom_sheet|TableRow|FormRow|SettingsRow|highlight|Highlight/;
+/** Copies the paths of those Discord modules, for pasting to Claude. Paths only: loading them all stalls Discord. */ async function copyModules() {
     try {
         var paths = [
             ...unbound.metro.data.filePaths.keys()
-        ].filter((path)=>CLUTTER.test(path)).sort();
+        ].filter((path)=>LOOK_FOR.test(path)).sort();
         var lines = [
-            `# modules (${paths.length} of ${unbound.metro.data.filePaths.size})`
+            `# modules (${paths.length} of ${unbound.metro.data.filePaths.size})`,
+            ...paths.slice(0, 800)
         ];
-        for (var path of paths.slice(0, 400)){
-            var names = '';
-            try {
-                var module = unbound.metro.findByFilePath(path, {
-                    lazy: false
-                });
-                var keys = module && typeof module === 'object' ? Object.keys(module) : [];
-                var type = typeof module === 'function' ? `fn ${module.name ?? ''}` : '';
-                names = [
-                    type,
-                    ...keys
-                ].filter(Boolean).slice(0, 12).join(', ');
-            } catch (error) {
-                names = `error: ${String(error)}`;
-            }
-            lines.push(`${path}: ${names}`);
-        }
-        var store = unbound.metro.findByFilePath('modules/guild_boosting/GuildBoostingProgressBarPersistedStore.tsx', {
-            lazy: false
-        });
-        var methods = store?.default ? Object.getOwnPropertyNames(Object.getPrototypeOf(store.default)).join(', ') : 'missing';
-        lines.push(`# GuildBoostingProgressBarPersistedStore: ${methods}`);
-        // Discord's accessibility store holds its chat font scale, which a text-size slider could drive.
-        var a11y = unbound.flux.getStore('AccessibilityStore');
-        if (a11y) {
-            var proto = Object.getPrototypeOf(a11y);
-            var getters = Object.getOwnPropertyNames(proto).filter((name)=>name !== 'constructor');
-            var values = getters.filter((name)=>/font|scale|zoom|size/i.test(name)).map((name)=>{
-                try {
-                    var value = a11y[name];
-                    return `${name}=${typeof value === 'function' ? 'fn' : JSON.stringify(value)}`;
-                } catch (error) {
-                    return `${name}=error`;
-                }
-            });
-            lines.push(`# AccessibilityStore: ${getters.join(', ')}`, `# values: ${values.join(', ')}`);
-        } else lines.push('# AccessibilityStore: missing');
         unbound.metro.common.Clipboard.setString(lines.join('\n'));
         unbound.toasts.success('LAYOUT_COPIED');
     } catch (error) {

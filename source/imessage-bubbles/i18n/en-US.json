@@ -19,7 +19,5 @@
 	"COPY_REPORT": "Copy layout report",
 	"COPY_REPORT_SUBTITLE": "Copies how the messages on screen are laid out, to paste to Claude if bubbles look wrong.",
 	"REPORT_COPIED": "Layout report copied",
-	"REPORT_FAILED": "Couldn't read the layout",
-	"COPY_MODULES": "Copy Discord module list",
-	"COPY_MODULES_SUBTITLE": "Copies the names of Discord parts this plugin may restyle, to paste to Claude."
+	"REPORT_FAILED": "Couldn't read the layout"
 }

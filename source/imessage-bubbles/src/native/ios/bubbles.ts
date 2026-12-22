@@ -1450,86 +1450,6 @@ export function installBubbles(scope: NativeUIScope, options: BubbleOptions) {
 
 	holder()[STATE_KEY] = state;
 
-	const counts: Record<string, number> = {};
-	const seen = (key: string, value: unknown) => {
-		counts[key] = (counts[key] ?? 0) + 1;
-		state.swipe[key] = `${counts[key]}× last ${value === undefined ? '-' : JSON.stringify(unbox(value))}`;
-	};
-
-	// Discord gives a reaction you've added a blue fill; the fill never lands, and the pill gets blue glass instead.
-	const reactionView = 'DiscordChatComponentsSwift.ReactionView';
-
-	if (objc.getClass(reactionView)) {
-		objc.hook(reactionView, 'setBackgroundColor:', {
-			replace: ({ self, args, original }) => {
-				try {
-					const rgba = rgbaOf(objc, args[0]);
-
-					state.mine.set(hashOf(objc, self), Boolean(rgba && rgba[3]! > 0.05 && rgba[2]! > rgba[0]! + 0.15));
-				} catch (error) {
-					note(state, error);
-				}
-
-				return original(objc.call(objc.getClass('UIColor')!, 'clearColor'));
-			},
-		});
-	}
-
-	// Pressing a message shrinks it a little, like in Messages, instead of Discord's grey wash.
-	const press = ({ self, args }: { self: NativeObjectHandle; args: unknown[] }) => {
-		try {
-			const content = objc.call(self, 'contentView') as NativeObjectHandle | null;
-			const scale = args[0] ? PRESS_SCALE : 1;
-
-			if (content) objc.call(content, 'setTransform:', objc.struct('CGAffineTransform', { a: scale, b: 0, c: 0, d: scale, tx: 0, ty: 0 }));
-
-			// A quick tap shows that message's time beside it; tapping it again, or another message, moves it on.
-			if (args[0]) {
-				state.pressedAt = Date.now();
-			} else if (state.pressedAt !== undefined && Date.now() - state.pressedAt < TAP_MS) {
-				const { id } = messageIdOf(objc, self);
-
-				state.revealed = id && state.revealed !== id ? id : undefined;
-				state.pressedAt = undefined;
-
-				for (const cell of visibleCells(objc)) {
-					showStamp(state, cell, messageIdOf(objc, cell).id === state.revealed && state.revealed ? 1 : 0);
-				}
-			} else {
-				state.pressedAt = undefined;
-			}
-		} catch (error) {
-			note(state, error);
-		}
-
-		return undefined;
-	};
-
-	objc.hook(CELL, 'setHighlighted:animated:', { replace: press });
-	objc.hook(CELL, 'setSelected:animated:', { replace: press });
-
-	// Swiping a message left (Discord's swipe-to-reply) shows its time beside it as the swipe goes, like Messages.
-	if (objc.getClass('DCDSwipeToReplyView')) {
-		objc.hook('DCDSwipeToReplyView', 'setProgress:', {
-			after: ({ self, args }) => {
-				try {
-					const raw = typeof args[0] === 'number' ? args[0] : Number(send(objc, self, 'progress'));
-
-					if (!Number.isFinite(raw)) return;
-
-					seen('swipe progress', raw);
-
-					const content = objc.call(self, 'superview') as NativeObjectHandle | null;
-					const cell = content ? (objc.call(content, 'superview') as NativeObjectHandle | null) : null;
-
-					if (cell && objc.className(cell) === CELL) showStamp(state, cell, Math.min(1, Math.max(0, raw * 2)));
-				} catch (error) {
-					note(state, error);
-				}
-			},
-		});
-	}
-
 	objc.hook(CELL, 'sizeThatFits:', {
 		replace: ({ self, args, original }) => {
 			let extra = 0;
@@ -1579,6 +1499,95 @@ export function installBubbles(scope: NativeUIScope, options: BubbleOptions) {
 			}
 		},
 	});
+
+	// Extras hook after the core layout hooks, each on its own: one Discord changed never stops the bubbles.
+	const optionalHook = (cls: string, selector: string, handlers: Record<string, unknown>) => {
+		try {
+			objc.hook(cls, selector, handlers as never);
+		} catch (error) {
+			note(state, `${cls} ${selector}: ${String(error)}`);
+		}
+	};
+
+	const counts: Record<string, number> = {};
+	const seen = (key: string, value: unknown) => {
+		counts[key] = (counts[key] ?? 0) + 1;
+		state.swipe[key] = `${counts[key]}× last ${value === undefined ? '-' : JSON.stringify(unbox(value))}`;
+	};
+
+	// Discord gives a reaction you've added a blue fill; the fill never lands, and the pill gets blue glass instead.
+	const reactionView = 'DiscordChatComponentsSwift.ReactionView';
+
+	if (objc.getClass(reactionView)) {
+		optionalHook(reactionView, 'setBackgroundColor:', {
+			replace: ({ self, args, original }: { self: NativeObjectHandle; args: unknown[]; original: (...values: unknown[]) => unknown }) => {
+				try {
+					const rgba = rgbaOf(objc, args[0]);
+
+					state.mine.set(hashOf(objc, self), Boolean(rgba && rgba[3]! > 0.05 && rgba[2]! > rgba[0]! + 0.15));
+				} catch (error) {
+					note(state, error);
+				}
+
+				return original(objc.call(objc.getClass('UIColor')!, 'clearColor'));
+			},
+		});
+	}
+
+	// Pressing a message shrinks it a little, like in Messages, instead of Discord's grey wash.
+	const press = ({ self, args }: { self: NativeObjectHandle; args: unknown[] }) => {
+		try {
+			const content = objc.call(self, 'contentView') as NativeObjectHandle | null;
+			const scale = args[0] ? PRESS_SCALE : 1;
+
+			if (content) objc.call(content, 'setTransform:', objc.struct('CGAffineTransform', { a: scale, b: 0, c: 0, d: scale, tx: 0, ty: 0 }));
+
+			// A quick tap shows that message's time beside it; tapping it again, or another message, moves it on.
+			if (args[0]) {
+				state.pressedAt = Date.now();
+			} else if (state.pressedAt !== undefined && Date.now() - state.pressedAt < TAP_MS) {
+				const { id } = messageIdOf(objc, self);
+
+				state.revealed = id && state.revealed !== id ? id : undefined;
+				state.pressedAt = undefined;
+
+				for (const cell of visibleCells(objc)) {
+					showStamp(state, cell, messageIdOf(objc, cell).id === state.revealed && state.revealed ? 1 : 0);
+				}
+			} else {
+				state.pressedAt = undefined;
+			}
+		} catch (error) {
+			note(state, error);
+		}
+
+		return undefined;
+	};
+
+	optionalHook(CELL, 'setHighlighted:animated:', { replace: press });
+	optionalHook(CELL, 'setSelected:animated:', { replace: press });
+
+	// Swiping a message left (Discord's swipe-to-reply) shows its time beside it as the swipe goes, like Messages.
+	if (objc.getClass('DCDSwipeToReplyView')) {
+		optionalHook('DCDSwipeToReplyView', 'setProgress:', {
+			after: ({ self, args }: { self: NativeObjectHandle; args: unknown[] }) => {
+				try {
+					const raw = typeof args[0] === 'number' ? args[0] : Number(send(objc, self, 'progress'));
+
+					if (!Number.isFinite(raw)) return;
+
+					seen('swipe progress', raw);
+
+					const content = objc.call(self, 'superview') as NativeObjectHandle | null;
+					const cell = content ? (objc.call(content, 'superview') as NativeObjectHandle | null) : null;
+
+					if (cell && objc.className(cell) === CELL) showStamp(state, cell, Math.min(1, Math.max(0, raw * 2)));
+				} catch (error) {
+					note(state, error);
+				}
+			},
+		});
+	}
 }
 
 /**
@@ -1818,7 +1827,7 @@ function describeBubblesUnsafe(): string {
 
 	const { objc } = state;
 	const lines = [
-		'# iMessage Bubbles 2.6.1',
+		'# iMessage Bubbles 2.6.2',
 		`known ${state.known} dm ${state.dm} own ${state.own.size} hiddenNames ${state.hiddenNames.size} runs ${state.runStarts.size}/${state.runEnds.size} emoji ${state.emoji.size} times ${state.times.size}`,
 		`glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))}`,
 		`status ${state.status ? `${state.status.text} on ${state.status.id}` : 'none'} reacted ${state.reacted.size} mine ${[...state.mine.values()].filter(Boolean).length}/${state.mine.size} typing ${state.typing ? 'made' : 'none'}`,
