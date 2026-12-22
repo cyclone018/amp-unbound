@@ -2823,15 +2823,15 @@ var makeTyping = function() {
 /**
  * @description Shows or hides the typing bubble at the bottom left of the chat, in place of Discord's typing text.
  * @param typing Whether anyone other than you is typing in the open channel.
- */ var _worklet_6217469606138_init_data = {
-    code: "(function setTyping_bubblesTs56(typing){const{holder,STATE_KEY,visibleCells,TYPING_TAG,makeTyping,rectOf,cgRect,MARGIN,TYPING,note}=this.__closure;const state=holder()[STATE_KEY];if(!state)return;const{objc:objc}=state;try{const cells=visibleCells(objc);const table=cells[0]?objc.call(cells[0],'superview'):null;const container=table?objc.call(table,'superview'):null;if(!container)return;let bubble=objc.call(container,'viewWithTag:',TYPING_TAG);if(!bubble&&typing)bubble=makeTyping(state,container);if(!bubble)return;const bounds=rectOf(objc.call(container,'bounds'));objc.call(bubble,'setFrame:',cgRect(objc,{x:MARGIN,y:bounds.height-TYPING.height-TYPING.bottom,width:TYPING.width,height:TYPING.height}));objc.call(bubble,'setHidden:',!typing);objc.call(container,'bringSubviewToFront:',bubble);state.typing=bubble;}catch(error){note(state,error);}})",
+ */ var _worklet_6867124489644_init_data = {
+    code: "(function setTyping_bubblesTs56(typing){const{holder,STATE_KEY,visibleCells,TYPING_TAG,makeTyping,rectOf,unbox,send,cgRect,MARGIN,TYPING,note}=this.__closure;const state=holder()[STATE_KEY];if(!state)return;const{objc:objc}=state;try{var _inset$bottom;const cells=visibleCells(objc);const table=cells[0]?objc.call(cells[0],'superview'):null;const container=table?objc.call(table,'superview'):null;if(!container)return;let bubble=objc.call(container,'viewWithTag:',TYPING_TAG);if(!bubble&&typing)bubble=makeTyping(state,container);if(!bubble)return;const tableFrame=rectOf(objc.call(table,'frame'));const inset=unbox(send(objc,table,'adjustedContentInset'));const floor=tableFrame.y+tableFrame.height-Number((_inset$bottom=inset.bottom)!==null&&_inset$bottom!==void 0?_inset$bottom:0);objc.call(bubble,'setFrame:',cgRect(objc,{x:MARGIN,y:floor-TYPING.height-TYPING.bottom,width:TYPING.width,height:TYPING.height}));objc.call(bubble,'setHidden:',!typing);objc.call(container,'bringSubviewToFront:',bubble);state.typing=bubble;}catch(error){note(state,error);}})",
     location: "src/native/ios/bubbles.ts",
     version: "3.19.4"
 };
 var setTyping = function() {
     var _e = [
         new global.Error(),
-        -11,
+        -13,
         -27
     ];
     var setTyping = function setTyping(typing) {
@@ -2846,10 +2846,13 @@ var setTyping = function() {
             var bubble = objc.call(container, 'viewWithTag:', TYPING_TAG);
             if (!bubble && typing) bubble = makeTyping(state, container);
             if (!bubble) return;
-            var bounds = rectOf(objc.call(container, 'bounds'));
+            // The chat runs on under the message bar, so sit just above where its last message ends, not at the very bottom.
+            var tableFrame = rectOf(objc.call(table, 'frame'));
+            var inset = unbox(send(objc, table, 'adjustedContentInset'));
+            var floor = tableFrame.y + tableFrame.height - Number(inset.bottom ?? 0);
             objc.call(bubble, 'setFrame:', cgRect(objc, {
                 x: MARGIN,
-                y: bounds.height - TYPING.height - TYPING.bottom,
+                y: floor - TYPING.height - TYPING.bottom,
                 width: TYPING.width,
                 height: TYPING.height
             }));
@@ -2867,13 +2870,15 @@ var setTyping = function() {
         TYPING_TAG,
         makeTyping,
         rectOf,
+        unbox,
+        send,
         cgRect,
         MARGIN,
         TYPING,
         note
     };
-    setTyping.__workletHash = 6217469606138;
-    setTyping.__initData = _worklet_6217469606138_init_data;
+    setTyping.__workletHash = 6867124489644;
+    setTyping.__initData = _worklet_6867124489644_init_data;
     setTyping.__stackDetails = _e;
     return setTyping;
 }();
@@ -2975,8 +2980,8 @@ var describeTree = function() {
 /**
  * @description Describes the message rows on screen, for pasting to Claude when bubbles look wrong. Message text is left out.
  * @returns The report.
- */ var _worklet_10080646484247_init_data = {
-    code: "(function describeBubblesUnsafe_bubblesTs59(){const{holder,STATE_KEY,visibleCells,listOf,messageIdOf,hashOf,ivar,send,rectOf,describeTree}=this.__closure;const state=holder()[STATE_KEY];if(!state)return'iMessage Bubbles is not running on this thread.';const{objc:objc}=state;const lines=['# iMessage Bubbles 2.8.0',\"known \"+state.known+\" dm \"+state.dm+\" own \"+state.own.size+\" hiddenNames \"+state.hiddenNames.size+\" runs \"+state.runStarts.size+\"/\"+state.runEnds.size+\" emoji \"+state.emoji.size+\" times \"+state.times.size,\"glass \"+Boolean(objc.getClass('UIGlassEffect'))+\" corners \"+Boolean(objc.getClass('UICornerConfiguration')),\"status \"+(state.status?state.status.text+\" on \"+state.status.id:'none')+\" reacted \"+state.reacted.size+\" mine \"+[...state.mine.values()].filter(Boolean).length+\"/\"+state.mine.size+\" typing \"+(state.typing?'made':'none'),...Object.entries(state.swipe).map(function([key,value]){return\"diag \"+key+\": \"+value;}),...state.errors.map(function(error){return\"error: \"+error;})];const cells=visibleCells(objc).slice(0,8);const table=cells[0]?objc.call(cells[0],'superview'):null;if(table){const kinds=[...new Set(listOf(objc,objc.call(table,'subviews')).map(function(view){var _objc$className;return(_objc$className=objc.className(view))!==null&&_objc$className!==void 0?_objc$className:'?';}))];lines.push(\"table \"+objc.className(table)+\" rows: \"+kinds.join(', '),\"collapsed dividers: \"+([...state.dividers].join(', ')||'none'));}for(const cell of cells){var _touched$last;const{id:id,path:path}=messageIdOf(objc,cell);const touched=state.touched.get(hashOf(objc,cell));const header=ivar(objc,cell,'_messageHeaderView');const content=objc.call(cell,'contentView');const model=send(objc,cell,'viewModel');lines.push('',\"## row \"+Math.round(rectOf(objc.call(cell,'frame')).y)+\" (\"+path+\")\",\"own \"+Boolean(id&&state.own.has(id))+\" hideName \"+Boolean(id&&state.hiddenNames.has(id))+\" start \"+Boolean(id&&state.runStarts.has(id))+\" end \"+Boolean(id&&state.runEnds.has(id))+\" header \"+(header?Boolean(objc.call(header,'isHidden'))?'hidden':'shown':'none'),\"viewModel \"+(model?objc.className(model):'none')+(model?\" id selectors: \"+(['messageId','messageID','id','identifier','message'].filter(function(selector){return objc.respondsTo(model,selector);}).join(', ')||'none'):''),\"last: \"+((_touched$last=touched===null||touched===void 0?void 0:touched.last)!==null&&_touched$last!==void 0?_touched$last:'not styled'));if(content)describeTree(objc,content,lines);}return lines.join('\\n');})",
+ */ var _worklet_4129908410678_init_data = {
+    code: "(function describeBubblesUnsafe_bubblesTs59(){const{holder,STATE_KEY,visibleCells,listOf,messageIdOf,hashOf,ivar,send,rectOf,describeTree}=this.__closure;const state=holder()[STATE_KEY];if(!state)return'iMessage Bubbles is not running on this thread.';const{objc:objc}=state;const lines=['# iMessage Bubbles 2.8.1',\"known \"+state.known+\" dm \"+state.dm+\" own \"+state.own.size+\" hiddenNames \"+state.hiddenNames.size+\" runs \"+state.runStarts.size+\"/\"+state.runEnds.size+\" emoji \"+state.emoji.size+\" times \"+state.times.size,\"glass \"+Boolean(objc.getClass('UIGlassEffect'))+\" corners \"+Boolean(objc.getClass('UICornerConfiguration')),\"status \"+(state.status?state.status.text+\" on \"+state.status.id:'none')+\" reacted \"+state.reacted.size+\" mine \"+[...state.mine.values()].filter(Boolean).length+\"/\"+state.mine.size+\" typing \"+(state.typing?'made':'none'),...Object.entries(state.swipe).map(function([key,value]){return\"diag \"+key+\": \"+value;}),...state.errors.map(function(error){return\"error: \"+error;})];const cells=visibleCells(objc).slice(0,8);const table=cells[0]?objc.call(cells[0],'superview'):null;if(table){const kinds=[...new Set(listOf(objc,objc.call(table,'subviews')).map(function(view){var _objc$className;return(_objc$className=objc.className(view))!==null&&_objc$className!==void 0?_objc$className:'?';}))];lines.push(\"table \"+objc.className(table)+\" rows: \"+kinds.join(', '),\"collapsed dividers: \"+([...state.dividers].join(', ')||'none'));}for(const cell of cells){var _touched$last;const{id:id,path:path}=messageIdOf(objc,cell);const touched=state.touched.get(hashOf(objc,cell));const header=ivar(objc,cell,'_messageHeaderView');const content=objc.call(cell,'contentView');const model=send(objc,cell,'viewModel');lines.push('',\"## row \"+Math.round(rectOf(objc.call(cell,'frame')).y)+\" (\"+path+\")\",\"own \"+Boolean(id&&state.own.has(id))+\" hideName \"+Boolean(id&&state.hiddenNames.has(id))+\" start \"+Boolean(id&&state.runStarts.has(id))+\" end \"+Boolean(id&&state.runEnds.has(id))+\" header \"+(header?Boolean(objc.call(header,'isHidden'))?'hidden':'shown':'none'),\"viewModel \"+(model?objc.className(model):'none')+(model?\" id selectors: \"+(['messageId','messageID','id','identifier','message'].filter(function(selector){return objc.respondsTo(model,selector);}).join(', ')||'none'):''),\"last: \"+((_touched$last=touched===null||touched===void 0?void 0:touched.last)!==null&&_touched$last!==void 0?_touched$last:'not styled'));if(content)describeTree(objc,content,lines);}return lines.join('\\n');})",
     location: "src/native/ios/bubbles.ts",
     version: "3.19.4"
 };
@@ -3006,7 +3011,7 @@ var describeBubblesUnsafe = function() {
         if (!state) return 'iMessage Bubbles is not running on this thread.';
         var objc = state.objc;
         var lines = [
-            '# iMessage Bubbles 2.8.0',
+            '# iMessage Bubbles 2.8.1',
             `known ${state.known} dm ${state.dm} own ${state.own.size} hiddenNames ${state.hiddenNames.size} runs ${state.runStarts.size}/${state.runEnds.size} emoji ${state.emoji.size} times ${state.times.size}`,
             `glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))}`,
             `status ${state.status ? `${state.status.text} on ${state.status.id}` : 'none'} reacted ${state.reacted.size} mine ${[
@@ -3043,8 +3048,8 @@ var describeBubblesUnsafe = function() {
         rectOf,
         describeTree
     };
-    describeBubblesUnsafe.__workletHash = 10080646484247;
-    describeBubblesUnsafe.__initData = _worklet_10080646484247_init_data;
+    describeBubblesUnsafe.__workletHash = 4129908410678;
+    describeBubblesUnsafe.__initData = _worklet_4129908410678_init_data;
     describeBubblesUnsafe.__stackDetails = _e;
     return describeBubblesUnsafe;
 }();
@@ -3246,16 +3251,35 @@ function pushAll() {
     } catch (error) {
         unbound.toasts.error('REPORT_FAILED', error);
     }
-}var __unboundSettingsActions=/*#__PURE__*/Object.freeze({__proto__:null,copyReport:copyReport});/** Discord's "… is typing" line under the chat, which the typing bubble replaces. */ var TYPING_INDICATOR = 'modules/chat/native/TypingIndicator.tsx';
+}var __unboundSettingsActions=/*#__PURE__*/Object.freeze({__proto__:null,copyReport:copyReport});/** Discord's "… is typing" line under the chat, which the typing bubble replaces. */ var TYPING_INDICATOR = /TypingIndicator|TypingUsers/;
+/** Patches a component export to render nothing, whether it is a plain function or wrapped in `memo`/`forwardRef`. */ function silence(owner, key) {
+    var value = owner[key];
+    if (typeof value === 'function') {
+        unbound.patcher.react.instead(owner, key, ()=>null);
+        return true;
+    }
+    if (value && typeof value === 'object') {
+        if (typeof value.type === 'function' || value.type && typeof value.type === 'object') return silence(value, 'type');
+        if (typeof value.render === 'function') return silence(value, 'render');
+    }
+    return false;
+}
 function hideTypingText() {
-    try {
-        var module = unbound.metro.findByFilePath(TYPING_INDICATOR, {
-            lazy: false
-        });
-        var key = module && (typeof module.default === 'function' ? 'default' : Object.keys(module).find((name)=>typeof module[name] === 'function'));
-        if (module && key) unbound.patcher.react.instead(module, key, ()=>null);
-    } catch (error) {
-        logger.warn('Typing text left as is:', error);
+    var paths = [
+        ...unbound.metro.data.filePaths.keys()
+    ].filter((path)=>TYPING_INDICATOR.test(path) && path.includes('native'));
+    for (var path of paths){
+        try {
+            var module = unbound.metro.findByFilePath(path, {
+                lazy: false
+            });
+            if (!module) continue;
+            if (!silence(module, 'default')) {
+                for (var key of Object.keys(module))silence(module, key);
+            }
+        } catch (error) {
+            logger.warn('Typing text left as is:', path, error);
+        }
     }
 }
 function start(context) {

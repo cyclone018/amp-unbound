@@ -1795,12 +1795,15 @@ export function setTyping(typing: boolean) {
 		if (!bubble && typing) bubble = makeTyping(state, container);
 		if (!bubble) return;
 
-		const bounds = rectOf(objc.call(container, 'bounds'));
+		// The chat runs on under the message bar, so sit just above where its last message ends, not at the very bottom.
+		const tableFrame = rectOf(objc.call(table!, 'frame'));
+		const inset = unbox(send(objc, table!, 'adjustedContentInset')) as { bottom?: number };
+		const floor = tableFrame.y + tableFrame.height - Number(inset.bottom ?? 0);
 
 		objc.call(
 			bubble,
 			'setFrame:',
-			cgRect(objc, { x: MARGIN, y: bounds.height - TYPING.height - TYPING.bottom, width: TYPING.width, height: TYPING.height }),
+			cgRect(objc, { x: MARGIN, y: floor - TYPING.height - TYPING.bottom, width: TYPING.width, height: TYPING.height }),
 		);
 		objc.call(bubble, 'setHidden:', !typing);
 		objc.call(container, 'bringSubviewToFront:', bubble);
@@ -1885,7 +1888,7 @@ function describeBubblesUnsafe(): string {
 
 	const { objc } = state;
 	const lines = [
-		'# iMessage Bubbles 2.8.0',
+		'# iMessage Bubbles 2.8.1',
 		`known ${state.known} dm ${state.dm} own ${state.own.size} hiddenNames ${state.hiddenNames.size} runs ${state.runStarts.size}/${state.runEnds.size} emoji ${state.emoji.size} times ${state.times.size}`,
 		`glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))}`,
 		`status ${state.status ? `${state.status.text} on ${state.status.id}` : 'none'} reacted ${state.reacted.size} mine ${[...state.mine.values()].filter(Boolean).length}/${state.mine.size} typing ${state.typing ? 'made' : 'none'}`,
