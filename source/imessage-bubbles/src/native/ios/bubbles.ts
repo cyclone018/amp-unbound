@@ -1566,23 +1566,30 @@ export function installBubbles(scope: NativeUIScope, options: BubbleOptions) {
 	};
 
 	optionalHook(CELL, 'setHighlighted:animated:', { replace: press });
-	optionalHook(CELL, 'setSelected:animated:', { replace: press });
+	// Selection has no look of its own either; it never toggles the time, or one tap would toggle it twice.
+	optionalHook(CELL, 'setSelected:animated:', { replace: () => undefined });
 
 	// Swiping a message left (Discord's swipe-to-reply) shows its time beside it as the swipe goes, like Messages.
+	// The reply view sits just past the row's right edge and slides in as you swipe; how far it has come is the progress.
 	if (objc.getClass('DCDSwipeToReplyView')) {
-		optionalHook('DCDSwipeToReplyView', 'setProgress:', {
-			after: ({ self, args }: { self: NativeObjectHandle; args: unknown[] }) => {
+		optionalHook('DCDSwipeToReplyView', 'layoutSubviews', {
+			after: ({ self }: { self: NativeObjectHandle }) => {
 				try {
-					const raw = typeof args[0] === 'number' ? args[0] : Number(send(objc, self, 'progress'));
-
-					if (!Number.isFinite(raw)) return;
-
-					seen('swipe progress', raw);
-
 					const content = objc.call(self, 'superview') as NativeObjectHandle | null;
 					const cell = content ? (objc.call(content, 'superview') as NativeObjectHandle | null) : null;
 
-					if (cell && objc.className(cell) === CELL) showStamp(state, cell, Math.min(1, Math.max(0, raw * 2)));
+					if (!content || !cell || objc.className(cell) !== CELL) return;
+
+					const width = rectOf(objc.call(content, 'bounds')).width;
+					const frame = rectOf(objc.call(self, 'frame'));
+					const travelled = Math.max(width - frame.x, frame.width);
+					const progress = Math.min(1, Math.max(0, travelled / 60));
+
+					seen('swipe', travelled);
+
+					const { id } = messageIdOf(objc, cell);
+
+					showStamp(state, cell, id && id === state.revealed ? 1 : progress);
 				} catch (error) {
 					note(state, error);
 				}
@@ -1828,7 +1835,7 @@ function describeBubblesUnsafe(): string {
 
 	const { objc } = state;
 	const lines = [
-		'# iMessage Bubbles 2.6.3',
+		'# iMessage Bubbles 2.6.4',
 		`known ${state.known} dm ${state.dm} own ${state.own.size} hiddenNames ${state.hiddenNames.size} runs ${state.runStarts.size}/${state.runEnds.size} emoji ${state.emoji.size} times ${state.times.size}`,
 		`glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))}`,
 		`status ${state.status ? `${state.status.text} on ${state.status.id}` : 'none'} reacted ${state.reacted.size} mine ${[...state.mine.values()].filter(Boolean).length}/${state.mine.size} typing ${state.typing ? 'made' : 'none'}`,
