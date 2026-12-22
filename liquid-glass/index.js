@@ -1,6 +1,6 @@
 ({__plugin:null,__load(){if(this.__plugin)return this.__plugin;this.__plugin=(function () {
 'use strict';
-const locales = unbound.i18n.createLocales({"GLASS_STYLE":"Glass style","GLASS_STYLE_SUBTITLE":"Regular is frostier and easier to read. Clear is more see-through.","GLASS_REGULAR":"Regular","GLASS_CLEAR":"Clear","CONVERT_BLUR":"Glass blurs","CONVERT_BLUR_SUBTITLE":"Turns every blur Discord or other plugins draw (like Chat Bubbles) into Liquid Glass.","GLASS_CONTROLS":"Glass buttons, pills and panels","GLASS_CONTROLS_SUBTITLE":"Puts glass behind rounded controls and cards: tab bar, search, buttons, pills. Skips icons, avatars and tall panels.","GLASS_SHEETS":"Glass sheets and menus","GLASS_SHEETS_SUBTITLE":"Experimental: gives bottom sheets a glass background. Can cover sheet content; off by default.","COPY_LAYOUT":"Copy layout for tuning","COPY_LAYOUT_SUBTITLE":"Copies Discord's on-screen view layout so you can paste it to Claude.","LAYOUT_COPIED":"Layout copied to clipboard","LAYOUT_FAILED":"Couldn't read the layout","NEEDS_IOS_26":"Liquid Glass needs iOS 26 or later","TINT":"Tint","TINT_SUBTITLE":"Shades the glass so it reads over any background, and follows your light or dark theme.","TINT_NONE":"None","TINT_LIGHT":"Light","TINT_MEDIUM":"Medium","TINT_STRONG":"Strong","COPY_MODULES":"Copy Discord module list","COPY_MODULES_SUBTITLE":"Copies the names of Discord parts this plugin may hide, to paste to Claude."});
+const locales = unbound.i18n.createLocales({"GLASS_STYLE":"Glass style","GLASS_STYLE_SUBTITLE":"Regular is frostier and easier to read. Clear is more see-through.","GLASS_REGULAR":"Regular","GLASS_CLEAR":"Clear","CONVERT_BLUR":"Glass blurs","CONVERT_BLUR_SUBTITLE":"Turns every blur Discord or other plugins draw (like Chat Bubbles) into Liquid Glass.","GLASS_CONTROLS":"Glass buttons, pills and panels","GLASS_CONTROLS_SUBTITLE":"Puts glass behind rounded controls and cards: tab bar, search, buttons, pills. Skips icons, avatars and tall panels.","GLASS_SHEETS":"Glass sheets and menus","GLASS_SHEETS_SUBTITLE":"Experimental: gives bottom sheets a glass background. Can cover sheet content; off by default.","COPY_LAYOUT":"Copy layout for tuning","COPY_LAYOUT_SUBTITLE":"Copies Discord's on-screen view layout so you can paste it to Claude.","LAYOUT_COPIED":"Layout copied to clipboard","LAYOUT_FAILED":"Couldn't read the layout","NEEDS_IOS_26":"Liquid Glass needs iOS 26 or later","TINT":"Tint","TINT_SUBTITLE":"Shades the glass so it reads over any background, and follows your light or dark theme.","TINT_NONE":"None","TINT_LIGHT":"Light","TINT_MEDIUM":"Medium","TINT_STRONG":"Strong","COPY_MODULES":"Copy Discord module list","COPY_MODULES_SUBTITLE":"Copies the names of Discord parts this plugin may hide, to paste to Claude.","HIDE_CLUTTER":"Hide decoration","HIDE_CLUTTER_SUBTITLE":"Hides nameplate art and Boost Goal bars, for a plainer, Apple-like look."});
 const messages = locales.messages;
 locales.format;
 const useMessages = locales.useMessages;const predicates = {};
@@ -75,6 +75,14 @@ const defined = unbound.storage.define({
 			"subtitle": "GLASS_SHEETS_SUBTITLE",
 			"requiresRestart": true,
 			"default": false
+		},
+		"hideClutter": {
+			"kind": "boolean",
+			"displayAs": "switch",
+			"title": "HIDE_CLUTTER",
+			"subtitle": "HIDE_CLUTTER_SUBTITLE",
+			"requiresRestart": true,
+			"default": true
 		},
 		"copyModules": {
 			"kind": "button",
@@ -996,6 +1004,30 @@ var stopScans;
             ]
         };
     });
+}
+/** Discord modules that draw decoration an Apple-made app wouldn't have, by file path. */ var CLUTTER_MODULES = [
+    // Nameplate art behind names in lists and member rows.
+    'modules/collectibles/nameplates/native/Nameplate.tsx',
+    // Nameplate art behind your name in the bar at the bottom of the server list.
+    'modules/main_tabs_v2/native/you_bar/YouBarNameplate.tsx'
+];
+/**
+ * @description Hides decoration such as nameplate art, by making the components that draw it render nothing.
+ * @returns How many of them were found.
+ */ function hideClutter() {
+    var hidden = 0;
+    for (var path of CLUTTER_MODULES){
+        var module = unbound.metro.findByFilePath(path, {
+            lazy: false
+        });
+        if (!module || typeof module.default !== 'function') {
+            logger.warn(`Clutter not hidden: Discord moved ${path}.`);
+            continue;
+        }
+        unbound.patcher.react.instead(module, 'default', ()=>null);
+        hidden += 1;
+    }
+    return hidden;
 }/** Copies a description of what's on screen, for pasting to Claude to tune which views get glass. */ async function copyLayout() {
     var objc = bridge.objc;
     if (!objc) {
@@ -1011,7 +1043,7 @@ var stopScans;
         unbound.toasts.error('LAYOUT_FAILED', error);
     }
 }
-/** Discord module paths that may draw the clutter this plugin can hide, for pasting to Claude. */ var CLUTTER = /nameplate|boost|account_?panel|user_?panel|AccountPanel|UserPanel|panel_?footer|profile_?(bar|panel)|guild_header|GuildHeader|channel_list|ChannelList/i;
+/** Discord module paths that may draw the clutter this plugin can hide, for pasting to Claude. */ var CLUTTER = /progress_?bar|ProgressBar|guild_action|GuildAction|premium_progress|PremiumProgress|boost_?goal|BoostGoal|guild_boosting|GuildBoosting/i;
 /** Copies the paths and export names of Discord modules that may draw clutter, for finding what to hide. */ async function copyModules() {
     try {
         var paths = [
@@ -1037,6 +1069,11 @@ var stopScans;
             }
             lines.push(`${path}: ${names}`);
         }
+        var store = unbound.metro.findByFilePath('modules/guild_boosting/GuildBoostingProgressBarPersistedStore.tsx', {
+            lazy: false
+        });
+        var methods = store?.default ? Object.getOwnPropertyNames(Object.getPrototypeOf(store.default)).join(', ') : 'missing';
+        lines.push(`# GuildBoostingProgressBarPersistedStore: ${methods}`);
         unbound.metro.common.Clipboard.setString(lines.join('\n'));
         unbound.toasts.success('LAYOUT_COPIED');
     } catch (error) {
@@ -1047,6 +1084,7 @@ function start(context) {
     native = context.native;
     bridge.objc = context.native.objc;
     if (settings.glassSheets) patchSheets();
+    if (settings.hideClutter !== false) hideClutter();
     startGlass(context.native);
 }
 async function stop() {
