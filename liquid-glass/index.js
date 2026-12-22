@@ -1125,7 +1125,11 @@ var PROTECTED = [
     'nsfw'
 ];
 /** The message box: its wide, square-cornered wrappers still get glass. */ var CHAT_INPUT = 'DCDChatInputComponentView';
-var MAX_WALK = 8000;
+/** The one pass over what is already on screen stops after this many views; hooks cover the rest as Discord redraws. */ var MAX_WALK = 3000;
+/** Discord's chat list holds no React Native views, only thousands of native ones; the pass skips it. */ var SKIP_SUBTREES = [
+    'DCDTableView',
+    'DCDMessageTableViewCell'
+];
 var _worklet_9303218309849_init_data = {
     code: "(function holder_liveTs1(){return globalThis;})",
     location: "src/native/ios/live.ts",
@@ -1411,8 +1415,8 @@ var removeGlass = function() {
     removeGlass.__stackDetails = _e;
     return removeGlass;
 }();
-/** Gives one React Native view glass, takes it away, or leaves it, after React Native has finished updating it. */ var _worklet_1928791481022_init_data = {
-    code: "(function styleView_liveTs12(state,view){const{hashOf,MIN_RADIUS,sizeOf,glassOf,ROW_ROUNDING,wrapsChatInput,appleShape,removeGlass,tintedGlass,plainGlass,GLASS_TAG,FLEXIBLE_SIZE,cornersFor,note}=this.__closure;if(state.busy||!state.options.controls)return;state.busy=true;try{const{objc:objc}=state;const layer=objc.call(view,'layer');if(!layer)return;const radius=Number(objc.call(layer,'cornerRadius'));const had=state.glassed.has(hashOf(objc,view));if(radius<MIN_RADIUS&&!had)return;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));const fill=objc.call(layer,'backgroundColor');let glass=had?glassOf(objc,view):null;const rowLike=width>=height*2&&radius<height*ROW_ROUNDING;const label=rowLike?objc.call(view,'accessibilityLabel'):null;const search=typeof label==='string'&&label.toLowerCase().includes('search');const keep=rowLike&&!search&&wrapsChatInput(objc,view);const shape=appleShape(width,height,radius,{filled:Boolean(fill)||Boolean(glass),search:search,keep:keep});if(shape===undefined){if(had)removeGlass(state,view,glass);return;}if(!glass){const effect=fill?tintedGlass(state,fill):plainGlass(state);if(!effect)return;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(glass,'setClipsToBounds:',true);objc.call(view,'insertSubview:atIndex:',glass,0);state.glassed.add(hashOf(objc,view));state.styled+=1;}else{objc.call(view,'sendSubviewToBack:',glass);}objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));const glassLayer=objc.call(glass,'layer');objc.call(glassLayer,'setCornerRadius:',shape);objc.call(glassLayer,'setCornerCurve:','continuous');const corners=cornersFor(state,shape);if(corners&&objc.respondsTo(glass,'setCornerConfiguration:'))objc.call(glass,'setCornerConfiguration:',corners);objc.call(layer,'setBackgroundColor:',null);objc.call(layer,'setCornerRadius:',shape);}catch(error){note(state,error);}finally{state.busy=false;}})",
+/** Gives one React Native view glass, takes it away, or leaves it, after React Native has finished updating it. */ var _worklet_9111492275081_init_data = {
+    code: "(function styleView_liveTs12(state,view){const{hashOf,MIN_RADIUS,sizeOf,glassOf,ROW_ROUNDING,wrapsChatInput,appleShape,removeGlass,tintedGlass,plainGlass,GLASS_TAG,FLEXIBLE_SIZE,cornersFor,note}=this.__closure;if(state.busy||!state.options.controls)return;state.busy=true;try{var _objc$call;const{objc:objc}=state;const radius=Number((_objc$call=objc.call(view,'valueForKeyPath:','layer.cornerRadius'))!==null&&_objc$call!==void 0?_objc$call:0);const had=state.glassed.has(hashOf(objc,view));if(radius<MIN_RADIUS&&!had)return;const layer=objc.call(view,'layer');if(!layer)return;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));const fill=objc.call(layer,'backgroundColor');let glass=had?glassOf(objc,view):null;const rowLike=width>=height*2&&radius<height*ROW_ROUNDING;const label=rowLike?objc.call(view,'accessibilityLabel'):null;const search=typeof label==='string'&&label.toLowerCase().includes('search');const keep=rowLike&&!search&&wrapsChatInput(objc,view);const shape=appleShape(width,height,radius,{filled:Boolean(fill)||Boolean(glass),search:search,keep:keep});if(shape===undefined){if(had)removeGlass(state,view,glass);return;}if(!glass){const effect=fill?tintedGlass(state,fill):plainGlass(state);if(!effect)return;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(glass,'setClipsToBounds:',true);objc.call(view,'insertSubview:atIndex:',glass,0);state.glassed.add(hashOf(objc,view));state.styled+=1;}else{objc.call(view,'sendSubviewToBack:',glass);}objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));const glassLayer=objc.call(glass,'layer');objc.call(glassLayer,'setCornerRadius:',shape);objc.call(glassLayer,'setCornerCurve:','continuous');const corners=cornersFor(state,shape);if(corners&&objc.respondsTo(glass,'setCornerConfiguration:'))objc.call(glass,'setCornerConfiguration:',corners);objc.call(layer,'setBackgroundColor:',null);objc.call(layer,'setCornerRadius:',shape);}catch(error){note(state,error);}finally{state.busy=false;}})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
@@ -1427,11 +1431,12 @@ var styleView = function() {
         state.busy = true;
         try {
             var objc = state.objc;
-            var layer = objc.call(view, 'layer');
-            if (!layer) return;
-            var radius = Number(objc.call(layer, 'cornerRadius'));
+            // Read through key paths, which return plain numbers: most views stop here without holding a native handle.
+            var radius = Number(objc.call(view, 'valueForKeyPath:', 'layer.cornerRadius') ?? 0);
             var had = state.glassed.has(hashOf(objc, view));
             if (radius < MIN_RADIUS && !had) return;
+            var layer = objc.call(view, 'layer');
+            if (!layer) return;
             var _sizeOf = sizeOf(objc.call(view, 'bounds')), width = _sizeOf.width, height = _sizeOf.height;
             var fill = objc.call(layer, 'backgroundColor');
             var glass = had ? glassOf(objc, view) : null;
@@ -1505,8 +1510,8 @@ var styleView = function() {
         cornersFor,
         note
     };
-    styleView.__workletHash = 1928791481022;
-    styleView.__initData = _worklet_1928791481022_init_data;
+    styleView.__workletHash = 9111492275081;
+    styleView.__initData = _worklet_9111492275081_init_data;
     styleView.__stackDetails = _e;
     return styleView;
 }();
@@ -1551,15 +1556,15 @@ var convertBlur = function() {
     convertBlur.__stackDetails = _e;
     return convertBlur;
 }();
-var _worklet_3398587375916_init_data = {
-    code: "(function walk_liveTs14(state,visit){const{listOf,MAX_WALK}=this.__closure;const{objc:objc}=state;const app=objc.call(objc.getClass('UIApplication'),'sharedApplication');const stack=listOf(objc,objc.call(app,'windows'));for(let visited=0;stack.length&&visited<MAX_WALK;visited++){var _objc$className;const view=stack.pop();const name=(_objc$className=objc.className(view))!==null&&_objc$className!==void 0?_objc$className:'';visit(view,name);stack.push(...listOf(objc,objc.call(view,'subviews')));}})",
+var _worklet_16131884692168_init_data = {
+    code: "(function walk_liveTs14(state,visit){const{listOf,MAX_WALK,SKIP_SUBTREES}=this.__closure;const{objc:objc}=state;const app=objc.call(objc.getClass('UIApplication'),'sharedApplication');const stack=listOf(objc,objc.call(app,'windows'));for(let visited=0;stack.length&&visited<MAX_WALK;visited++){var _objc$className;const view=stack.pop();const name=(_objc$className=objc.className(view))!==null&&_objc$className!==void 0?_objc$className:'';visit(view,name);if(!SKIP_SUBTREES.includes(name))stack.push(...listOf(objc,objc.call(view,'subviews')));}})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
 var walk = function() {
     var _e = [
         new global.Error(),
-        -3,
+        -4,
         -27
     ];
     var walk = function walk(state, visit) {
@@ -1570,15 +1575,16 @@ var walk = function() {
             var view = stack.pop();
             var name = objc.className(view) ?? '';
             visit(view, name);
-            stack.push(...listOf(objc, objc.call(view, 'subviews')));
+            if (!SKIP_SUBTREES.includes(name)) stack.push(...listOf(objc, objc.call(view, 'subviews')));
         }
     };
     walk.__closure = {
         listOf,
-        MAX_WALK
+        MAX_WALK,
+        SKIP_SUBTREES
     };
-    walk.__workletHash = 3398587375916;
-    walk.__initData = _worklet_3398587375916_init_data;
+    walk.__workletHash = 16131884692168;
+    walk.__initData = _worklet_16131884692168_init_data;
     walk.__stackDetails = _e;
     return walk;
 }();
