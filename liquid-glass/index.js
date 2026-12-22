@@ -1125,7 +1125,7 @@ var PROTECTED = [
     'nsfw'
 ];
 /** The message box: its wide, square-cornered wrappers still get glass. */ var CHAT_INPUT = 'DCDChatInputComponentView';
-/** The one pass over what is already on screen stops after this many views; hooks cover the rest as Discord redraws. */ var MAX_WALK = 3000;
+/** The one pass over what is already on screen stops after this many views; hooks cover the rest as Discord redraws. */ var MAX_WALK = 12000;
 /** Discord's chat list holds no React Native views, only thousands of native ones; the pass skips it. */ var SKIP_SUBTREES = [
     'DCDTableView',
     'DCDMessageTableViewCell'
