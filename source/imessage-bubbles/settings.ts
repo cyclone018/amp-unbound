@@ -41,6 +41,15 @@ export default defineSettings({
 		subtitle: 'DM_NAMES_SUBTITLE',
 		requiresRestart: true,
 	}),
+	textSize: setting.integer({
+		default: 100,
+		title: 'TEXT_SIZE',
+		subtitle: 'TEXT_SIZE_SUBTITLE',
+		min: 80,
+		max: 150,
+		step: 5,
+		requiresRestart: true,
+	}),
 	copyReport: setting.button({
 		title: 'COPY_REPORT',
 		subtitle: 'COPY_REPORT_SUBTITLE',

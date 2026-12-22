@@ -45,6 +45,10 @@ declare module '@unbound-app/i18n' {
 		readonly REPORT_COPIED: string;
 		/** Couldn't read the layout */
 		readonly REPORT_FAILED: string;
+		/** Text size */
+		readonly TEXT_SIZE: string;
+		/** Makes message text bigger or smaller, in percent, using Discord's own text scaling. */
+		readonly TEXT_SIZE_SUBTITLE: string;
 	};
 
 	/** The placeholder values each message that has placeholders takes. */

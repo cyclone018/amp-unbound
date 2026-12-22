@@ -167,6 +167,12 @@ declare module '@unbound-app/settings' {
 		 * Shows the other person's name and avatar in one-on-one DMs. iMessage hides them.
 		 */
 		dmNames: boolean;
+		/**
+		 * Text size
+		 *
+		 * Makes message text bigger or smaller, in percent, using Discord's own text scaling.
+		 */
+		textSize: number;
 	};
 
 	/** Each setting and section by its dot-separated key. */
@@ -207,6 +213,12 @@ declare module '@unbound-app/settings' {
 		 * Shows the other person's name and avatar in one-on-one DMs. iMessage hides them.
 		 */
 		"dmNames": boolean;
+		/**
+		 * Text size
+		 *
+		 * Makes message text bigger or smaller, in percent, using Discord's own text scaling.
+		 */
+		"textSize": number;
 	};
 
 	/** Every setting and section by its dot-separated key; buttons and notices are not settings. */
