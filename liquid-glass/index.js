@@ -1,6 +1,6 @@
 ({__plugin:null,__load(){if(this.__plugin)return this.__plugin;this.__plugin=(function () {
 'use strict';
-const locales = unbound.i18n.createLocales({"GLASS_STYLE":"Glass style","GLASS_STYLE_SUBTITLE":"Regular is frostier and easier to read. Clear is more see-through.","GLASS_REGULAR":"Regular","GLASS_CLEAR":"Clear","CONVERT_BLUR":"Glass blurs","CONVERT_BLUR_SUBTITLE":"Turns every blur Discord or other plugins draw (like Chat Bubbles) into Liquid Glass.","GLASS_CONTROLS":"Glass buttons, pills and panels","GLASS_CONTROLS_SUBTITLE":"Puts glass behind rounded controls and cards: tab bar, search, buttons, pills. Skips icons, avatars and tall panels.","GLASS_SHEETS":"Glass sheets and menus","GLASS_SHEETS_SUBTITLE":"Experimental: gives bottom sheets a glass background. Can cover sheet content; off by default.","COPY_LAYOUT":"Copy layout for tuning","COPY_LAYOUT_SUBTITLE":"Copies Discord's on-screen view layout so you can paste it to Claude.","LAYOUT_COPIED":"Layout copied to clipboard","LAYOUT_FAILED":"Couldn't read the layout","NEEDS_IOS_26":"Liquid Glass needs iOS 26 or later","TINT":"Tint","TINT_SUBTITLE":"Shades the glass so it reads over any background, and follows your light or dark theme.","TINT_NONE":"None","TINT_LIGHT":"Light","TINT_MEDIUM":"Medium","TINT_STRONG":"Strong","COPY_MODULES":"Copy Discord module list","COPY_MODULES_SUBTITLE":"Copies the names of Discord parts this plugin may hide, to paste to Claude.","HIDE_CLUTTER":"Hide decoration","HIDE_CLUTTER_SUBTITLE":"Hides nameplate art and Boost Goal bars, for a plainer, Apple-like look."});
+const locales = unbound.i18n.createLocales({"GLASS_STYLE":"Glass style","GLASS_STYLE_SUBTITLE":"Regular is frostier and easier to read. Clear is more see-through.","GLASS_REGULAR":"Regular","GLASS_CLEAR":"Clear","CONVERT_BLUR":"Glass blurs","CONVERT_BLUR_SUBTITLE":"Turns every blur Discord or other plugins draw (like Chat Bubbles) into Liquid Glass.","GLASS_CONTROLS":"Glass buttons, pills and panels","GLASS_CONTROLS_SUBTITLE":"Puts glass behind rounded controls and cards: tab bar, search, buttons, pills. Skips icons, avatars and tall panels.","GLASS_SHEETS":"Glass sheets and menus","GLASS_SHEETS_SUBTITLE":"Experimental: gives bottom sheets a glass background. Can cover sheet content; off by default.","COPY_LAYOUT":"Copy layout for tuning","COPY_LAYOUT_SUBTITLE":"Copies Discord's on-screen view layout so you can paste it to Claude.","LAYOUT_COPIED":"Layout copied to clipboard","LAYOUT_FAILED":"Couldn't read the layout","NEEDS_IOS_26":"Liquid Glass needs iOS 26 or later","TINT":"Tint","TINT_SUBTITLE":"Shades the glass so it reads over any background, and follows your light or dark theme.","TINT_NONE":"None","TINT_LIGHT":"Light","TINT_MEDIUM":"Medium","TINT_STRONG":"Strong","COPY_MODULES":"Copy Discord module list","COPY_MODULES_SUBTITLE":"Copies the names of Discord parts this plugin may hide, to paste to Claude.","HIDE_CLUTTER":"Hide decoration","HIDE_CLUTTER_SUBTITLE":"Hides nameplate art and Boost Goal bars, for a plainer, Apple-like look.","COPY_LAYOUT_LATER":"Copy layout in 8 seconds","COPY_LAYOUT_LATER_SUBTITLE":"Gives you time to open the screen you want described before it copies.","LAYOUT_LATER":"Copying the layout in 8 seconds"});
 const messages = locales.messages;
 locales.format;
 const useMessages = locales.useMessages;const predicates = {};
@@ -90,6 +90,13 @@ const defined = unbound.storage.define({
 			"title": "COPY_MODULES",
 			"subtitle": "COPY_MODULES_SUBTITLE",
 			"action": "copyModules"
+		},
+		"copyLayoutLater": {
+			"kind": "button",
+			"displayAs": "button",
+			"title": "COPY_LAYOUT_LATER",
+			"subtitle": "COPY_LAYOUT_LATER_SUBTITLE",
+			"action": "copyLayoutLater"
 		},
 		"copyLayout": {
 			"kind": "button",
@@ -405,7 +412,8 @@ async function reactViews(objc, roots) {
     scanStats.walked = nodes.length;
     return {
         views: nodes.filter((node)=>node.name === 'RCTViewComponentView').map((node)=>node.view),
-        keep
+        keep,
+        all: nodes
     };
 }
 /** Swaps every on-screen blur for glass. */ async function glassBlurs(objc, window, glass) {
@@ -937,6 +945,68 @@ function makeCorners(objc, radius) {
     return lines;
 }
 /**
+ * @description Lists the rounded or large views on screen, of every class, with their size, rounding, fill and
+ * whether they get glass, largest first, for finding why something stays solid.
+ */ async function describeCandidates(objc) {
+    var _loop = async function(group) {
+        var results = await objc.batch(group.flatMap((node, i)=>[
+                {
+                    target: node.view,
+                    selector: 'bounds',
+                    args: []
+                },
+                {
+                    target: node.view,
+                    selector: 'layer',
+                    args: []
+                },
+                {
+                    target: ref(i * READS + 1),
+                    selector: 'cornerRadius',
+                    args: []
+                },
+                {
+                    target: ref(i * READS + 1),
+                    selector: 'backgroundColor',
+                    args: []
+                },
+                {
+                    target: node.view,
+                    selector: 'viewWithTag:',
+                    args: [
+                        CONTROL_GLASS_TAG
+                    ]
+                }
+            ]));
+        group.forEach((node, i)=>{
+            var _sizeOf = sizeOf(results[i * READS]), width = _sizeOf.width, height = _sizeOf.height;
+            var radius = Number(results[i * READS + 2] ?? 0);
+            var filled = Boolean(results[i * READS + 3]);
+            var glassed = isHandle(results[i * READS + 4]);
+            var big = width >= 300 && height >= 200;
+            if (width < 24 || height < 24 || radius < 6 && !big) return;
+            var shape = node.name === 'RCTViewComponentView' ? appleShape(width, height, radius, {
+                filled: filled || glassed,
+                keep: keep.has(node.view)
+            }) : undefined;
+            var parent = all[node.parent]?.name ?? '';
+            rows.push({
+                area: width * height,
+                line: `${node.name} < ${parent} ${Math.round(width)}x${Math.round(height)} r${Math.round(radius)}${filled ? ' fill' : ''}${glassed ? ' GLASS' : ''} → ${shape === undefined ? 'skip' : `glass r${Math.round(shape)}`}`
+            });
+        });
+    };
+    var _ref = await reactViews(objc, await allWindows(objc)), all = _ref.all, keep = _ref.keep;
+    var READS = 5;
+    var rows = [];
+    var nodes = all.filter((node)=>node.name && !node.name.startsWith('_'));
+    for (var group of chunks(nodes, Math.floor(MAX_BATCH / READS)))await _loop(group);
+    return [
+        '# candidates',
+        ...rows.sort((a, b)=>b.area - a.area).slice(0, 120).map((row)=>row.line)
+    ];
+}
+/**
  * @description Describes what's on screen as compact text: the top of the view tree, then every effect view with its
  * parent chain, for tuning which views get glass.
  */ async function describeLayout(objc) {
@@ -962,6 +1032,7 @@ function makeCorners(objc, radius) {
         var label = node.text ? ` "${node.text.slice(0, 30)}"` : '';
         lines.push(`${' '.repeat(node.depth)}${node.className} ${Math.round(x)},${Math.round(y)} ${Math.round(width)}x${Math.round(height)}${label}`);
     }
+    lines.push(...await describeCandidates(objc));
     lines.push('# effects');
     var effects = await objc.findViews(window, 'UIVisualEffectView', {
         ...SEARCH,
@@ -984,7 +1055,7 @@ function makeCorners(objc, radius) {
         lines.push(`${objc.className(view)} [${isHandle(effect) ? objc.className(effect) : 'none'}] < ${names}`);
     }
     return lines.join('\n');
-}var ios=/*#__PURE__*/Object.freeze({__proto__:null,addGlassUnit:addGlassUnit,appleShape:appleShape,describeLayout:describeLayout,isGlassShape:isGlassShape,keyWindow:keyWindow,makeGlass:makeGlass,packUnits:packUnits,removeControlGlass:removeControlGlass,scanStats:scanStats,shapeSteps:shapeSteps,sizeOf:sizeOf,startGlass:startGlass$1,tintedGlassUnit:tintedGlassUnit});/** Liquid Glass; iOS only. */ var glass = unbound.native.definePlatform({
+}var ios=/*#__PURE__*/Object.freeze({__proto__:null,addGlassUnit:addGlassUnit,appleShape:appleShape,describeCandidates:describeCandidates,describeLayout:describeLayout,isGlassShape:isGlassShape,keyWindow:keyWindow,makeGlass:makeGlass,packUnits:packUnits,removeControlGlass:removeControlGlass,scanStats:scanStats,shapeSteps:shapeSteps,sizeOf:sizeOf,startGlass:startGlass$1,tintedGlassUnit:tintedGlassUnit});/** Liquid Glass; iOS only. */ var glass = unbound.native.definePlatform({
     ios
 });var TINT = {
     none: 0,
@@ -1136,7 +1207,13 @@ var stopScans;
     } catch (error) {
         unbound.toasts.error('LAYOUT_FAILED', error);
     }
-}var __unboundSettingsActions=/*#__PURE__*/Object.freeze({__proto__:null,copyLayout:copyLayout,copyModules:copyModules});var native;
+}
+/** How long the delayed copy waits, so there is time to open the screen to describe. */ var LAYOUT_DELAY_MS = 8000;
+/** Copies the layout a few seconds from now, after you've closed settings and opened the screen to describe. */ async function copyLayoutLater() {
+    unbound.toasts.success('LAYOUT_LATER');
+    await new Promise((resolve)=>setTimeout(resolve, LAYOUT_DELAY_MS));
+    await copyLayout();
+}var __unboundSettingsActions=/*#__PURE__*/Object.freeze({__proto__:null,copyLayout:copyLayout,copyLayoutLater:copyLayoutLater,copyModules:copyModules});var native;
 function start(context) {
     native = context.native;
     bridge.objc = context.native.objc;
