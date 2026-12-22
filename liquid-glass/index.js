@@ -1009,7 +1009,9 @@ var stopScans;
     // Nameplate art behind names in lists and member rows.
     'modules/collectibles/nameplates/native/Nameplate.tsx',
     // Nameplate art behind your name in the bar at the bottom of the server list.
-    'modules/main_tabs_v2/native/you_bar/YouBarNameplate.tsx'
+    'modules/main_tabs_v2/native/you_bar/YouBarNameplate.tsx',
+    // The Boost Goal bar at the top of a server's channel list.
+    'modules/premium/powerups/native/GuildPowerupsProgressBar.tsx'
 ];
 /**
  * @description Hides decoration such as nameplate art, by making the components that draw it render nothing.
