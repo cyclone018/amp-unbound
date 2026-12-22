@@ -1678,8 +1678,8 @@ var styleClippedSheet = function() {
 /**
  * Swaps Discord's custom-intensity blur for plain glass: the blur hides and glass fills the view instead. Discord
  * drives that blur's strength with an animator, so changing its effect in place doesn't hold.
- */ var _worklet_14725846023333_init_data = {
-    code: "(function styleDiscordBlur_liveTs16(state,view){const{sizeOf,glassOf,listOf,GLASS_TAG,plainGlass,FLEXIBLE_SIZE}=this.__closure;if(!state.options.blur)return;const{objc:objc}=state;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));let glass=glassOf(objc,view);for(const child of listOf(objc,objc.call(view,'subviews'))){var _objc$className;if(Number(objc.call(child,'tag'))!==GLASS_TAG&&((_objc$className=objc.className(child))!==null&&_objc$className!==void 0?_objc$className:'').includes('VisualEffect')){objc.call(child,'setHidden:',true);}}if(!glass){const effect=plainGlass(state);if(!effect)return;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(view,'insertSubview:atIndex:',glass,0);state.blurs+=1;}objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));})",
+ */ var _worklet_8318912465511_init_data = {
+    code: "(function styleDiscordBlur_liveTs16(state,view){const{sizeOf,glassOf,listOf,GLASS_TAG,plainGlass,FLEXIBLE_SIZE}=this.__closure;var _objc$call;if(!state.options.blur)return;const{objc:objc}=state;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));let glass=glassOf(objc,view);for(const child of listOf(objc,objc.call(view,'subviews'))){var _objc$className;if(Number(objc.call(child,'tag'))!==GLASS_TAG&&((_objc$className=objc.className(child))!==null&&_objc$className!==void 0?_objc$className:'').includes('VisualEffect')){objc.call(child,'setHidden:',true);}}if(!glass){const effect=plainGlass(state);if(!effect)return;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(view,'insertSubview:atIndex:',glass,0);state.blurs+=1;}objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));const radius=Number((_objc$call=objc.call(view,'valueForKeyPath:','layer.cornerRadius'))!==null&&_objc$call!==void 0?_objc$call:0);const glassLayer=objc.call(glass,'layer');objc.call(glassLayer,'setCornerRadius:',radius);objc.call(glassLayer,'setCornerCurve:','continuous');objc.call(glass,'setClipsToBounds:',radius>0);})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
@@ -1722,6 +1722,11 @@ var styleDiscordBlur = function() {
                 height
             }
         }));
+        var radius = Number(objc.call(view, 'valueForKeyPath:', 'layer.cornerRadius') ?? 0);
+        var glassLayer = objc.call(glass, 'layer');
+        objc.call(glassLayer, 'setCornerRadius:', radius);
+        objc.call(glassLayer, 'setCornerCurve:', 'continuous');
+        objc.call(glass, 'setClipsToBounds:', radius > 0);
     };
     styleDiscordBlur.__closure = {
         sizeOf,
@@ -1731,13 +1736,13 @@ var styleDiscordBlur = function() {
         plainGlass,
         FLEXIBLE_SIZE
     };
-    styleDiscordBlur.__workletHash = 14725846023333;
-    styleDiscordBlur.__initData = _worklet_14725846023333_init_data;
+    styleDiscordBlur.__workletHash = 8318912465511;
+    styleDiscordBlur.__initData = _worklet_8318912465511_init_data;
     styleDiscordBlur.__stackDetails = _e;
     return styleDiscordBlur;
 }();
-/** Gives one React Native view glass, takes it away, or leaves it, after React Native has finished updating it. */ var _worklet_5610457734084_init_data = {
-    code: "(function styleView_liveTs17(state,view){const{hashOf,MIN_RADIUS,DCD_BLUR,styleDiscordBlur,styleClippedSheet,sizeOf,glassOf,removeGlass,isRowHighlight,isPanel,isSheet,ROW_ROUNDING,wrapsChatInput,appleShape,tintedGlass,HIGHLIGHT_TINT,FILL_TINT,plainGlass,GLASS_TAG,FLEXIBLE_SIZE,cornersFor,note}=this.__closure;if(state.busy||!state.options.controls)return;state.busy=true;try{var _objc$call;const{objc:objc}=state;const radius=Number((_objc$call=objc.call(view,'valueForKeyPath:','layer.cornerRadius'))!==null&&_objc$call!==void 0?_objc$call:0);const had=state.glassed.has(hashOf(objc,view));if(radius<MIN_RADIUS&&!had){if(objc.className(view)===DCD_BLUR)styleDiscordBlur(state,view);else if(state.options.sheets)styleClippedSheet(state,view);return;}const layer=objc.call(view,'layer');if(!layer)return;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));const fill=objc.call(layer,'backgroundColor');let glass=had?glassOf(objc,view):null;const hash=hashOf(objc,view);if(state.rows.has(hash)){if(!fill){removeGlass(state,view,glass);state.rows.delete(hash);}return;}const highlight=Boolean(fill)&&!had&&(isRowHighlight(width,height,radius)||isPanel(width,height,radius));const sheet=Boolean(state.options.sheets)&&(Boolean(fill)||had)&&isSheet(width,height,radius);const rowLike=width>=height*2&&radius<height*ROW_ROUNDING;const label=rowLike?objc.call(view,'accessibilityLabel'):null;const search=typeof label==='string'&&label.toLowerCase().includes('search');const keep=rowLike&&!search&&wrapsChatInput(objc,view);const shape=sheet?radius:appleShape(width,height,radius,{filled:Boolean(fill)||Boolean(glass),search:search,keep:keep});if(shape===undefined){if(had)removeGlass(state,view,glass);return;}if(!glass){const effect=fill&&!sheet?tintedGlass(state,fill,highlight?HIGHLIGHT_TINT:FILL_TINT):plainGlass(state);if(!effect)return;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(glass,'setClipsToBounds:',true);objc.call(view,'insertSubview:atIndex:',glass,0);state.glassed.add(hashOf(objc,view));state.styled+=1;}else{objc.call(view,'sendSubviewToBack:',glass);}objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));const glassLayer=objc.call(glass,'layer');objc.call(glassLayer,'setCornerRadius:',shape);objc.call(glassLayer,'setCornerCurve:','continuous');if(highlight){objc.call(glassLayer,'setBorderWidth:',0.75);objc.call(glassLayer,'setBorderColor:',objc.call(objc.call(objc.getClass('UIColor'),'colorWithWhite:alpha:',1,0.18),'CGColor'));}const corners=cornersFor(state,shape);if(corners&&objc.respondsTo(glass,'setCornerConfiguration:'))objc.call(glass,'setCornerConfiguration:',corners);if(highlight&&fill){const trace=objc.call(objc.call(objc.call(objc.getClass('UIColor'),'colorWithCGColor:',fill),'colorWithAlphaComponent:',0.01),'CGColor');objc.call(layer,'setBackgroundColor:',trace);state.rows.add(hash);}else{objc.call(layer,'setBackgroundColor:',null);}objc.call(layer,'setCornerRadius:',shape);}catch(error){note(state,error);}finally{state.busy=false;}})",
+/** Gives one React Native view glass, takes it away, or leaves it, after React Native has finished updating it. */ var _worklet_1915995695564_init_data = {
+    code: "(function styleView_liveTs17(state,view){const{hashOf,DCD_BLUR,styleDiscordBlur,MIN_RADIUS,styleClippedSheet,sizeOf,glassOf,removeGlass,isRowHighlight,isPanel,isSheet,ROW_ROUNDING,wrapsChatInput,appleShape,tintedGlass,HIGHLIGHT_TINT,FILL_TINT,plainGlass,GLASS_TAG,FLEXIBLE_SIZE,cornersFor,note}=this.__closure;if(state.busy||!state.options.controls)return;state.busy=true;try{var _objc$call;const{objc:objc}=state;const radius=Number((_objc$call=objc.call(view,'valueForKeyPath:','layer.cornerRadius'))!==null&&_objc$call!==void 0?_objc$call:0);const had=state.glassed.has(hashOf(objc,view));if(objc.className(view)===DCD_BLUR){styleDiscordBlur(state,view);return;}if(radius<MIN_RADIUS&&!had){if(state.options.sheets)styleClippedSheet(state,view);return;}const layer=objc.call(view,'layer');if(!layer)return;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));const fill=objc.call(layer,'backgroundColor');let glass=had?glassOf(objc,view):null;const hash=hashOf(objc,view);if(state.rows.has(hash)){if(!fill){removeGlass(state,view,glass);state.rows.delete(hash);}return;}const highlight=Boolean(fill)&&!had&&(isRowHighlight(width,height,radius)||isPanel(width,height,radius));const sheet=Boolean(state.options.sheets)&&(Boolean(fill)||had)&&isSheet(width,height,radius);const rowLike=width>=height*2&&radius<height*ROW_ROUNDING;const label=rowLike?objc.call(view,'accessibilityLabel'):null;const search=typeof label==='string'&&label.toLowerCase().includes('search');const keep=rowLike&&!search&&wrapsChatInput(objc,view);const shape=sheet?radius:appleShape(width,height,radius,{filled:Boolean(fill)||Boolean(glass),search:search,keep:keep});if(shape===undefined){if(had)removeGlass(state,view,glass);return;}if(!glass){const effect=fill&&!sheet?tintedGlass(state,fill,highlight?HIGHLIGHT_TINT:FILL_TINT):plainGlass(state);if(!effect)return;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(glass,'setClipsToBounds:',true);objc.call(view,'insertSubview:atIndex:',glass,0);state.glassed.add(hashOf(objc,view));state.styled+=1;}else{objc.call(view,'sendSubviewToBack:',glass);}objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));const glassLayer=objc.call(glass,'layer');objc.call(glassLayer,'setCornerRadius:',shape);objc.call(glassLayer,'setCornerCurve:','continuous');if(highlight){objc.call(glassLayer,'setBorderWidth:',0.75);objc.call(glassLayer,'setBorderColor:',objc.call(objc.call(objc.getClass('UIColor'),'colorWithWhite:alpha:',1,0.18),'CGColor'));}const corners=cornersFor(state,shape);if(corners&&objc.respondsTo(glass,'setCornerConfiguration:'))objc.call(glass,'setCornerConfiguration:',corners);if(highlight&&fill){const trace=objc.call(objc.call(objc.call(objc.getClass('UIColor'),'colorWithCGColor:',fill),'colorWithAlphaComponent:',0.01),'CGColor');objc.call(layer,'setBackgroundColor:',trace);state.rows.add(hash);}else{objc.call(layer,'setBackgroundColor:',null);}objc.call(layer,'setCornerRadius:',shape);}catch(error){note(state,error);}finally{state.busy=false;}})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
@@ -1755,9 +1760,12 @@ var styleView = function() {
             // Read through key paths, which return plain numbers: most views stop here without holding a native handle.
             var radius = Number(objc.call(view, 'valueForKeyPath:', 'layer.cornerRadius') ?? 0);
             var had = state.glassed.has(hashOf(objc, view));
+            if (objc.className(view) === DCD_BLUR) {
+                styleDiscordBlur(state, view);
+                return;
+            }
             if (radius < MIN_RADIUS && !had) {
-                if (objc.className(view) === DCD_BLUR) styleDiscordBlur(state, view);
-                else if (state.options.sheets) styleClippedSheet(state, view);
+                if (state.options.sheets) styleClippedSheet(state, view);
                 return;
             }
             var layer = objc.call(view, 'layer');
@@ -1846,9 +1854,9 @@ var styleView = function() {
     };
     styleView.__closure = {
         hashOf,
-        MIN_RADIUS,
         DCD_BLUR,
         styleDiscordBlur,
+        MIN_RADIUS,
         styleClippedSheet,
         sizeOf,
         glassOf,
@@ -1868,8 +1876,8 @@ var styleView = function() {
         cornersFor,
         note
     };
-    styleView.__workletHash = 5610457734084;
-    styleView.__initData = _worklet_5610457734084_init_data;
+    styleView.__workletHash = 1915995695564;
+    styleView.__initData = _worklet_1915995695564_init_data;
     styleView.__stackDetails = _e;
     return styleView;
 }();
