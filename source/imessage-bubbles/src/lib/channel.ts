@@ -120,3 +120,15 @@ export async function bubbleReport(): Promise<string | undefined> {
 
 	return native.ui.call(bubbles.describeBubbles);
 }
+
+/** What the JS side knows about the open conversation, which needs no trip to the UI thread. */
+export function conversationReport(): string {
+	const channelId = SelectedChannelStore.getChannelId?.();
+	const messages = channelId ? MessageStore.getMessages?.(channelId)?.toArray?.() ?? [] : [];
+
+	return [
+		'# iMessage Bubbles (JS)',
+		`running ${native !== undefined ? "yes" : "no"} channel ${channelId ?? 'none'} messages ${messages.length}`,
+		`settings tint ${String(settings.ownTint ?? 'blue')} tight ${String(settings.tightGroups !== false)} times ${String(settings.centeredTimes !== false)} emoji ${String(settings.bigEmoji !== false)}`,
+	].join('\n');
+}

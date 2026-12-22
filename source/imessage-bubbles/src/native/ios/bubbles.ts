@@ -1392,7 +1392,7 @@ function describeTree(objc: NativeObjCBridge, root: NativeObjectHandle, lines: s
  * @description Describes the message rows on screen, for pasting to Claude when bubbles look wrong. Message text is left out.
  * @returns The report.
  */
-export function describeBubbles(): string {
+function describeBubblesUnsafe(): string {
 	'worklet';
 	const state = holder()[STATE_KEY];
 
@@ -1400,7 +1400,7 @@ export function describeBubbles(): string {
 
 	const { objc } = state;
 	const lines = [
-		'# iMessage Bubbles 2.4.0',
+		'# iMessage Bubbles 2.4.1',
 		`known ${state.known} dm ${state.dm} own ${state.own.size} hiddenNames ${state.hiddenNames.size} runs ${state.runStarts.size}/${state.runEnds.size} emoji ${state.emoji.size} times ${state.times.size}`,
 		`glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))}`,
 		...state.errors.map((error) => `error: ${error}`),
@@ -1433,6 +1433,15 @@ export function describeBubbles(): string {
 	}
 
 	return lines.join('\n');
+}
+
+export function describeBubbles(): string {
+	'worklet';
+	try {
+		return describeBubblesUnsafe();
+	} catch (error) {
+		return `native report failed: ${String(error)}`;
+	}
 }
 
 export default { describeBubbles, installBubbles, removeBubbles, setConversation };

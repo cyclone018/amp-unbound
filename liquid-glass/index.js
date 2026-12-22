@@ -1642,8 +1642,49 @@ var styleGradient = function() {
     styleGradient.__stackDetails = _e;
     return styleGradient;
 }();
-var _worklet_14053983322857_init_data = {
-    code: "(function walk_liveTs15(state,visit){const{listOf,MAX_WALK,SKIP_SUBTREES}=this.__closure;const{objc:objc}=state;const app=objc.call(objc.getClass('UIApplication'),'sharedApplication');const stack=listOf(objc,objc.call(app,'windows'));for(let visited=0;stack.length&&visited<MAX_WALK;visited++){var _objc$className;const view=stack.pop();const name=(_objc$className=objc.className(view))!==null&&_objc$className!==void 0?_objc$className:'';visit(view,name);if(!SKIP_SUBTREES.includes(name))stack.push(...listOf(objc,objc.call(view,'subviews')));}})",
+/** Discord's native clipping view, which rounds the rail's server icons, folders and its Messages button. */ var CLIP_VIEW = 'DiscordSwift.ClipView';
+/** Square clip views in this size range are rail icons; iOS draws app icons and buttons this size as circles. */ var RAIL_ICON = {
+    min: 32,
+    max: 64
+};
+/** Turns the rail's rounded-square icons and buttons (Messages, the selected server, folders) into circles. */ var _worklet_12251882290565_init_data = {
+    code: "(function roundClip_liveTs15(state,view){const{sizeOf,RAIL_ICON,note}=this.__closure;const{objc:objc}=state;try{const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));if(Math.abs(width-height)>=2||width<RAIL_ICON.min||width>RAIL_ICON.max)return;const layer=objc.call(view,'layer');const circle=width/2;if(Math.abs(Number(objc.call(view,'valueForKeyPath:','layer.cornerRadius'))-circle)<0.5)return;objc.call(layer,'setCornerRadius:',circle);objc.call(view,'setClipsToBounds:',true);state.circles+=1;}catch(error){note(state,error);}})",
+    location: "src/native/ios/live.ts",
+    version: "3.19.4"
+};
+var roundClip = function() {
+    var _e = [
+        new global.Error(),
+        -4,
+        -27
+    ];
+    var roundClip = function roundClip(state, view) {
+        var objc = state.objc;
+        try {
+            var _sizeOf = sizeOf(objc.call(view, 'bounds')), width = _sizeOf.width, height = _sizeOf.height;
+            if (Math.abs(width - height) >= 2 || width < RAIL_ICON.min || width > RAIL_ICON.max) return;
+            var layer = objc.call(view, 'layer');
+            var circle = width / 2;
+            if (Math.abs(Number(objc.call(view, 'valueForKeyPath:', 'layer.cornerRadius')) - circle) < 0.5) return;
+            objc.call(layer, 'setCornerRadius:', circle);
+            objc.call(view, 'setClipsToBounds:', true);
+            state.circles += 1;
+        } catch (error) {
+            note(state, error);
+        }
+    };
+    roundClip.__closure = {
+        sizeOf,
+        RAIL_ICON,
+        note
+    };
+    roundClip.__workletHash = 12251882290565;
+    roundClip.__initData = _worklet_12251882290565_init_data;
+    roundClip.__stackDetails = _e;
+    return roundClip;
+}();
+var _worklet_13969490760458_init_data = {
+    code: "(function walk_liveTs16(state,visit){const{listOf,MAX_WALK,SKIP_SUBTREES}=this.__closure;const{objc:objc}=state;const app=objc.call(objc.getClass('UIApplication'),'sharedApplication');const stack=listOf(objc,objc.call(app,'windows'));for(let visited=0;stack.length&&visited<MAX_WALK;visited++){var _objc$className;const view=stack.pop();const name=(_objc$className=objc.className(view))!==null&&_objc$className!==void 0?_objc$className:'';visit(view,name);if(!SKIP_SUBTREES.includes(name))stack.push(...listOf(objc,objc.call(view,'subviews')));}})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
@@ -1669,8 +1710,8 @@ var walk = function() {
         MAX_WALK,
         SKIP_SUBTREES
     };
-    walk.__workletHash = 14053983322857;
-    walk.__initData = _worklet_14053983322857_init_data;
+    walk.__workletHash = 13969490760458;
+    walk.__initData = _worklet_13969490760458_init_data;
     walk.__stackDetails = _e;
     return walk;
 }();
@@ -1679,15 +1720,15 @@ var walk = function() {
  * already on screen once.
  * @param scope The UI scope whose hooks go when the plugin stops.
  * @param options The glass style and what to apply it to.
- */ var _worklet_7296618553207_init_data = {
-    code: "(function installLiveGlass_liveTs16(scope,options){const{holder,STATE_KEY,styleView,hashOf,removeGlass,glassOf,note,styleGradient,convertBlur,walk}=this.__closure;const objc=scope.objc;if(!objc||!objc.getClass('UIGlassEffect'))return;const state={objc:objc,options:options,plain:null,corners:new Map(),glassed:new Set(),busy:false,styled:0,blurs:0,errors:[]};holder()[STATE_KEY]=state;if(options.controls){objc.hook('RCTViewComponentView','finalizeUpdates:',{after:function({self:self}){return styleView(state,self);}});objc.hook('RCTViewComponentView','prepareForRecycle',{after:function({self:self}){try{if(state.glassed.has(hashOf(objc,self)))removeGlass(state,self,glassOf(objc,self));}catch(error){note(state,error);}}});}if(options.controls&&objc.getClass('RNLinearGradient')){objc.hook('RNLinearGradient','layoutSubviews',{after:function({self:self}){return styleGradient(state,self);}});}if(options.blur){objc.hook('UIVisualEffectView','didMoveToWindow',{after:function({self:self}){return convertBlur(state,self);}});}walk(state,function(view,name){if(name==='RCTViewComponentView')styleView(state,view);else if(name==='RNLinearGradient')styleGradient(state,view);else if(name==='UIVisualEffectView')convertBlur(state,view);});})",
+ */ var _worklet_10115585153436_init_data = {
+    code: "(function installLiveGlass_liveTs17(scope,options){const{holder,STATE_KEY,styleView,hashOf,removeGlass,glassOf,note,styleGradient,CLIP_VIEW,roundClip,convertBlur,walk}=this.__closure;const objc=scope.objc;if(!objc||!objc.getClass('UIGlassEffect'))return;const state={objc:objc,options:options,plain:null,corners:new Map(),glassed:new Set(),busy:false,styled:0,blurs:0,circles:0,errors:[]};holder()[STATE_KEY]=state;if(options.controls){objc.hook('RCTViewComponentView','finalizeUpdates:',{after:function({self:self}){return styleView(state,self);}});objc.hook('RCTViewComponentView','prepareForRecycle',{after:function({self:self}){try{if(state.glassed.has(hashOf(objc,self)))removeGlass(state,self,glassOf(objc,self));}catch(error){note(state,error);}}});}if(options.controls&&objc.getClass('RNLinearGradient')){objc.hook('RNLinearGradient','layoutSubviews',{after:function({self:self}){return styleGradient(state,self);}});}if(options.controls&&objc.getClass(CLIP_VIEW)){objc.hook(CLIP_VIEW,'layoutSubviews',{after:function({self:self}){return roundClip(state,self);}});}if(options.blur){objc.hook('UIVisualEffectView','didMoveToWindow',{after:function({self:self}){return convertBlur(state,self);}});}walk(state,function(view,name){if(name==='RCTViewComponentView')styleView(state,view);else if(name==='RNLinearGradient')styleGradient(state,view);else if(name==='UIVisualEffectView')convertBlur(state,view);else if(name===CLIP_VIEW&&options.controls)roundClip(state,view);});})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
 var installLiveGlass = function() {
     var _e = [
         new global.Error(),
-        -11,
+        -13,
         -27
     ];
     var installLiveGlass = function installLiveGlass(scope, options) {
@@ -1702,6 +1743,7 @@ var installLiveGlass = function() {
             busy: false,
             styled: 0,
             blurs: 0,
+            circles: 0,
             errors: []
         };
         holder()[STATE_KEY] = state;
@@ -1731,6 +1773,14 @@ var installLiveGlass = function() {
                 }
             });
         }
+        if (options.controls && objc.getClass(CLIP_VIEW)) {
+            objc.hook(CLIP_VIEW, 'layoutSubviews', {
+                after: (param)=>{
+                    var self = param.self;
+                    return roundClip(state, self);
+                }
+            });
+        }
         if (options.blur) {
             objc.hook('UIVisualEffectView', 'didMoveToWindow', {
                 after: (param)=>{
@@ -1743,6 +1793,7 @@ var installLiveGlass = function() {
             if (name === 'RCTViewComponentView') styleView(state, view);
             else if (name === 'RNLinearGradient') styleGradient(state, view);
             else if (name === 'UIVisualEffectView') convertBlur(state, view);
+            else if (name === CLIP_VIEW && options.controls) roundClip(state, view);
         });
     };
     installLiveGlass.__closure = {
@@ -1754,18 +1805,20 @@ var installLiveGlass = function() {
         glassOf,
         note,
         styleGradient,
+        CLIP_VIEW,
+        roundClip,
         convertBlur,
         walk
     };
-    installLiveGlass.__workletHash = 7296618553207;
-    installLiveGlass.__initData = _worklet_7296618553207_init_data;
+    installLiveGlass.__workletHash = 10115585153436;
+    installLiveGlass.__initData = _worklet_10115585153436_init_data;
     installLiveGlass.__stackDetails = _e;
     return installLiveGlass;
 }();
 /**
  * @description Takes every glass view this plugin added back out, when it stops.
- */ var _worklet_9501975349703_init_data = {
-    code: "(function removeLiveGlass_liveTs17(){const{holder,STATE_KEY,walk,GLASS_TAG}=this.__closure;const state=holder()[STATE_KEY];if(!state)return;const{objc:objc}=state;walk(state,function(view){if(Number(objc.call(view,'tag'))!==GLASS_TAG)return;const parent=objc.call(view,'superview');objc.call(view,'removeFromSuperview');if(parent&&objc.respondsTo(parent,'invalidateLayer'))objc.call(parent,'invalidateLayer');});holder()[STATE_KEY]=undefined;})",
+ */ var _worklet_15910642112648_init_data = {
+    code: "(function removeLiveGlass_liveTs18(){const{holder,STATE_KEY,walk,GLASS_TAG}=this.__closure;const state=holder()[STATE_KEY];if(!state)return;const{objc:objc}=state;walk(state,function(view){if(Number(objc.call(view,'tag'))!==GLASS_TAG)return;const parent=objc.call(view,'superview');objc.call(view,'removeFromSuperview');if(parent&&objc.respondsTo(parent,'invalidateLayer'))objc.call(parent,'invalidateLayer');});holder()[STATE_KEY]=undefined;})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
@@ -1793,15 +1846,15 @@ var removeLiveGlass = function() {
         walk,
         GLASS_TAG
     };
-    removeLiveGlass.__workletHash = 9501975349703;
-    removeLiveGlass.__initData = _worklet_9501975349703_init_data;
+    removeLiveGlass.__workletHash = 15910642112648;
+    removeLiveGlass.__initData = _worklet_15910642112648_init_data;
     removeLiveGlass.__stackDetails = _e;
     return removeLiveGlass;
 }();
 /**
  * @description Reports what the live glass has done, for the layout report.
- */ var _worklet_10736447595520_init_data = {
-    code: "(function describeLiveGlass_liveTs18(){const{holder,STATE_KEY}=this.__closure;const state=holder()[STATE_KEY];if(!state)return'live glass: not running';return[\"live glass: styled \"+state.styled+\", with glass now \"+state.glassed.size+\", blurs \"+state.blurs,...state.errors.map(function(error){return\"live error: \"+error;})].join('\\n');})",
+ */ var _worklet_16679863436340_init_data = {
+    code: "(function describeLiveGlass_liveTs19(){const{holder,STATE_KEY}=this.__closure;const state=holder()[STATE_KEY];if(!state)return'live glass: not running';return[\"live glass: styled \"+state.styled+\", with glass now \"+state.glassed.size+\", blurs \"+state.blurs+\", circles \"+state.circles,...state.errors.map(function(error){return\"live error: \"+error;})].join('\\n');})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
@@ -1815,7 +1868,7 @@ var describeLiveGlass = function() {
         var state = holder()[STATE_KEY];
         if (!state) return 'live glass: not running';
         return [
-            `live glass: styled ${state.styled}, with glass now ${state.glassed.size}, blurs ${state.blurs}`,
+            `live glass: styled ${state.styled}, with glass now ${state.glassed.size}, blurs ${state.blurs}, circles ${state.circles}`,
             ...state.errors.map((error)=>`live error: ${error}`)
         ].join('\n');
     };
@@ -1823,8 +1876,8 @@ var describeLiveGlass = function() {
         holder,
         STATE_KEY
     };
-    describeLiveGlass.__workletHash = 10736447595520;
-    describeLiveGlass.__initData = _worklet_10736447595520_init_data;
+    describeLiveGlass.__workletHash = 16679863436340;
+    describeLiveGlass.__initData = _worklet_16679863436340_init_data;
     describeLiveGlass.__stackDetails = _e;
     return describeLiveGlass;
 }();
