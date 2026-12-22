@@ -1647,15 +1647,15 @@ var styleGradient = function() {
     min: 32,
     max: 64
 };
-/** Turns the rail's rounded-square icons and buttons (Messages, the selected server, folders) into circles. */ var _worklet_12251882290565_init_data = {
-    code: "(function roundClip_liveTs15(state,view){const{sizeOf,RAIL_ICON,note}=this.__closure;const{objc:objc}=state;try{const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));if(Math.abs(width-height)>=2||width<RAIL_ICON.min||width>RAIL_ICON.max)return;const layer=objc.call(view,'layer');const circle=width/2;if(Math.abs(Number(objc.call(view,'valueForKeyPath:','layer.cornerRadius'))-circle)<0.5)return;objc.call(layer,'setCornerRadius:',circle);objc.call(view,'setClipsToBounds:',true);state.circles+=1;}catch(error){note(state,error);}})",
+/** Turns the rail's rounded-square icons and buttons (Messages, the selected server, folders) into circles. */ var _worklet_3634271384470_init_data = {
+    code: "(function roundClip_liveTs15(state,view){const{sizeOf,RAIL_ICON,glassOf,plainGlass,GLASS_TAG,FLEXIBLE_SIZE,note}=this.__closure;const{objc:objc}=state;try{const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));if(Math.abs(width-height)>=2||width<RAIL_ICON.min||width>RAIL_ICON.max)return;const layer=objc.call(view,'layer');const circle=width/2;if(Math.abs(Number(objc.call(view,'valueForKeyPath:','layer.cornerRadius'))-circle)<0.5)return;objc.call(layer,'setCornerRadius:',circle);objc.call(view,'setClipsToBounds:',true);state.circles+=1;const parent=objc.call(view,'superview');if(glassOf(objc,view)||parent&&glassOf(objc,parent))return;const effect=plainGlass(state);if(!effect)return;const glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));objc.call(view,'insertSubview:atIndex:',glass,0);}catch(error){note(state,error);}})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
 var roundClip = function() {
     var _e = [
         new global.Error(),
-        -4,
+        -8,
         -27
     ];
     var roundClip = function roundClip(state, view) {
@@ -1669,6 +1669,28 @@ var roundClip = function() {
             objc.call(layer, 'setCornerRadius:', circle);
             objc.call(view, 'setClipsToBounds:', true);
             state.circles += 1;
+            // Buttons with only an icon (Messages, Friends) get a glass circle behind it, like the server icons' glass.
+            var parent = objc.call(view, 'superview');
+            if (glassOf(objc, view) || parent && glassOf(objc, parent)) return;
+            var effect = plainGlass(state);
+            if (!effect) return;
+            var glass = objc.create('UIVisualEffectView', 'initWithEffect:', [
+                effect
+            ]);
+            objc.call(glass, 'setTag:', GLASS_TAG);
+            objc.call(glass, 'setUserInteractionEnabled:', false);
+            objc.call(glass, 'setAutoresizingMask:', FLEXIBLE_SIZE);
+            objc.call(glass, 'setFrame:', objc.struct('CGRect', {
+                origin: {
+                    x: 0,
+                    y: 0
+                },
+                size: {
+                    width,
+                    height
+                }
+            }));
+            objc.call(view, 'insertSubview:atIndex:', glass, 0);
         } catch (error) {
             note(state, error);
         }
@@ -1676,10 +1698,14 @@ var roundClip = function() {
     roundClip.__closure = {
         sizeOf,
         RAIL_ICON,
+        glassOf,
+        plainGlass,
+        GLASS_TAG,
+        FLEXIBLE_SIZE,
         note
     };
-    roundClip.__workletHash = 12251882290565;
-    roundClip.__initData = _worklet_12251882290565_init_data;
+    roundClip.__workletHash = 3634271384470;
+    roundClip.__initData = _worklet_3634271384470_init_data;
     roundClip.__stackDetails = _e;
     return roundClip;
 }();
