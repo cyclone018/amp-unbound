@@ -167,16 +167,112 @@ function SettingsPanel() {
     if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _array_like_to_array(o, minLen);
 }function _sliced_to_array(arr, i) {
     return _array_with_holes(arr) || _iterable_to_array_limit(arr, i) || _unsupported_iterable_to_array(arr, i) || _non_iterable_rest();
-}/** UIGlassEffectStyle values. */ var GLASS_STYLE = {
+}/**
+ * Which views become glass, and how round. Pure, so it runs on the UI thread inside hooks and in tests alike.
+ */ /** Bigger than any control: a rounded view this wide is a screen-sized panel. */ var MAX_CONTROL_WIDTH = 520;
+/** Taller than any control or card: a view this tall is a sheet or panel, whose content glass would hide. */ var MAX_CONTROL_HEIGHT = 260;
+/** A view needs this much rounding, relative to its shorter side, to read as a pill, button or card. */ var MIN_ROUNDING = 0.2;
+/** Square views up to this size are icons and avatars (profile avatars are 92 pt), which glass would ring with an edge. */ var MAX_ICON_SIZE = 128;
+/** A view at least this wide that is only slightly rounded is a list row (channels, DMs, settings), not a control. */ var MIN_ROW_WIDTH = 250;
+/** Rows round their corners by less than this share of their height; pills, buttons and fields round more. */ var ROW_ROUNDING$1 = 0.3;
+/** Whether a rounded view reads as a control or card that should be glass. Icons, avatars and list rows never do. */ var _worklet_7358963294187_init_data = {
+    code: "(function isGlassShape_shapeTs1(width,height,radius,keep=false){const{MAX_ICON_SIZE,MIN_ROW_WIDTH,ROW_ROUNDING,MAX_CONTROL_WIDTH,MAX_CONTROL_HEIGHT,MIN_ROUNDING}=this.__closure;const short=Math.min(width,height);const isIcon=Math.abs(width-height)<6&&width<=MAX_ICON_SIZE;const isRow=!keep&&width>=MIN_ROW_WIDTH&&radius<height*ROW_ROUNDING;return!isIcon&&!isRow&&short>=24&&width<=MAX_CONTROL_WIDTH&&height<=MAX_CONTROL_HEIGHT&&radius>=8&&radius>=short*MIN_ROUNDING;})",
+    location: "src/native/ios/shape.ts",
+    version: "3.19.4"
+};
+var isGlassShape = function() {
+    var _e = [
+        new global.Error(),
+        -7,
+        -27
+    ];
+    var isGlassShape = function isGlassShape(width, height, radius) {
+        var keep = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : false;
+        var short = Math.min(width, height);
+        var isIcon = Math.abs(width - height) < 6 && width <= MAX_ICON_SIZE;
+        var isRow = !keep && width >= MIN_ROW_WIDTH && radius < height * ROW_ROUNDING$1;
+        return !isIcon && !isRow && short >= 24 && width <= MAX_CONTROL_WIDTH && height <= MAX_CONTROL_HEIGHT && radius >= 8 && radius >= short * MIN_ROUNDING;
+    };
+    isGlassShape.__closure = {
+        MAX_ICON_SIZE,
+        MIN_ROW_WIDTH,
+        ROW_ROUNDING: ROW_ROUNDING$1,
+        MAX_CONTROL_WIDTH,
+        MAX_CONTROL_HEIGHT,
+        MIN_ROUNDING
+    };
+    isGlassShape.__workletHash = 7358963294187;
+    isGlassShape.__initData = _worklet_7358963294187_init_data;
+    isGlassShape.__stackDetails = _e;
+    return isGlassShape;
+}();
+/** Small square buttons (members, search, +) up to this size become glass circles, as iOS draws them. */ var MIN_BUTTON = 24;
+var MAX_BUTTON = 60;
+/** Controls up to this tall and at least this much wider than tall become capsules. */ var MAX_CAPSULE_HEIGHT = 80;
+var CAPSULE_RATIO = 1.6;
+/** The bar with your avatar and name at the bottom of the server list: wide, a little taller than a row, rounded. */ var PANEL = {
+    minWidth: 280,
+    minHeight: 48,
+    maxHeight: 80,
+    minRadius: 12
+};
+/**
+ * Filled, rounded cards inset from the screen's edges, such as settings groups and profile panels, of any height.
+ * Full-width page backgrounds are wider and stay as they are.
+ */ var CARD = {
+    minWidth: 160,
+    maxWidth: 390,
+    minHeight: 40,
+    minRadius: 10
+};
+/**
+ * @description Decides whether a view becomes glass and how round, the way iOS draws controls: small square buttons
+ * become circles, short wide controls and search fields become capsules, larger cards keep their own rounding.
+ * @returns The corner radius for the glass, or `undefined` when the view stays as it is.
+ */ var _worklet_12307661625291_init_data = {
+    code: "(function appleShape_shapeTs2(width,height,radius,{filled=false,search=false,keep=false}={}){const{MAX_CAPSULE_HEIGHT,CAPSULE_RATIO,MIN_BUTTON,MAX_BUTTON,MAX_CONTROL_WIDTH,PANEL,CARD,isGlassShape}=this.__closure;const square=Math.abs(width-height)<6;const capsule=height<=MAX_CAPSULE_HEIGHT&&width>=height*CAPSULE_RATIO;if(square&&filled&&width>=MIN_BUTTON&&width<=MAX_BUTTON)return width/2;if(search&&filled&&height>=MIN_BUTTON&&height<=MAX_BUTTON&&width<=MAX_CONTROL_WIDTH)return height/2;const panel=filled&&width>=PANEL.minWidth&&width<=MAX_CONTROL_WIDTH&&height>=PANEL.minHeight&&height<=PANEL.maxHeight&&radius>=PANEL.minRadius;const card=filled&&width>=CARD.minWidth&&width<=CARD.maxWidth&&height>=CARD.minHeight&&radius>=CARD.minRadius;const row=false;const control=isGlassShape(width,height,radius,keep);if(!panel&&!card&&!row&&!control)return undefined;return(panel||control)&&capsule?height/2:radius;})",
+    location: "src/native/ios/shape.ts",
+    version: "3.19.4"
+};
+var appleShape = function() {
+    var _e = [
+        new global.Error(),
+        -9,
+        -27
+    ];
+    var appleShape = function appleShape(width, height, radius) {
+        var _ref = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : {}, _ref_filled = _ref.filled, filled = _ref_filled === void 0 ? false : _ref_filled, _ref_search = _ref.search, search = _ref_search === void 0 ? false : _ref_search, _ref_keep = _ref.keep, keep = _ref_keep === void 0 ? false : _ref_keep;
+        var square = Math.abs(width - height) < 6;
+        var capsule = height <= MAX_CAPSULE_HEIGHT && width >= height * CAPSULE_RATIO;
+        if (square && filled && width >= MIN_BUTTON && width <= MAX_BUTTON) return width / 2;
+        if (search && filled && height >= MIN_BUTTON && height <= MAX_BUTTON && width <= MAX_CONTROL_WIDTH) return height / 2;
+        var panel = filled && width >= PANEL.minWidth && width <= MAX_CONTROL_WIDTH && height >= PANEL.minHeight && height <= PANEL.maxHeight && radius >= PANEL.minRadius;
+        var card = filled && width >= CARD.minWidth && width <= CARD.maxWidth && height >= CARD.minHeight && radius >= CARD.minRadius;
+        var control = isGlassShape(width, height, radius, keep);
+        if (!panel && !card && true && !control) return undefined;
+        // Controls and the profile bar become capsules; cards and selection highlights keep their rounded rectangle.
+        return (panel || control) && capsule ? height / 2 : radius;
+    };
+    appleShape.__closure = {
+        MAX_CAPSULE_HEIGHT,
+        CAPSULE_RATIO,
+        MIN_BUTTON,
+        MAX_BUTTON,
+        MAX_CONTROL_WIDTH,
+        PANEL,
+        CARD,
+        isGlassShape
+    };
+    appleShape.__workletHash = 12307661625291;
+    appleShape.__initData = _worklet_12307661625291_init_data;
+    appleShape.__stackDetails = _e;
+    return appleShape;
+}();/** UIGlassEffectStyle values. */ var GLASS_STYLE = {
     regular: 0,
     clear: 1
 };
 /** Tags the glass views the plugin adds behind controls, so a scan finds and removes them again. */ var CONTROL_GLASS_TAG = 0x61a55;
-/** Bigger than any control: a rounded view this wide is a screen-sized panel. */ var MAX_CONTROL_WIDTH = 520;
-/** Taller than any control or card: a view this tall is a sheet or panel, whose content glass would hide. */ var MAX_CONTROL_HEIGHT = 260;
-/** A view needs this much rounding, relative to its shorter side, to read as a pill, button or card. */ var MIN_ROUNDING = 0.2;
-/** Square views up to this size are icons and avatars (profile avatars are 92 pt), which glass would ring with an edge. */ var MAX_ICON_SIZE = 128;
-/** `UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight`. */ var FLEXIBLE_SIZE = 18;
+/** `UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight`. */ var FLEXIBLE_SIZE$1 = 18;
 var SEARCH = {
     maxDepth: 128,
     maxVisited: 8192,
@@ -211,11 +307,11 @@ function ref(index) {
     return value;
 }
 var isRef = (value)=>typeof value === 'object' && value !== null && refs.has(value);
-/** The bridge returns an `NSArray` as a JS array or as a handle; this gives a JS array either way. */ function listOf(objc, value) {
+/** The bridge returns an `NSArray` as a JS array or as a handle; this gives a JS array either way. */ function listOf$1(objc, value) {
     var list = Array.isArray(value) ? value : isHandle(value) ? objc.array(value) : [];
     return list.filter(isHandle);
 }
-/** Reads a `CGRect`'s size; the bridge may box the rect, and its `size`, in a `value`. */ function sizeOf(raw) {
+/** Reads a `CGRect`'s size; the bridge may box the rect, and its `size`, in a `value`. */ function sizeOf$1(raw) {
     var boxed = raw;
     var rect = boxed?.value ?? boxed ?? {};
     var size = rect.size?.value ?? rect.size;
@@ -229,51 +325,6 @@ function chunks(items, size) {
     var out = [];
     for(var i = 0; i < items.length; i += size)out.push(items.slice(i, i + size));
     return out;
-}
-/** A view at least this wide that is only slightly rounded is a list row (channels, DMs, settings), not a control. */ var MIN_ROW_WIDTH = 250;
-/** Rows round their corners by less than this share of their height; pills, buttons and fields round more. */ var ROW_ROUNDING = 0.3;
-/** Whether a rounded view reads as a control or card that should be glass. Icons, avatars and list rows never do. */ function isGlassShape(width, height, radius) {
-    var keep = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : false;
-    var short = Math.min(width, height);
-    var isIcon = Math.abs(width - height) < 6 && width <= MAX_ICON_SIZE;
-    var isRow = !keep && width >= MIN_ROW_WIDTH && radius < height * ROW_ROUNDING;
-    return !isIcon && !isRow && short >= 24 && width <= MAX_CONTROL_WIDTH && height <= MAX_CONTROL_HEIGHT && radius >= 8 && radius >= short * MIN_ROUNDING;
-}
-/** Small square buttons (members, search, +) up to this size become glass circles, as iOS draws them. */ var MIN_BUTTON = 24;
-var MAX_BUTTON = 60;
-/** Controls up to this tall and at least this much wider than tall become capsules. */ var MAX_CAPSULE_HEIGHT = 80;
-var CAPSULE_RATIO = 1.6;
-/** The bar with your avatar and name at the bottom of the server list: wide, a little taller than a row, rounded. */ var PANEL = {
-    minWidth: 280,
-    minHeight: 48,
-    maxHeight: 80,
-    minRadius: 12
-};
-/**
- * Filled, rounded cards inset from the screen's edges, such as settings groups and profile panels, of any height.
- * Full-width page backgrounds are wider and stay as they are.
- */ var CARD = {
-    minWidth: 160,
-    maxWidth: 390,
-    minHeight: 40,
-    minRadius: 10
-};
-/**
- * @description Decides whether a view becomes glass and how round, the way iOS draws controls: small square buttons
- * become circles, short wide controls and search fields become capsules, larger cards keep their own rounding.
- * @returns The corner radius for the glass, or `undefined` when the view stays as it is.
- */ function appleShape(width, height, radius) {
-    var _ref = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : {}, _ref_filled = _ref.filled, filled = _ref_filled === void 0 ? false : _ref_filled, _ref_search = _ref.search, search = _ref_search === void 0 ? false : _ref_search, _ref_keep = _ref.keep, keep = _ref_keep === void 0 ? false : _ref_keep;
-    var square = Math.abs(width - height) < 6;
-    var capsule = height <= MAX_CAPSULE_HEIGHT && width >= height * CAPSULE_RATIO;
-    if (square && filled && width >= MIN_BUTTON && width <= MAX_BUTTON) return width / 2;
-    if (search && filled && height >= MIN_BUTTON && height <= MAX_BUTTON && width <= MAX_CONTROL_WIDTH) return height / 2;
-    var panel = filled && width >= PANEL.minWidth && width <= MAX_CONTROL_WIDTH && height >= PANEL.minHeight && height <= PANEL.maxHeight && radius >= PANEL.minRadius;
-    var card = filled && width >= CARD.minWidth && width <= CARD.maxWidth && height >= CARD.minHeight && radius >= CARD.minRadius;
-    var control = isGlassShape(width, height, radius, keep);
-    if (!panel && !card && true && !control) return undefined;
-    // Controls and the profile bar become capsules; cards and selection highlights keep their rounded rectangle.
-    return (panel || control) && capsule ? height / 2 : radius;
 }
 /** Shifts a step's references by `offset`, for a unit placed `offset` steps into a batch. */ function shifted(step, offset) {
     var move = (value)=>isRef(value) ? ref(value.$nativeBatchResult + offset) : value;
@@ -342,7 +393,7 @@ var CAPSULE_RATIO = 1.6;
     'UIVisualEffectView',
     'UIDimmingView'
 ]);
-/** Most views one scan walks, so a huge screen can't make a scan slow. */ var MAX_WALK = 6000;
+/** Most views one scan walks, so a huge screen can't make a scan slow. */ var MAX_WALK$1 = 6000;
 /** @returns Every window of Discord's, toasts and sheets included. */ async function allWindows(objc) {
     var UIApplication = objc.getClass('UIApplication');
     if (!UIApplication) return [];
@@ -358,7 +409,7 @@ var CAPSULE_RATIO = 1.6;
             args: []
         }
     ]), 2), windows = _ref[1];
-    return listOf(objc, windows);
+    return listOf$1(objc, windows);
 }
 /**
  * @description Walks the whole view tree breadth first, one batch of `subviews` calls per 64 views, and collects every
@@ -376,7 +427,7 @@ async function reactViews(objc, roots) {
                     args: []
                 })));
             lists.forEach((list, i)=>{
-                for (var child of listOf(objc, list)){
+                for (var child of listOf$1(objc, list)){
                     var name = objc.className(child);
                     if (!name) continue;
                     if (KEEP_ANCESTORS_OF.has(name)) {
@@ -408,7 +459,7 @@ async function reactViews(objc, roots) {
         }));
     var keep = new Set();
     var frontier = nodes.map((_, i)=>i);
-    while(frontier.length && nodes.length < MAX_WALK)await _loop();
+    while(frontier.length && nodes.length < MAX_WALK$1)await _loop();
     scanStats.walked = nodes.length;
     return {
         views: nodes.filter((node)=>node.name === 'RCTViewComponentView').map((node)=>node.view),
@@ -454,7 +505,7 @@ async function reactViews(objc, roots) {
  * @description Glass ignores `layer.cornerRadius`; iOS 26 shapes it with `cornerConfiguration`. Builds one for a radius.
  * @returns The configuration, or `undefined` when this iOS has none.
  */ var cornerCache = new Map();
-function cornersFor(objc, radius) {
+function cornersFor$1(objc, radius) {
     var key = Math.round(radius * 2) / 2;
     if (!cornerCache.has(key)) cornerCache.set(key, makeCorners(objc, key));
     return cornerCache.get(key);
@@ -469,7 +520,7 @@ function makeCorners(objc, radius) {
     return isHandle(configuration) ? configuration : undefined;
 }
 /** The steps that give glass its shape: the corner configuration glass reads, and the layer radius as a fallback. */ function shapeSteps(objc, target, radius) {
-    var corners = cornersFor(objc, radius);
+    var corners = cornersFor$1(objc, radius);
     var at = (index)=>ref(index);
     // The glass view's own layer is rounded and clipped too, since a parent that doesn't clip would show square glass.
     var steps = (base)=>[
@@ -519,7 +570,7 @@ function makeCorners(objc, radius) {
             args: step.args
         }));
 }
-/** How much of a view's own fill colour its glass keeps: a blue button stays blue glass, a grey card grey glass. */ var FILL_TINT = 0.7;
+/** How much of a view's own fill colour its glass keeps: a blue button stays blue glass, a grey card grey glass. */ var FILL_TINT$1 = 0.7;
 /**
  * @description The steps that put new glass tinted with the view's own fill behind it, so coloured buttons keep their
  * colour as glass.
@@ -546,7 +597,7 @@ function makeCorners(objc, radius) {
             target: ref(1),
             selector: 'colorWithAlphaComponent:',
             args: [
-                FILL_TINT
+                FILL_TINT$1
             ]
         },
         {
@@ -592,7 +643,7 @@ function makeCorners(objc, radius) {
             target: ref(1),
             selector: 'setAutoresizingMask:',
             args: [
-                FLEXIBLE_SIZE
+                FLEXIBLE_SIZE$1
             ]
         },
         {
@@ -674,7 +725,7 @@ function makeCorners(objc, radius) {
                 }
             ]));
         group.forEach((view, i)=>{
-            var _sizeOf = sizeOf(results[i * READS]), width = _sizeOf.width, height = _sizeOf.height;
+            var _sizeOf = sizeOf$1(results[i * READS]), width = _sizeOf.width, height = _sizeOf.height;
             var layer = results[i * READS + 1];
             var radius = Number(results[i * READS + 2] ?? 0);
             // A view that has glass had its fill cleared by it, so it still counts as filled.
@@ -828,7 +879,7 @@ function makeCorners(objc, radius) {
                 ]));
             var staleIndexes = group.map((_, i)=>i).filter((i)=>{
                 if (Number(results[i * 5]) !== CONTROL_GLASS_TAG) return false;
-                var _sizeOf = sizeOf(results[i * 5 + 2]), width = _sizeOf.width, height = _sizeOf.height;
+                var _sizeOf = sizeOf$1(results[i * 5 + 2]), width = _sizeOf.width, height = _sizeOf.height;
                 // The lenient rule: the scan decides rows itself, so only glass whose host stopped being a rounded control goes.
                 // A host that has glass lost its fill to it, so it counts as filled.
                 return appleShape(width, height, Number(results[i * 5 + 4] ?? 0), {
@@ -979,7 +1030,7 @@ function makeCorners(objc, radius) {
                 }
             ]));
         group.forEach((node, i)=>{
-            var _sizeOf = sizeOf(results[i * READS]), width = _sizeOf.width, height = _sizeOf.height;
+            var _sizeOf = sizeOf$1(results[i * READS]), width = _sizeOf.width, height = _sizeOf.height;
             var radius = Number(results[i * READS + 2] ?? 0);
             var filled = Boolean(results[i * READS + 3]);
             var glassed = isHandle(results[i * READS + 4]);
@@ -1055,7 +1106,631 @@ function makeCorners(objc, radius) {
         lines.push(`${objc.className(view)} [${isHandle(effect) ? objc.className(effect) : 'none'}] < ${names}`);
     }
     return lines.join('\n');
-}var ios=/*#__PURE__*/Object.freeze({__proto__:null,addGlassUnit:addGlassUnit,appleShape:appleShape,describeCandidates:describeCandidates,describeLayout:describeLayout,isGlassShape:isGlassShape,keyWindow:keyWindow,makeGlass:makeGlass,packUnits:packUnits,removeControlGlass:removeControlGlass,scanStats:scanStats,shapeSteps:shapeSteps,sizeOf:sizeOf,startGlass:startGlass$1,tintedGlassUnit:tintedGlassUnit});/** Liquid Glass; iOS only. */ var glass = unbound.native.definePlatform({
+}var ios$1=/*#__PURE__*/Object.freeze({__proto__:null,addGlassUnit:addGlassUnit,appleShape:appleShape,describeCandidates:describeCandidates,describeLayout:describeLayout,isGlassShape:isGlassShape,keyWindow:keyWindow,makeGlass:makeGlass,packUnits:packUnits,removeControlGlass:removeControlGlass,scanStats:scanStats,shapeSteps:shapeSteps,sizeOf:sizeOf$1,startGlass:startGlass$1,tintedGlassUnit:tintedGlassUnit});/** Liquid Glass; iOS only. */ var glass = unbound.native.definePlatform({
+    ios: ios$1
+});/**
+ * Liquid Glass applied as Discord draws, on the UI thread: each React Native view is styled the moment React Native
+ * finishes updating it, and each blur when it appears, so nothing polls the screen and nothing flickers.
+ */ var STATE_KEY = '__abyssalLiquidGlassLive';
+/** The tag on the glass views the plugin adds; the same tag the one-off cleanup looks for. */ var GLASS_TAG = 0x61a55;
+/** `UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight`. */ var FLEXIBLE_SIZE = 18;
+/** How much of a view's own fill its glass keeps, so a blue button stays blue glass. */ var FILL_TINT = 0.7;
+/** Views less rounded than this never get glass, so most views are passed over after two cheap reads. */ var MIN_RADIUS = 6;
+/** Rows round by less than this share of their height; only those need the chat-box check. */ var ROW_ROUNDING = 0.3;
+var PROTECTED = [
+    'spoiler',
+    'obscure',
+    'sensitive',
+    'explicit',
+    'nsfw'
+];
+/** The message box: its wide, square-cornered wrappers still get glass. */ var CHAT_INPUT = 'DCDChatInputComponentView';
+var MAX_WALK = 8000;
+var _worklet_9303218309849_init_data = {
+    code: "(function holder_liveTs1(){return globalThis;})",
+    location: "src/native/ios/live.ts",
+    version: "3.19.4"
+};
+var holder = function() {
+    var _e = [
+        new global.Error(),
+        1,
+        -27
+    ];
+    var holder = function holder() {
+        return globalThis;
+    };
+    holder.__closure = {};
+    holder.__workletHash = 9303218309849;
+    holder.__initData = _worklet_9303218309849_init_data;
+    holder.__stackDetails = _e;
+    return holder;
+}();
+var _worklet_14236720197444_init_data = {
+    code: "(function sizeOf_liveTs2(raw){var _value$size,_size$width,_size$height;let value=raw;for(let step=0;step<3&&value&&value.value&&typeof value.value==='object';step++)value=value.value;let size=(_value$size=value===null||value===void 0?void 0:value.size)!==null&&_value$size!==void 0?_value$size:value;for(let step=0;step<3&&size&&size.value&&typeof size.value==='object';step++)size=size.value;return{width:Number((_size$width=size===null||size===void 0?void 0:size.width)!==null&&_size$width!==void 0?_size$width:0),height:Number((_size$height=size===null||size===void 0?void 0:size.height)!==null&&_size$height!==void 0?_size$height:0)};})",
+    location: "src/native/ios/live.ts",
+    version: "3.19.4"
+};
+var sizeOf = function() {
+    var _e = [
+        new global.Error(),
+        1,
+        -27
+    ];
+    var sizeOf = function sizeOf(raw) {
+        var value = raw;
+        for(var step = 0; step < 3 && value && value.value && typeof value.value === 'object'; step++)value = value.value;
+        var size = value?.size ?? value;
+        for(var step1 = 0; step1 < 3 && size && size.value && typeof size.value === 'object'; step1++)size = size.value;
+        return {
+            width: Number(size?.width ?? 0),
+            height: Number(size?.height ?? 0)
+        };
+    };
+    sizeOf.__closure = {};
+    sizeOf.__workletHash = 14236720197444;
+    sizeOf.__initData = _worklet_14236720197444_init_data;
+    sizeOf.__stackDetails = _e;
+    return sizeOf;
+}();
+var _worklet_16596214973190_init_data = {
+    code: "(function note_liveTs3(state,error){const text=String(error);if(state.errors.length<10&&!state.errors.includes(text))state.errors.push(text);})",
+    location: "src/native/ios/live.ts",
+    version: "3.19.4"
+};
+var note = function() {
+    var _e = [
+        new global.Error(),
+        1,
+        -27
+    ];
+    var note = function note(state, error) {
+        var text = String(error);
+        if (state.errors.length < 10 && !state.errors.includes(text)) state.errors.push(text);
+    };
+    note.__closure = {};
+    note.__workletHash = 16596214973190;
+    note.__initData = _worklet_16596214973190_init_data;
+    note.__stackDetails = _e;
+    return note;
+}();
+var _worklet_6590271096116_init_data = {
+    code: "(function listOf_liveTs4(objc,raw){if(!raw)return[];return Array.isArray(raw)?raw:objc.array(raw);})",
+    location: "src/native/ios/live.ts",
+    version: "3.19.4"
+};
+var listOf = function() {
+    var _e = [
+        new global.Error(),
+        1,
+        -27
+    ];
+    var listOf = function listOf(objc, raw) {
+        if (!raw) return [];
+        return Array.isArray(raw) ? raw : objc.array(raw);
+    };
+    listOf.__closure = {};
+    listOf.__workletHash = 6590271096116;
+    listOf.__initData = _worklet_6590271096116_init_data;
+    listOf.__stackDetails = _e;
+    return listOf;
+}();
+var _worklet_8078710935598_init_data = {
+    code: "(function hashOf_liveTs5(objc,view){return Number(objc.call(view,'hash'));})",
+    location: "src/native/ios/live.ts",
+    version: "3.19.4"
+};
+var hashOf = function() {
+    var _e = [
+        new global.Error(),
+        1,
+        -27
+    ];
+    var hashOf = function hashOf(objc, view) {
+        return Number(objc.call(view, 'hash'));
+    };
+    hashOf.__closure = {};
+    hashOf.__workletHash = 8078710935598;
+    hashOf.__initData = _worklet_8078710935598_init_data;
+    hashOf.__stackDetails = _e;
+    return hashOf;
+}();
+var _worklet_6267285089296_init_data = {
+    code: "(function plainGlass_liveTs6(state){if(state.plain)return state.plain;const{objc:objc,options:options}=state;const Glass=objc.getClass('UIGlassEffect');if(!Glass)return null;const effect=objc.call(Glass,'effectWithStyle:',options.style);if(effect&&options.tint>0){const tint=objc.call(objc.getClass('UIColor'),'colorWithWhite:alpha:',options.light?1:0,options.tint);objc.call(effect,'setTintColor:',tint);}state.plain=effect;return effect;})",
+    location: "src/native/ios/live.ts",
+    version: "3.19.4"
+};
+var plainGlass = function() {
+    var _e = [
+        new global.Error(),
+        1,
+        -27
+    ];
+    var plainGlass = function plainGlass(state) {
+        if (state.plain) return state.plain;
+        var objc = state.objc, options = state.options;
+        var Glass = objc.getClass('UIGlassEffect');
+        if (!Glass) return null;
+        var effect = objc.call(Glass, 'effectWithStyle:', options.style);
+        if (effect && options.tint > 0) {
+            var tint = objc.call(objc.getClass('UIColor'), 'colorWithWhite:alpha:', options.light ? 1 : 0, options.tint);
+            objc.call(effect, 'setTintColor:', tint);
+        }
+        state.plain = effect;
+        return effect;
+    };
+    plainGlass.__closure = {};
+    plainGlass.__workletHash = 6267285089296;
+    plainGlass.__initData = _worklet_6267285089296_init_data;
+    plainGlass.__stackDetails = _e;
+    return plainGlass;
+}();
+/** Glass tinted with a view's own fill, so coloured buttons keep their colour. */ var _worklet_12212262371530_init_data = {
+    code: "(function tintedGlass_liveTs7(state,fill){const{FILL_TINT}=this.__closure;const{objc:objc,options:options}=state;const Glass=objc.getClass('UIGlassEffect');if(!Glass)return null;const effect=objc.call(Glass,'effectWithStyle:',options.style);const color=objc.call(objc.getClass('UIColor'),'colorWithCGColor:',fill);if(effect&&color)objc.call(effect,'setTintColor:',objc.call(color,'colorWithAlphaComponent:',FILL_TINT));return effect;})",
+    location: "src/native/ios/live.ts",
+    version: "3.19.4"
+};
+var tintedGlass = function() {
+    var _e = [
+        new global.Error(),
+        -2,
+        -27
+    ];
+    var tintedGlass = function tintedGlass(state, fill) {
+        var objc = state.objc, options = state.options;
+        var Glass = objc.getClass('UIGlassEffect');
+        if (!Glass) return null;
+        var effect = objc.call(Glass, 'effectWithStyle:', options.style);
+        var color = objc.call(objc.getClass('UIColor'), 'colorWithCGColor:', fill);
+        if (effect && color) objc.call(effect, 'setTintColor:', objc.call(color, 'colorWithAlphaComponent:', FILL_TINT));
+        return effect;
+    };
+    tintedGlass.__closure = {
+        FILL_TINT
+    };
+    tintedGlass.__workletHash = 12212262371530;
+    tintedGlass.__initData = _worklet_12212262371530_init_data;
+    tintedGlass.__stackDetails = _e;
+    return tintedGlass;
+}();
+var _worklet_1726124043315_init_data = {
+    code: "(function cornersFor_liveTs8(state,radius){const key=Math.round(radius*2)/2;if(state.corners.has(key))return state.corners.get(key);const{objc:objc}=state;const Radius=objc.getClass('UICornerRadius');const Configuration=objc.getClass('UICornerConfiguration');const fixed=Radius?objc.call(Radius,'fixedRadius:',key):null;const corners=Configuration&&fixed?objc.call(Configuration,'configurationWithUniformRadius:',fixed):null;state.corners.set(key,corners);return corners;})",
+    location: "src/native/ios/live.ts",
+    version: "3.19.4"
+};
+var cornersFor = function() {
+    var _e = [
+        new global.Error(),
+        1,
+        -27
+    ];
+    var cornersFor = function cornersFor(state, radius) {
+        var key = Math.round(radius * 2) / 2;
+        if (state.corners.has(key)) return state.corners.get(key);
+        var objc = state.objc;
+        var Radius = objc.getClass('UICornerRadius');
+        var Configuration = objc.getClass('UICornerConfiguration');
+        var fixed = Radius ? objc.call(Radius, 'fixedRadius:', key) : null;
+        var corners = Configuration && fixed ? objc.call(Configuration, 'configurationWithUniformRadius:', fixed) : null;
+        state.corners.set(key, corners);
+        return corners;
+    };
+    cornersFor.__closure = {};
+    cornersFor.__workletHash = 1726124043315;
+    cornersFor.__initData = _worklet_1726124043315_init_data;
+    cornersFor.__stackDetails = _e;
+    return cornersFor;
+}();
+/** The glass view this plugin put directly inside a view, if any. */ var _worklet_1153717213748_init_data = {
+    code: "(function glassOf_liveTs9(objc,view){const{GLASS_TAG,hashOf}=this.__closure;const found=objc.call(view,'viewWithTag:',GLASS_TAG);if(!found)return null;const parent=objc.call(found,'superview');return parent&&hashOf(objc,parent)===hashOf(objc,view)?found:null;})",
+    location: "src/native/ios/live.ts",
+    version: "3.19.4"
+};
+var glassOf = function() {
+    var _e = [
+        new global.Error(),
+        -3,
+        -27
+    ];
+    var glassOf = function glassOf(objc, view) {
+        var found = objc.call(view, 'viewWithTag:', GLASS_TAG);
+        if (!found) return null;
+        var parent = objc.call(found, 'superview');
+        return parent && hashOf(objc, parent) === hashOf(objc, view) ? found : null;
+    };
+    glassOf.__closure = {
+        GLASS_TAG,
+        hashOf
+    };
+    glassOf.__workletHash = 1153717213748;
+    glassOf.__initData = _worklet_1153717213748_init_data;
+    glassOf.__stackDetails = _e;
+    return glassOf;
+}();
+/** Whether a wide, square-cornered view wraps the message box, which keeps its glass. */ var _worklet_7716173363671_init_data = {
+    code: "(function wrapsChatInput_liveTs10(objc,view){const{CHAT_INPUT,listOf}=this.__closure;const stack=[{view:view,depth:0}];for(let visited=0;stack.length&&visited<60;visited++){const next=stack.pop();if(objc.className(next.view)===CHAT_INPUT)return true;if(next.depth>=5)continue;for(const child of listOf(objc,objc.call(next.view,'subviews')))stack.push({view:child,depth:next.depth+1});}return false;})",
+    location: "src/native/ios/live.ts",
+    version: "3.19.4"
+};
+var wrapsChatInput = function() {
+    var _e = [
+        new global.Error(),
+        -3,
+        -27
+    ];
+    var wrapsChatInput = function wrapsChatInput(objc, view) {
+        var stack = [
+            {
+                view,
+                depth: 0
+            }
+        ];
+        for(var visited = 0; stack.length && visited < 60; visited++){
+            var next = stack.pop();
+            if (objc.className(next.view) === CHAT_INPUT) return true;
+            if (next.depth >= 5) continue;
+            for (var child of listOf(objc, objc.call(next.view, 'subviews')))stack.push({
+                view: child,
+                depth: next.depth + 1
+            });
+        }
+        return false;
+    };
+    wrapsChatInput.__closure = {
+        CHAT_INPUT,
+        listOf
+    };
+    wrapsChatInput.__workletHash = 7716173363671;
+    wrapsChatInput.__initData = _worklet_7716173363671_init_data;
+    wrapsChatInput.__stackDetails = _e;
+    return wrapsChatInput;
+}();
+var _worklet_1964759041981_init_data = {
+    code: "(function removeGlass_liveTs11(state,view,glass){const{hashOf}=this.__closure;const{objc:objc}=state;if(glass)objc.call(glass,'removeFromSuperview');state.glassed.delete(hashOf(objc,view));if(objc.respondsTo(view,'invalidateLayer'))objc.call(view,'invalidateLayer');})",
+    location: "src/native/ios/live.ts",
+    version: "3.19.4"
+};
+var removeGlass = function() {
+    var _e = [
+        new global.Error(),
+        -2,
+        -27
+    ];
+    var removeGlass = function removeGlass(state, view, glass) {
+        var objc = state.objc;
+        if (glass) objc.call(glass, 'removeFromSuperview');
+        state.glassed.delete(hashOf(objc, view));
+        // The glass had replaced the view's own fill; React Native paints it again.
+        if (objc.respondsTo(view, 'invalidateLayer')) objc.call(view, 'invalidateLayer');
+    };
+    removeGlass.__closure = {
+        hashOf
+    };
+    removeGlass.__workletHash = 1964759041981;
+    removeGlass.__initData = _worklet_1964759041981_init_data;
+    removeGlass.__stackDetails = _e;
+    return removeGlass;
+}();
+/** Gives one React Native view glass, takes it away, or leaves it, after React Native has finished updating it. */ var _worklet_1928791481022_init_data = {
+    code: "(function styleView_liveTs12(state,view){const{hashOf,MIN_RADIUS,sizeOf,glassOf,ROW_ROUNDING,wrapsChatInput,appleShape,removeGlass,tintedGlass,plainGlass,GLASS_TAG,FLEXIBLE_SIZE,cornersFor,note}=this.__closure;if(state.busy||!state.options.controls)return;state.busy=true;try{const{objc:objc}=state;const layer=objc.call(view,'layer');if(!layer)return;const radius=Number(objc.call(layer,'cornerRadius'));const had=state.glassed.has(hashOf(objc,view));if(radius<MIN_RADIUS&&!had)return;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));const fill=objc.call(layer,'backgroundColor');let glass=had?glassOf(objc,view):null;const rowLike=width>=height*2&&radius<height*ROW_ROUNDING;const label=rowLike?objc.call(view,'accessibilityLabel'):null;const search=typeof label==='string'&&label.toLowerCase().includes('search');const keep=rowLike&&!search&&wrapsChatInput(objc,view);const shape=appleShape(width,height,radius,{filled:Boolean(fill)||Boolean(glass),search:search,keep:keep});if(shape===undefined){if(had)removeGlass(state,view,glass);return;}if(!glass){const effect=fill?tintedGlass(state,fill):plainGlass(state);if(!effect)return;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(glass,'setClipsToBounds:',true);objc.call(view,'insertSubview:atIndex:',glass,0);state.glassed.add(hashOf(objc,view));state.styled+=1;}else{objc.call(view,'sendSubviewToBack:',glass);}objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));const glassLayer=objc.call(glass,'layer');objc.call(glassLayer,'setCornerRadius:',shape);objc.call(glassLayer,'setCornerCurve:','continuous');const corners=cornersFor(state,shape);if(corners&&objc.respondsTo(glass,'setCornerConfiguration:'))objc.call(glass,'setCornerConfiguration:',corners);objc.call(layer,'setBackgroundColor:',null);objc.call(layer,'setCornerRadius:',shape);}catch(error){note(state,error);}finally{state.busy=false;}})",
+    location: "src/native/ios/live.ts",
+    version: "3.19.4"
+};
+var styleView = function() {
+    var _e = [
+        new global.Error(),
+        -15,
+        -27
+    ];
+    var styleView = function styleView(state, view) {
+        if (state.busy || !state.options.controls) return;
+        state.busy = true;
+        try {
+            var objc = state.objc;
+            var layer = objc.call(view, 'layer');
+            if (!layer) return;
+            var radius = Number(objc.call(layer, 'cornerRadius'));
+            var had = state.glassed.has(hashOf(objc, view));
+            if (radius < MIN_RADIUS && !had) return;
+            var _sizeOf = sizeOf(objc.call(view, 'bounds')), width = _sizeOf.width, height = _sizeOf.height;
+            var fill = objc.call(layer, 'backgroundColor');
+            var glass = had ? glassOf(objc, view) : null;
+            var rowLike = width >= height * 2 && radius < height * ROW_ROUNDING;
+            var label = rowLike ? objc.call(view, 'accessibilityLabel') : null;
+            var search = typeof label === 'string' && label.toLowerCase().includes('search');
+            var keep = rowLike && !search && wrapsChatInput(objc, view);
+            var shape = appleShape(width, height, radius, {
+                filled: Boolean(fill) || Boolean(glass),
+                search,
+                keep
+            });
+            if (shape === undefined) {
+                if (had) removeGlass(state, view, glass);
+                return;
+            }
+            if (!glass) {
+                var effect = fill ? tintedGlass(state, fill) : plainGlass(state);
+                if (!effect) return;
+                glass = objc.create('UIVisualEffectView', 'initWithEffect:', [
+                    effect
+                ]);
+                objc.call(glass, 'setTag:', GLASS_TAG);
+                objc.call(glass, 'setUserInteractionEnabled:', false);
+                objc.call(glass, 'setAutoresizingMask:', FLEXIBLE_SIZE);
+                objc.call(glass, 'setClipsToBounds:', true);
+                objc.call(view, 'insertSubview:atIndex:', glass, 0);
+                state.glassed.add(hashOf(objc, view));
+                state.styled += 1;
+            } else {
+                // React Native may have mounted children below it since.
+                objc.call(view, 'sendSubviewToBack:', glass);
+            }
+            objc.call(glass, 'setFrame:', objc.struct('CGRect', {
+                origin: {
+                    x: 0,
+                    y: 0
+                },
+                size: {
+                    width,
+                    height
+                }
+            }));
+            var glassLayer = objc.call(glass, 'layer');
+            objc.call(glassLayer, 'setCornerRadius:', shape);
+            objc.call(glassLayer, 'setCornerCurve:', 'continuous');
+            var corners = cornersFor(state, shape);
+            if (corners && objc.respondsTo(glass, 'setCornerConfiguration:')) objc.call(glass, 'setCornerConfiguration:', corners);
+            // The glass replaces the fill React Native painted, and the view takes the glass's rounding.
+            objc.call(layer, 'setBackgroundColor:', null);
+            objc.call(layer, 'setCornerRadius:', shape);
+        } catch (error) {
+            note(state, error);
+        } finally{
+            state.busy = false;
+        }
+    };
+    styleView.__closure = {
+        hashOf,
+        MIN_RADIUS,
+        sizeOf,
+        glassOf,
+        ROW_ROUNDING,
+        wrapsChatInput,
+        appleShape,
+        removeGlass,
+        tintedGlass,
+        plainGlass,
+        GLASS_TAG,
+        FLEXIBLE_SIZE,
+        cornersFor,
+        note
+    };
+    styleView.__workletHash = 1928791481022;
+    styleView.__initData = _worklet_1928791481022_init_data;
+    styleView.__stackDetails = _e;
+    return styleView;
+}();
+/** Turns a blur into glass once it is on screen, unless it hides a spoiler or sensitive media. */ var _worklet_2675189206602_init_data = {
+    code: "(function convertBlur_liveTs13(state,view){const{GLASS_TAG,PROTECTED,plainGlass,note}=this.__closure;if(!state.options.blur)return;try{var _objc$className,_objc$className2;const{objc:objc}=state;if(Number(objc.call(view,'tag'))===GLASS_TAG||!objc.call(view,'window'))return;const effect=objc.call(view,'effect');if(!effect||!((_objc$className=objc.className(effect))!==null&&_objc$className!==void 0?_objc$className:'').includes('Blur'))return;const parent=objc.call(view,'superview');const parentName=(parent?(_objc$className2=objc.className(parent))!==null&&_objc$className2!==void 0?_objc$className2:'':'').toLowerCase();if(PROTECTED.some(function(word){return parentName.includes(word);}))return;const glass=plainGlass(state);if(glass){objc.call(view,'setEffect:',glass);state.blurs+=1;}}catch(error){note(state,error);}})",
+    location: "src/native/ios/live.ts",
+    version: "3.19.4"
+};
+var convertBlur = function() {
+    var _e = [
+        new global.Error(),
+        -5,
+        -27
+    ];
+    var convertBlur = function convertBlur(state, view) {
+        if (!state.options.blur) return;
+        try {
+            var objc = state.objc;
+            if (Number(objc.call(view, 'tag')) === GLASS_TAG || !objc.call(view, 'window')) return;
+            var effect = objc.call(view, 'effect');
+            if (!effect || !(objc.className(effect) ?? '').includes('Blur')) return;
+            var parent = objc.call(view, 'superview');
+            var parentName = (parent ? objc.className(parent) ?? '' : '').toLowerCase();
+            if (PROTECTED.some((word)=>parentName.includes(word))) return;
+            var glass = plainGlass(state);
+            if (glass) {
+                objc.call(view, 'setEffect:', glass);
+                state.blurs += 1;
+            }
+        } catch (error) {
+            note(state, error);
+        }
+    };
+    convertBlur.__closure = {
+        GLASS_TAG,
+        PROTECTED,
+        plainGlass,
+        note
+    };
+    convertBlur.__workletHash = 2675189206602;
+    convertBlur.__initData = _worklet_2675189206602_init_data;
+    convertBlur.__stackDetails = _e;
+    return convertBlur;
+}();
+var _worklet_3398587375916_init_data = {
+    code: "(function walk_liveTs14(state,visit){const{listOf,MAX_WALK}=this.__closure;const{objc:objc}=state;const app=objc.call(objc.getClass('UIApplication'),'sharedApplication');const stack=listOf(objc,objc.call(app,'windows'));for(let visited=0;stack.length&&visited<MAX_WALK;visited++){var _objc$className;const view=stack.pop();const name=(_objc$className=objc.className(view))!==null&&_objc$className!==void 0?_objc$className:'';visit(view,name);stack.push(...listOf(objc,objc.call(view,'subviews')));}})",
+    location: "src/native/ios/live.ts",
+    version: "3.19.4"
+};
+var walk = function() {
+    var _e = [
+        new global.Error(),
+        -3,
+        -27
+    ];
+    var walk = function walk(state, visit) {
+        var objc = state.objc;
+        var app = objc.call(objc.getClass('UIApplication'), 'sharedApplication');
+        var stack = listOf(objc, objc.call(app, 'windows'));
+        for(var visited = 0; stack.length && visited < MAX_WALK; visited++){
+            var view = stack.pop();
+            var name = objc.className(view) ?? '';
+            visit(view, name);
+            stack.push(...listOf(objc, objc.call(view, 'subviews')));
+        }
+    };
+    walk.__closure = {
+        listOf,
+        MAX_WALK
+    };
+    walk.__workletHash = 3398587375916;
+    walk.__initData = _worklet_3398587375916_init_data;
+    walk.__stackDetails = _e;
+    return walk;
+}();
+/**
+ * @description Hooks React Native's views and blurs so they turn to glass as Discord draws them, then styles what is
+ * already on screen once.
+ * @param scope The UI scope whose hooks go when the plugin stops.
+ * @param options The glass style and what to apply it to.
+ */ var _worklet_4310692244349_init_data = {
+    code: "(function installLiveGlass_liveTs15(scope,options){const{holder,STATE_KEY,styleView,hashOf,removeGlass,glassOf,note,convertBlur,walk}=this.__closure;const objc=scope.objc;if(!objc||!objc.getClass('UIGlassEffect'))return;const state={objc:objc,options:options,plain:null,corners:new Map(),glassed:new Set(),busy:false,styled:0,blurs:0,errors:[]};holder()[STATE_KEY]=state;if(options.controls){objc.hook('RCTViewComponentView','finalizeUpdates:',{after:function({self:self}){return styleView(state,self);}});objc.hook('RCTViewComponentView','prepareForRecycle',{after:function({self:self}){try{if(state.glassed.has(hashOf(objc,self)))removeGlass(state,self,glassOf(objc,self));}catch(error){note(state,error);}}});}if(options.blur){objc.hook('UIVisualEffectView','didMoveToWindow',{after:function({self:self}){return convertBlur(state,self);}});}walk(state,function(view,name){if(name==='RCTViewComponentView')styleView(state,view);else if(name==='UIVisualEffectView')convertBlur(state,view);});})",
+    location: "src/native/ios/live.ts",
+    version: "3.19.4"
+};
+var installLiveGlass = function() {
+    var _e = [
+        new global.Error(),
+        -10,
+        -27
+    ];
+    var installLiveGlass = function installLiveGlass(scope, options) {
+        var objc = scope.objc;
+        if (!objc || !objc.getClass('UIGlassEffect')) return;
+        var state = {
+            objc,
+            options,
+            plain: null,
+            corners: new Map(),
+            glassed: new Set(),
+            busy: false,
+            styled: 0,
+            blurs: 0,
+            errors: []
+        };
+        holder()[STATE_KEY] = state;
+        if (options.controls) {
+            objc.hook('RCTViewComponentView', 'finalizeUpdates:', {
+                after: (param)=>{
+                    var self = param.self;
+                    return styleView(state, self);
+                }
+            });
+            objc.hook('RCTViewComponentView', 'prepareForRecycle', {
+                after: (param)=>{
+                    var self = param.self;
+                    try {
+                        if (state.glassed.has(hashOf(objc, self))) removeGlass(state, self, glassOf(objc, self));
+                    } catch (error) {
+                        note(state, error);
+                    }
+                }
+            });
+        }
+        if (options.blur) {
+            objc.hook('UIVisualEffectView', 'didMoveToWindow', {
+                after: (param)=>{
+                    var self = param.self;
+                    return convertBlur(state, self);
+                }
+            });
+        }
+        walk(state, (view, name)=>{
+            if (name === 'RCTViewComponentView') styleView(state, view);
+            else if (name === 'UIVisualEffectView') convertBlur(state, view);
+        });
+    };
+    installLiveGlass.__closure = {
+        holder,
+        STATE_KEY,
+        styleView,
+        hashOf,
+        removeGlass,
+        glassOf,
+        note,
+        convertBlur,
+        walk
+    };
+    installLiveGlass.__workletHash = 4310692244349;
+    installLiveGlass.__initData = _worklet_4310692244349_init_data;
+    installLiveGlass.__stackDetails = _e;
+    return installLiveGlass;
+}();
+/**
+ * @description Takes every glass view this plugin added back out, when it stops.
+ */ var _worklet_6679054856710_init_data = {
+    code: "(function removeLiveGlass_liveTs16(){const{holder,STATE_KEY,walk,GLASS_TAG}=this.__closure;const state=holder()[STATE_KEY];if(!state)return;const{objc:objc}=state;walk(state,function(view){if(Number(objc.call(view,'tag'))!==GLASS_TAG)return;const parent=objc.call(view,'superview');objc.call(view,'removeFromSuperview');if(parent&&objc.respondsTo(parent,'invalidateLayer'))objc.call(parent,'invalidateLayer');});holder()[STATE_KEY]=undefined;})",
+    location: "src/native/ios/live.ts",
+    version: "3.19.4"
+};
+var removeLiveGlass = function() {
+    var _e = [
+        new global.Error(),
+        -5,
+        -27
+    ];
+    var removeLiveGlass = function removeLiveGlass() {
+        var state = holder()[STATE_KEY];
+        if (!state) return;
+        var objc = state.objc;
+        walk(state, (view)=>{
+            if (Number(objc.call(view, 'tag')) !== GLASS_TAG) return;
+            var parent = objc.call(view, 'superview');
+            objc.call(view, 'removeFromSuperview');
+            if (parent && objc.respondsTo(parent, 'invalidateLayer')) objc.call(parent, 'invalidateLayer');
+        });
+        holder()[STATE_KEY] = undefined;
+    };
+    removeLiveGlass.__closure = {
+        holder,
+        STATE_KEY,
+        walk,
+        GLASS_TAG
+    };
+    removeLiveGlass.__workletHash = 6679054856710;
+    removeLiveGlass.__initData = _worklet_6679054856710_init_data;
+    removeLiveGlass.__stackDetails = _e;
+    return removeLiveGlass;
+}();
+/**
+ * @description Reports what the live glass has done, for the layout report.
+ */ var _worklet_3471294846799_init_data = {
+    code: "(function describeLiveGlass_liveTs17(){const{holder,STATE_KEY}=this.__closure;const state=holder()[STATE_KEY];if(!state)return'live glass: not running';return[\"live glass: styled \"+state.styled+\", with glass now \"+state.glassed.size+\", blurs \"+state.blurs,...state.errors.map(function(error){return\"live error: \"+error;})].join('\\n');})",
+    location: "src/native/ios/live.ts",
+    version: "3.19.4"
+};
+var describeLiveGlass = function() {
+    var _e = [
+        new global.Error(),
+        -3,
+        -27
+    ];
+    var describeLiveGlass = function describeLiveGlass() {
+        var state = holder()[STATE_KEY];
+        if (!state) return 'live glass: not running';
+        return [
+            `live glass: styled ${state.styled}, with glass now ${state.glassed.size}, blurs ${state.blurs}`,
+            ...state.errors.map((error)=>`live error: ${error}`)
+        ].join('\n');
+    };
+    describeLiveGlass.__closure = {
+        holder,
+        STATE_KEY
+    };
+    describeLiveGlass.__workletHash = 3471294846799;
+    describeLiveGlass.__initData = _worklet_3471294846799_init_data;
+    describeLiveGlass.__stackDetails = _e;
+    return describeLiveGlass;
+}();
+var live$1 = {
+    describeLiveGlass,
+    installLiveGlass,
+    removeLiveGlass
+};var ios=/*#__PURE__*/Object.freeze({__proto__:null,default:live$1,describeLiveGlass:describeLiveGlass,installLiveGlass:installLiveGlass,removeLiveGlass:removeLiveGlass});/** Liquid Glass applied as Discord draws; iOS only. */ var live = unbound.native.definePlatform({
     ios
 });var TINT = {
     none: 0,
@@ -1064,6 +1739,7 @@ function makeCorners(objc, radius) {
     strong: 0.5
 };
 var stopScans;
+var scope;
 /**
  * @description Swaps Discord's blurs and rounded controls for Liquid Glass, now and for everything drawn later.
  */ function startGlass(native) {
@@ -1072,6 +1748,21 @@ var stopScans;
         return;
     }
     var theme = unbound.flux.getStore('Theme').theme;
+    // Applied as Discord draws, from hooks on the UI thread: no scanning, so nothing slows down or flickers.
+    if (native.ui && native.objc?.getClass('UIGlassEffect')) {
+        var ui = native.ui.createScope();
+        scope = ui;
+        bridge.ui = native.ui;
+        native.ui.run(live.installLiveGlass, ui, {
+            style: settings.glassStyle === 'clear' ? 1 : 0,
+            tint: TINT[settings.tint],
+            light: theme === 'light',
+            blur: settings.convertBlur,
+            controls: settings.glassControls
+        });
+        glass.scanStats.stage = 'live';
+        return;
+    }
     stopScans = glass.startGlass(native, {
         style: settings.glassStyle,
         tint: TINT[settings.tint],
@@ -1087,6 +1778,13 @@ var stopScans;
 /** Stops the scans and takes the plugin's glass back out. */ async function stopGlass(native) {
     stopScans?.();
     stopScans = undefined;
+    if (scope) {
+        native.ui.run(live.removeLiveGlass);
+        scope.dispose();
+        scope = undefined;
+        bridge.ui = undefined;
+        return;
+    }
     await glass.removeControlGlass(native.objc).catch((error)=>{
         logger.warn('Failed to remove glass:', error);
     });
@@ -1163,7 +1861,8 @@ var stopScans;
         return;
     }
     try {
-        var text = await glass.describeLayout(objc);
+        var liveReport = bridge.ui ? String(await bridge.ui.call(live.describeLiveGlass)) : 'live glass: off';
+        var text = `${liveReport}\n${await glass.describeLayout(objc)}`;
         var Clipboard = unbound.metro.common.Clipboard;
         Clipboard.setString(text);
         unbound.toasts.success('LAYOUT_COPIED');

@@ -8,13 +8,14 @@
 			"id": "000000000000000000"
 		}
 	],
-	"version": "0.4.4",
+	"version": "0.5.0",
 	"main": "index.js",
 	"platforms": {
 		"ios": {
 			"capabilities": [
 				"native.objc.batch",
 				"native.objc.classes",
+				"native.objc.hooks",
 				"native.objc.invoke",
 				"native.objc.snapshot"
 			]
