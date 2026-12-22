@@ -270,8 +270,10 @@ var CAPSULE_RATIO = 1.6;
     var panel = filled && width >= PANEL.minWidth && width <= MAX_CONTROL_WIDTH && height >= PANEL.minHeight && height <= PANEL.maxHeight && radius >= PANEL.minRadius;
     var card = filled && width >= CARD.minWidth && width <= CARD.maxWidth && height >= CARD.minHeight && radius >= CARD.minRadius;
     var row = filled && width >= ROW.minWidth && width <= ROW.maxWidth && height <= ROW.maxHeight && radius >= ROW.minRadius;
-    if (!panel && !card && !row && !isGlassShape(width, height, radius, keep)) return undefined;
-    return capsule ? height / 2 : radius;
+    var control = isGlassShape(width, height, radius, keep);
+    if (!panel && !card && !row && !control) return undefined;
+    // Controls and the profile bar become capsules; cards and selection highlights keep their rounded rectangle.
+    return (panel || control) && capsule ? height / 2 : radius;
 }
 /** Shifts a step's references by `offset`, for a unit placed `offset` steps into a batch. */ function shifted(step, offset) {
     var move = (value)=>isRef(value) ? ref(value.$nativeBatchResult + offset) : value;
