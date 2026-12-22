@@ -1556,8 +1556,83 @@ var convertBlur = function() {
     convertBlur.__stackDetails = _e;
     return convertBlur;
 }();
-var _worklet_16131884692168_init_data = {
-    code: "(function walk_liveTs14(state,visit){const{listOf,MAX_WALK,SKIP_SUBTREES}=this.__closure;const{objc:objc}=state;const app=objc.call(objc.getClass('UIApplication'),'sharedApplication');const stack=listOf(objc,objc.call(app,'windows'));for(let visited=0;stack.length&&visited<MAX_WALK;visited++){var _objc$className;const view=stack.pop();const name=(_objc$className=objc.className(view))!==null&&_objc$className!==void 0?_objc$className:'';visit(view,name);if(!SKIP_SUBTREES.includes(name))stack.push(...listOf(objc,objc.call(view,'subviews')));}})",
+/** Profile cards are big rounded gradients (`RNLinearGradient`): glass goes over the gradient, which tints it. */ var CARD_GRADIENT = {
+    minWidth: 280,
+    minHeight: 280,
+    minRadius: 16
+};
+var _worklet_6349440960153_init_data = {
+    code: "(function styleGradient_liveTs14(state,view){const{CARD_GRADIENT,sizeOf,glassOf,plainGlass,GLASS_TAG,FLEXIBLE_SIZE,cornersFor,note}=this.__closure;if(state.busy||!state.options.controls)return;state.busy=true;try{var _objc$call;const{objc:objc}=state;const radius=Number((_objc$call=objc.call(view,'valueForKeyPath:','layer.cornerRadius'))!==null&&_objc$call!==void 0?_objc$call:0);if(radius<CARD_GRADIENT.minRadius)return;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));if(width<CARD_GRADIENT.minWidth||height<CARD_GRADIENT.minHeight)return;let glass=glassOf(objc,view);if(!glass){const effect=plainGlass(state);if(!effect)return;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(glass,'setClipsToBounds:',true);objc.call(view,'insertSubview:atIndex:',glass,0);state.styled+=1;}objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));const glassLayer=objc.call(glass,'layer');objc.call(glassLayer,'setCornerRadius:',radius);objc.call(glassLayer,'setCornerCurve:','continuous');const corners=cornersFor(state,radius);if(corners&&objc.respondsTo(glass,'setCornerConfiguration:'))objc.call(glass,'setCornerConfiguration:',corners);}catch(error){note(state,error);}finally{state.busy=false;}})",
+    location: "src/native/ios/live.ts",
+    version: "3.19.4"
+};
+var styleGradient = function() {
+    var _e = [
+        new global.Error(),
+        -9,
+        -27
+    ];
+    var styleGradient = function styleGradient(state, view) {
+        if (state.busy || !state.options.controls) return;
+        state.busy = true;
+        try {
+            var objc = state.objc;
+            var radius = Number(objc.call(view, 'valueForKeyPath:', 'layer.cornerRadius') ?? 0);
+            if (radius < CARD_GRADIENT.minRadius) return;
+            var _sizeOf = sizeOf(objc.call(view, 'bounds')), width = _sizeOf.width, height = _sizeOf.height;
+            if (width < CARD_GRADIENT.minWidth || height < CARD_GRADIENT.minHeight) return;
+            var glass = glassOf(objc, view);
+            if (!glass) {
+                var effect = plainGlass(state);
+                if (!effect) return;
+                glass = objc.create('UIVisualEffectView', 'initWithEffect:', [
+                    effect
+                ]);
+                objc.call(glass, 'setTag:', GLASS_TAG);
+                objc.call(glass, 'setUserInteractionEnabled:', false);
+                objc.call(glass, 'setAutoresizingMask:', FLEXIBLE_SIZE);
+                objc.call(glass, 'setClipsToBounds:', true);
+                objc.call(view, 'insertSubview:atIndex:', glass, 0);
+                state.styled += 1;
+            }
+            objc.call(glass, 'setFrame:', objc.struct('CGRect', {
+                origin: {
+                    x: 0,
+                    y: 0
+                },
+                size: {
+                    width,
+                    height
+                }
+            }));
+            var glassLayer = objc.call(glass, 'layer');
+            objc.call(glassLayer, 'setCornerRadius:', radius);
+            objc.call(glassLayer, 'setCornerCurve:', 'continuous');
+            var corners = cornersFor(state, radius);
+            if (corners && objc.respondsTo(glass, 'setCornerConfiguration:')) objc.call(glass, 'setCornerConfiguration:', corners);
+        } catch (error) {
+            note(state, error);
+        } finally{
+            state.busy = false;
+        }
+    };
+    styleGradient.__closure = {
+        CARD_GRADIENT,
+        sizeOf,
+        glassOf,
+        plainGlass,
+        GLASS_TAG,
+        FLEXIBLE_SIZE,
+        cornersFor,
+        note
+    };
+    styleGradient.__workletHash = 6349440960153;
+    styleGradient.__initData = _worklet_6349440960153_init_data;
+    styleGradient.__stackDetails = _e;
+    return styleGradient;
+}();
+var _worklet_14053983322857_init_data = {
+    code: "(function walk_liveTs15(state,visit){const{listOf,MAX_WALK,SKIP_SUBTREES}=this.__closure;const{objc:objc}=state;const app=objc.call(objc.getClass('UIApplication'),'sharedApplication');const stack=listOf(objc,objc.call(app,'windows'));for(let visited=0;stack.length&&visited<MAX_WALK;visited++){var _objc$className;const view=stack.pop();const name=(_objc$className=objc.className(view))!==null&&_objc$className!==void 0?_objc$className:'';visit(view,name);if(!SKIP_SUBTREES.includes(name))stack.push(...listOf(objc,objc.call(view,'subviews')));}})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
@@ -1583,8 +1658,8 @@ var walk = function() {
         MAX_WALK,
         SKIP_SUBTREES
     };
-    walk.__workletHash = 16131884692168;
-    walk.__initData = _worklet_16131884692168_init_data;
+    walk.__workletHash = 14053983322857;
+    walk.__initData = _worklet_14053983322857_init_data;
     walk.__stackDetails = _e;
     return walk;
 }();
@@ -1593,15 +1668,15 @@ var walk = function() {
  * already on screen once.
  * @param scope The UI scope whose hooks go when the plugin stops.
  * @param options The glass style and what to apply it to.
- */ var _worklet_4310692244349_init_data = {
-    code: "(function installLiveGlass_liveTs15(scope,options){const{holder,STATE_KEY,styleView,hashOf,removeGlass,glassOf,note,convertBlur,walk}=this.__closure;const objc=scope.objc;if(!objc||!objc.getClass('UIGlassEffect'))return;const state={objc:objc,options:options,plain:null,corners:new Map(),glassed:new Set(),busy:false,styled:0,blurs:0,errors:[]};holder()[STATE_KEY]=state;if(options.controls){objc.hook('RCTViewComponentView','finalizeUpdates:',{after:function({self:self}){return styleView(state,self);}});objc.hook('RCTViewComponentView','prepareForRecycle',{after:function({self:self}){try{if(state.glassed.has(hashOf(objc,self)))removeGlass(state,self,glassOf(objc,self));}catch(error){note(state,error);}}});}if(options.blur){objc.hook('UIVisualEffectView','didMoveToWindow',{after:function({self:self}){return convertBlur(state,self);}});}walk(state,function(view,name){if(name==='RCTViewComponentView')styleView(state,view);else if(name==='UIVisualEffectView')convertBlur(state,view);});})",
+ */ var _worklet_7296618553207_init_data = {
+    code: "(function installLiveGlass_liveTs16(scope,options){const{holder,STATE_KEY,styleView,hashOf,removeGlass,glassOf,note,styleGradient,convertBlur,walk}=this.__closure;const objc=scope.objc;if(!objc||!objc.getClass('UIGlassEffect'))return;const state={objc:objc,options:options,plain:null,corners:new Map(),glassed:new Set(),busy:false,styled:0,blurs:0,errors:[]};holder()[STATE_KEY]=state;if(options.controls){objc.hook('RCTViewComponentView','finalizeUpdates:',{after:function({self:self}){return styleView(state,self);}});objc.hook('RCTViewComponentView','prepareForRecycle',{after:function({self:self}){try{if(state.glassed.has(hashOf(objc,self)))removeGlass(state,self,glassOf(objc,self));}catch(error){note(state,error);}}});}if(options.controls&&objc.getClass('RNLinearGradient')){objc.hook('RNLinearGradient','layoutSubviews',{after:function({self:self}){return styleGradient(state,self);}});}if(options.blur){objc.hook('UIVisualEffectView','didMoveToWindow',{after:function({self:self}){return convertBlur(state,self);}});}walk(state,function(view,name){if(name==='RCTViewComponentView')styleView(state,view);else if(name==='RNLinearGradient')styleGradient(state,view);else if(name==='UIVisualEffectView')convertBlur(state,view);});})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
 var installLiveGlass = function() {
     var _e = [
         new global.Error(),
-        -10,
+        -11,
         -27
     ];
     var installLiveGlass = function installLiveGlass(scope, options) {
@@ -1637,6 +1712,14 @@ var installLiveGlass = function() {
                 }
             });
         }
+        if (options.controls && objc.getClass('RNLinearGradient')) {
+            objc.hook('RNLinearGradient', 'layoutSubviews', {
+                after: (param)=>{
+                    var self = param.self;
+                    return styleGradient(state, self);
+                }
+            });
+        }
         if (options.blur) {
             objc.hook('UIVisualEffectView', 'didMoveToWindow', {
                 after: (param)=>{
@@ -1647,6 +1730,7 @@ var installLiveGlass = function() {
         }
         walk(state, (view, name)=>{
             if (name === 'RCTViewComponentView') styleView(state, view);
+            else if (name === 'RNLinearGradient') styleGradient(state, view);
             else if (name === 'UIVisualEffectView') convertBlur(state, view);
         });
     };
@@ -1658,18 +1742,19 @@ var installLiveGlass = function() {
         removeGlass,
         glassOf,
         note,
+        styleGradient,
         convertBlur,
         walk
     };
-    installLiveGlass.__workletHash = 4310692244349;
-    installLiveGlass.__initData = _worklet_4310692244349_init_data;
+    installLiveGlass.__workletHash = 7296618553207;
+    installLiveGlass.__initData = _worklet_7296618553207_init_data;
     installLiveGlass.__stackDetails = _e;
     return installLiveGlass;
 }();
 /**
  * @description Takes every glass view this plugin added back out, when it stops.
- */ var _worklet_6679054856710_init_data = {
-    code: "(function removeLiveGlass_liveTs16(){const{holder,STATE_KEY,walk,GLASS_TAG}=this.__closure;const state=holder()[STATE_KEY];if(!state)return;const{objc:objc}=state;walk(state,function(view){if(Number(objc.call(view,'tag'))!==GLASS_TAG)return;const parent=objc.call(view,'superview');objc.call(view,'removeFromSuperview');if(parent&&objc.respondsTo(parent,'invalidateLayer'))objc.call(parent,'invalidateLayer');});holder()[STATE_KEY]=undefined;})",
+ */ var _worklet_9501975349703_init_data = {
+    code: "(function removeLiveGlass_liveTs17(){const{holder,STATE_KEY,walk,GLASS_TAG}=this.__closure;const state=holder()[STATE_KEY];if(!state)return;const{objc:objc}=state;walk(state,function(view){if(Number(objc.call(view,'tag'))!==GLASS_TAG)return;const parent=objc.call(view,'superview');objc.call(view,'removeFromSuperview');if(parent&&objc.respondsTo(parent,'invalidateLayer'))objc.call(parent,'invalidateLayer');});holder()[STATE_KEY]=undefined;})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
@@ -1697,15 +1782,15 @@ var removeLiveGlass = function() {
         walk,
         GLASS_TAG
     };
-    removeLiveGlass.__workletHash = 6679054856710;
-    removeLiveGlass.__initData = _worklet_6679054856710_init_data;
+    removeLiveGlass.__workletHash = 9501975349703;
+    removeLiveGlass.__initData = _worklet_9501975349703_init_data;
     removeLiveGlass.__stackDetails = _e;
     return removeLiveGlass;
 }();
 /**
  * @description Reports what the live glass has done, for the layout report.
- */ var _worklet_3471294846799_init_data = {
-    code: "(function describeLiveGlass_liveTs17(){const{holder,STATE_KEY}=this.__closure;const state=holder()[STATE_KEY];if(!state)return'live glass: not running';return[\"live glass: styled \"+state.styled+\", with glass now \"+state.glassed.size+\", blurs \"+state.blurs,...state.errors.map(function(error){return\"live error: \"+error;})].join('\\n');})",
+ */ var _worklet_10736447595520_init_data = {
+    code: "(function describeLiveGlass_liveTs18(){const{holder,STATE_KEY}=this.__closure;const state=holder()[STATE_KEY];if(!state)return'live glass: not running';return[\"live glass: styled \"+state.styled+\", with glass now \"+state.glassed.size+\", blurs \"+state.blurs,...state.errors.map(function(error){return\"live error: \"+error;})].join('\\n');})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
@@ -1727,8 +1812,8 @@ var describeLiveGlass = function() {
         holder,
         STATE_KEY
     };
-    describeLiveGlass.__workletHash = 3471294846799;
-    describeLiveGlass.__initData = _worklet_3471294846799_init_data;
+    describeLiveGlass.__workletHash = 10736447595520;
+    describeLiveGlass.__initData = _worklet_10736447595520_init_data;
     describeLiveGlass.__stackDetails = _e;
     return describeLiveGlass;
 }();

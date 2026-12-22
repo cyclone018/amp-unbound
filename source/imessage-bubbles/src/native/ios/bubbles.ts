@@ -15,6 +15,7 @@ const BUBBLE_TAG = 0x1b5b1e;
 const TIME_TAG = 0x1b5b1f;
 const GLOW_TAG = 0x1b5b20;
 const PILL_TAG = 0x1b5b21;
+const CARD_TAG = 0x1b5b22;
 
 /** Discord's mention gold, as channels from 0 to 1, and how strongly it tints and glows. */
 const MENTION = [240 / 255, 178 / 255, 50 / 255];
@@ -87,6 +88,8 @@ type BubbleState = {
 	effects: Record<string, NativeObjectHandle | null>;
 	/** Divider row classes already collapsed. */
 	dividers: Set<string>;
+	/** What the open channel looked like last time, to skip laying rows out again when nothing they show changed. */
+	signature?: string;
 	errors: string[];
 };
 
@@ -873,6 +876,52 @@ function showAvatarColumn(objc: NativeObjCBridge, cell: NativeObjectHandle, show
 	objc.call(column, 'setAlpha:', show ? 1 : 0);
 }
 
+/** Card-like media (polls, link embeds) that become glass cards in place of their solid fill. */
+function isCard(name: string): boolean {
+	'worklet';
+	const lower = name.toLowerCase();
+
+	return lower.includes('poll') || lower.includes('embed');
+}
+
+/**
+ * Turns a poll or embed into a glass card: the solid fill it and its full-size children paint gives way to glass,
+ * with your own tint on your polls.
+ */
+function glassCard(state: BubbleState, card: NativeObjectHandle, own: boolean) {
+	'worklet';
+	const { objc } = state;
+	const clear = objc.call(objc.getClass('UIColor')!, 'clearColor');
+	const bounds = rectOf(objc.call(card, 'bounds'));
+	let glass = listOf(objc, objc.call(card, 'subviews')).find((child) => Number(objc.call(child, 'tag')) === CARD_TAG);
+
+	if (!glass) {
+		glass = objc.create('UIVisualEffectView', 'initWithEffect:', [glassEffect(state, own ? 'own' : 'other')]);
+		objc.call(glass, 'setTag:', CARD_TAG);
+		objc.call(glass, 'setUserInteractionEnabled:', false);
+		objc.call(glass, 'setClipsToBounds:', true);
+		objc.call(card, 'insertSubview:atIndex:', glass, 0);
+	}
+
+	// The card's colour may be painted by the card itself or by a view just inside it.
+	objc.call(card, 'setBackgroundColor:', clear);
+
+	for (const child of listOf(objc, objc.call(card, 'subviews'))) {
+		if (Number(objc.call(child, 'tag')) === CARD_TAG) continue;
+
+		const frame = rectOf(objc.call(child, 'frame'));
+
+		if (frame.width >= bounds.width - 2 && frame.height >= bounds.height - 2) objc.call(child, 'setBackgroundColor:', clear);
+	}
+
+	objc.call(glass, 'setFrame:', cgRect(objc, { ...bounds, x: 0, y: 0 }));
+
+	const layer = objc.call(glass, 'layer') as NativeObjectHandle;
+
+	objc.call(layer, 'setCornerRadius:', RADIUS);
+	send(objc, layer, 'setCornerCurve:', 'continuous');
+}
+
 /** Hides the corner line that joins a reply preview to its message; in a bubble the preview sits inside it. */
 function hideSpine(objc: NativeObjCBridge, reply: NativeObjectHandle) {
 	'worklet';
@@ -1028,6 +1077,8 @@ function decorate(state: BubbleState, cell: NativeObjectHandle) {
 		objc.call(layer, 'setCornerRadius:', RADIUS);
 		send(objc, layer, 'setCornerCurve:', 'continuous');
 		objc.call(measured.media, 'setClipsToBounds:', true);
+
+		if (isCard(objc.className(measured.media) ?? '')) glassCard(state, measured.media, own);
 
 		if (holder) {
 			const target = own ? right - measured.mediaRect.width : left;
@@ -1245,6 +1296,19 @@ export function setConversation(conversation: ConversationState) {
 
 	if (!state) return;
 
+	// Rows only need laying out again when something they show changed, not on every message.
+	const signature = [
+		conversation.dm,
+		conversation.own.join(),
+		conversation.hiddenNames.join(),
+		conversation.runStarts.join(),
+		conversation.runEnds.join(),
+		conversation.emoji.join(),
+		Object.keys(conversation.times).join(),
+	].join('|');
+	const changed = signature !== state.signature;
+
+	state.signature = signature;
 	state.known = true;
 	state.dm = conversation.dm;
 	state.own = new Set(conversation.own);
@@ -1253,6 +1317,8 @@ export function setConversation(conversation: ConversationState) {
 	state.runEnds = new Set(conversation.runEnds);
 	state.emoji = new Set(conversation.emoji);
 	state.times = new Map(Object.entries(conversation.times));
+
+	if (!changed) return;
 
 	try {
 		for (const cell of visibleCells(state.objc)) state.objc.call(cell, 'setNeedsLayout');
@@ -1334,7 +1400,7 @@ export function describeBubbles(): string {
 
 	const { objc } = state;
 	const lines = [
-		'# iMessage Bubbles 2.3.2',
+		'# iMessage Bubbles 2.4.0',
 		`known ${state.known} dm ${state.dm} own ${state.own.size} hiddenNames ${state.hiddenNames.size} runs ${state.runStarts.size}/${state.runEnds.size} emoji ${state.emoji.size} times ${state.times.size}`,
 		`glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))}`,
 		...state.errors.map((error) => `error: ${error}`),
