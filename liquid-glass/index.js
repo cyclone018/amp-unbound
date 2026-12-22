@@ -2053,7 +2053,7 @@ var scope;
         unbound.toasts.error('LAYOUT_FAILED', error);
     }
 }
-/** Discord module paths that may draw the clutter this plugin can hide, for pasting to Claude. */ var CLUTTER = /progress_?bar|ProgressBar|guild_action|GuildAction|premium_progress|PremiumProgress|boost_?goal|BoostGoal|guild_boosting|GuildBoosting/i;
+/** Discord module paths that may draw the clutter this plugin can hide, for pasting to Claude. */ var CLUTTER = /progress_?bar|ProgressBar|guild_action|GuildAction|premium_progress|PremiumProgress|boost_?goal|BoostGoal|guild_boosting|GuildBoosting|font_?scal|FontScal|text_?scal|TextScal|fontSize|font_size|zoom|Zoom|accessibility/i;
 /** Copies the paths and export names of Discord modules that may draw clutter, for finding what to hide. */ async function copyModules() {
     try {
         var paths = [
@@ -2084,6 +2084,21 @@ var scope;
         });
         var methods = store?.default ? Object.getOwnPropertyNames(Object.getPrototypeOf(store.default)).join(', ') : 'missing';
         lines.push(`# GuildBoostingProgressBarPersistedStore: ${methods}`);
+        // Discord's accessibility store holds its chat font scale, which a text-size slider could drive.
+        var a11y = unbound.flux.getStore('AccessibilityStore');
+        if (a11y) {
+            var proto = Object.getPrototypeOf(a11y);
+            var getters = Object.getOwnPropertyNames(proto).filter((name)=>name !== 'constructor');
+            var values = getters.filter((name)=>/font|scale|zoom|size/i.test(name)).map((name)=>{
+                try {
+                    var value = a11y[name];
+                    return `${name}=${typeof value === 'function' ? 'fn' : JSON.stringify(value)}`;
+                } catch (error) {
+                    return `${name}=error`;
+                }
+            });
+            lines.push(`# AccessibilityStore: ${getters.join(', ')}`, `# values: ${values.join(', ')}`);
+        } else lines.push('# AccessibilityStore: missing');
         unbound.metro.common.Clipboard.setString(lines.join('\n'));
         unbound.toasts.success('LAYOUT_COPIED');
     } catch (error) {
