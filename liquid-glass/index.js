@@ -233,7 +233,7 @@ function chunks(items, size) {
     return !isIcon && !isRow && short >= 24 && width <= MAX_CONTROL_WIDTH && height <= MAX_CONTROL_HEIGHT && radius >= 8 && radius >= short * MIN_ROUNDING;
 }
 /** Small square buttons (members, search, +) up to this size become glass circles, as iOS draws them. */ var MIN_BUTTON = 24;
-var MAX_BUTTON = 56;
+var MAX_BUTTON = 60;
 /** Controls up to this tall and at least this much wider than tall become capsules. */ var MAX_CAPSULE_HEIGHT = 80;
 var CAPSULE_RATIO = 1.6;
 /** The bar with your avatar and name at the bottom of the server list: wide, a little taller than a row, rounded. */ var PANEL = {
@@ -241,6 +241,21 @@ var CAPSULE_RATIO = 1.6;
     minHeight: 48,
     maxHeight: 80,
     minRadius: 12
+};
+/**
+ * Filled, rounded cards inset from the screen's edges, such as settings groups and profile panels, of any height.
+ * Full-width page backgrounds are wider and stay as they are.
+ */ var CARD = {
+    minWidth: 160,
+    maxWidth: 390,
+    minHeight: 40,
+    minRadius: 10
+};
+/** A filled, rounded list row is a selection highlight (the open channel or DM); plain rows have no fill. */ var ROW = {
+    minWidth: 200,
+    maxWidth: 390,
+    maxHeight: 80,
+    minRadius: 6
 };
 /**
  * @description Decides whether a view becomes glass and how round, the way iOS draws controls: small square buttons
@@ -253,7 +268,9 @@ var CAPSULE_RATIO = 1.6;
     if (square && filled && width >= MIN_BUTTON && width <= MAX_BUTTON) return width / 2;
     if (search && filled && height >= MIN_BUTTON && height <= MAX_BUTTON && width <= MAX_CONTROL_WIDTH) return height / 2;
     var panel = filled && width >= PANEL.minWidth && width <= MAX_CONTROL_WIDTH && height >= PANEL.minHeight && height <= PANEL.maxHeight && radius >= PANEL.minRadius;
-    if (!panel && !isGlassShape(width, height, radius, keep)) return undefined;
+    var card = filled && width >= CARD.minWidth && width <= CARD.maxWidth && height >= CARD.minHeight && radius >= CARD.minRadius;
+    var row = filled && width >= ROW.minWidth && width <= ROW.maxWidth && height <= ROW.maxHeight && radius >= ROW.minRadius;
+    if (!panel && !card && !row && !isGlassShape(width, height, radius, keep)) return undefined;
     return capsule ? height / 2 : radius;
 }
 /** Shifts a step's references by `offset`, for a unit placed `offset` steps into a batch. */ function shifted(step, offset) {
