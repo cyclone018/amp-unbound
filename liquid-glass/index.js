@@ -1,6 +1,6 @@
 ({__plugin:null,__load(){if(this.__plugin)return this.__plugin;this.__plugin=(function () {
 'use strict';
-const locales = unbound.i18n.createLocales({"GLASS_STYLE":"Glass style","GLASS_STYLE_SUBTITLE":"Regular is frostier and easier to read. Clear is more see-through.","GLASS_REGULAR":"Regular","GLASS_CLEAR":"Clear","CONVERT_BLUR":"Glass blurs","CONVERT_BLUR_SUBTITLE":"Turns every blur Discord or other plugins draw (like Chat Bubbles) into Liquid Glass.","GLASS_CONTROLS":"Glass buttons, pills and panels","GLASS_CONTROLS_SUBTITLE":"Puts glass behind rounded controls and cards: tab bar, search, buttons, pills. Skips icons, avatars and tall panels.","GLASS_SHEETS":"Glass sheets and menus","GLASS_SHEETS_SUBTITLE":"Gives bottom sheets and long-press menus a glass background.","COPY_LAYOUT":"Copy layout for tuning","COPY_LAYOUT_SUBTITLE":"Copies Discord's on-screen view layout so you can paste it to Claude.","LAYOUT_COPIED":"Layout copied to clipboard","LAYOUT_FAILED":"Couldn't read the layout","NEEDS_IOS_26":"Liquid Glass needs iOS 26 or later","TINT":"Tint","TINT_SUBTITLE":"Shades the glass so it reads over any background, and follows your light or dark theme.","TINT_NONE":"None","TINT_LIGHT":"Light","TINT_MEDIUM":"Medium","TINT_STRONG":"Strong","COPY_MODULES":"Copy Discord module list","COPY_MODULES_SUBTITLE":"Copies the names of Discord parts this plugin may hide, to paste to Claude.","HIDE_CLUTTER":"Hide decoration","HIDE_CLUTTER_SUBTITLE":"Hides nameplate art and Boost Goal bars, for a plainer, Apple-like look.","COPY_LAYOUT_LATER":"Copy layout in 8 seconds","COPY_LAYOUT_LATER_SUBTITLE":"Gives you time to open the screen you want described before it copies.","LAYOUT_LATER":"Copying the layout in 8 seconds"});
+const locales = unbound.i18n.createLocales({"GLASS_STYLE":"Glass style","GLASS_STYLE_SUBTITLE":"Regular is frostier and easier to read. Clear is more see-through.","GLASS_REGULAR":"Regular","GLASS_CLEAR":"Clear","CONVERT_BLUR":"Glass blurs","CONVERT_BLUR_SUBTITLE":"Turns every blur Discord or other plugins draw (like Chat Bubbles) into Liquid Glass.","GLASS_CONTROLS":"Glass buttons, pills and panels","GLASS_CONTROLS_SUBTITLE":"Puts glass behind rounded controls and cards: tab bar, search, buttons, pills. Skips icons, avatars and tall panels.","GLASS_SHEETS":"Glass sheets and menus","GLASS_SHEETS_SUBTITLE":"Gives bottom sheets and long-press menus a glass background, with lighter dimming behind them.","COPY_LAYOUT":"Copy layout for tuning","COPY_LAYOUT_SUBTITLE":"Copies Discord's on-screen view layout so you can paste it to Claude.","LAYOUT_COPIED":"Layout copied to clipboard","LAYOUT_FAILED":"Couldn't read the layout","NEEDS_IOS_26":"Liquid Glass needs iOS 26 or later","TINT":"Tint","TINT_SUBTITLE":"Shades the glass so it reads over any background, and follows your light or dark theme.","TINT_NONE":"None","TINT_LIGHT":"Light","TINT_MEDIUM":"Medium","TINT_STRONG":"Strong","COPY_MODULES":"Copy Discord module list","COPY_MODULES_SUBTITLE":"Copies the names of Discord parts this plugin may hide, to paste to Claude.","HIDE_CLUTTER":"Hide decoration","HIDE_CLUTTER_SUBTITLE":"Hides nameplate art and Boost Goal bars, for a plainer, Apple-like look.","COPY_LAYOUT_LATER":"Copy layout in 8 seconds","COPY_LAYOUT_LATER_SUBTITLE":"Gives you time to open the screen you want described before it copies.","LAYOUT_LATER":"Copying the layout in 8 seconds"});
 const messages = locales.messages;
 locales.format;
 const useMessages = locales.useMessages;const predicates = {};
@@ -2168,6 +2168,35 @@ var scope;
         hidden += 1;
     }
     return hidden;
+}
+/** Discord's dimming layer behind bottom sheets and long-press menus. */ var BACKDROP = 'design/components/Sheet/native/BottomSheetBackdrop.native.tsx';
+/** How much of Discord's dimming stays, so the glass sheet shows the chat behind it. */ var BACKDROP_OPACITY = 0.45;
+/**
+ * @description Lightens the dimming behind sheets by wrapping Discord's backdrop in a see-through layer. The layer
+ * scales the backdrop's own fade, and taps still reach it, so tapping outside still closes the sheet.
+ * @returns Whether the backdrop was found.
+ */ function lightenBackdrop() {
+    var module = unbound.metro.findByFilePath(BACKDROP, {
+        lazy: false
+    });
+    var key = module && (typeof module.default === 'function' ? 'default' : Object.keys(module).find((name)=>typeof module[name] === 'function'));
+    if (!module || !key) {
+        logger.warn('Lighter dimming skipped: Discord moved its sheet backdrop.');
+        return false;
+    }
+    unbound.patcher.react.after(module, key, (param)=>{
+        var result = param.result;
+        return /*#__PURE__*/ React.createElement(ReactNative.View, {
+            pointerEvents: "box-none",
+            style: [
+                ReactNative.StyleSheet.absoluteFill,
+                {
+                    opacity: BACKDROP_OPACITY
+                }
+            ]
+        }, result);
+    });
+    return true;
 }/** Copies a description of what's on screen, for pasting to Claude to tune which views get glass. */ async function copyLayout() {
     var objc = bridge.objc;
     if (!objc) {
@@ -2210,6 +2239,7 @@ function start(context) {
     native = context.native;
     bridge.objc = context.native.objc;
     if (settings.hideClutter !== false) hideClutter();
+    if (settings.glassSheets) lightenBackdrop();
     startGlass(context.native);
 }
 async function stop() {

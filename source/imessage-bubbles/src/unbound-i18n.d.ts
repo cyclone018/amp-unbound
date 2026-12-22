@@ -45,6 +45,16 @@ declare module '@unbound-app/i18n' {
 		readonly REPORT_COPIED: string;
 		/** Couldn't read the layout */
 		readonly REPORT_FAILED: string;
+		/** Frost */
+		readonly FROST: string;
+		/** How much the bubbles are backed so text reads over bright wallpapers. */
+		readonly FROST_SUBTITLE: string;
+		/** Subtle */
+		readonly FROST_SUBTLE: string;
+		/** Frosted */
+		readonly FROST_FROSTED: string;
+		/** Solid */
+		readonly FROST_SOLID: string;
 	};
 
 	/** The placeholder values each message that has placeholders takes. */

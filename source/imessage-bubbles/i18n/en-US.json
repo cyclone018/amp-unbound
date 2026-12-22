@@ -19,5 +19,10 @@
 	"COPY_REPORT": "Copy layout report",
 	"COPY_REPORT_SUBTITLE": "Copies how the messages on screen are laid out, to paste to Claude if bubbles look wrong.",
 	"REPORT_COPIED": "Layout report copied",
-	"REPORT_FAILED": "Couldn't read the layout"
+	"REPORT_FAILED": "Couldn't read the layout",
+	"FROST": "Frost",
+	"FROST_SUBTITLE": "How much the bubbles are backed so text reads over bright wallpapers.",
+	"FROST_SUBTLE": "Subtle",
+	"FROST_FROSTED": "Frosted",
+	"FROST_SOLID": "Solid"
 }

@@ -59,6 +59,8 @@ export type BubbleOptions = {
 	ownTint: number[] | null;
 	/** Clear glass instead of regular. */
 	clear: boolean;
+	/** How much the glass is backed so text reads over a bright wallpaper: 0 none, up to 1. */
+	frost: number;
 	/** Whether runs of messages stack close, with small corners where they join. */
 	tight: boolean;
 	/** Whether each message's time hides in favour of centered times. */
@@ -645,12 +647,18 @@ function glassEffect(state: BubbleState, kind: GlassKind): NativeObjectHandle | 
 
 	const { objc, options } = state;
 	const Glass = objc.getClass('UIGlassEffect');
+	const frost = Math.min(1, Math.max(0, options.frost ?? 0));
+	// Frost thickens your tint towards solid and backs everyone else's glass with the system background, which follows
+	// light and dark mode, so text stays readable over a bright wallpaper.
+	const backing = objc.call(objc.getClass('UIColor')!, 'systemBackgroundColor') as NativeObjectHandle;
 	const tint =
 		kind === 'own' && options.ownTint
-			? uiColor(objc, options.ownTint, options.ownTint[3] ?? 0.55)
+			? uiColor(objc, options.ownTint, Math.min(0.95, (options.ownTint[3] ?? 0.55) + frost * 0.35))
 			: kind === 'mention'
-				? uiColor(objc, MENTION, MENTION_TINT)
-				: null;
+				? uiColor(objc, MENTION, MENTION_TINT + frost * 0.25)
+				: frost > 0
+					? (objc.call(backing, 'colorWithAlphaComponent:', frost * 0.6) as NativeObjectHandle)
+					: null;
 	let effect: NativeObjectHandle | null;
 
 	if (Glass) {
@@ -1835,7 +1843,7 @@ function describeBubblesUnsafe(): string {
 
 	const { objc } = state;
 	const lines = [
-		'# iMessage Bubbles 2.6.4',
+		'# iMessage Bubbles 2.7.0',
 		`known ${state.known} dm ${state.dm} own ${state.own.size} hiddenNames ${state.hiddenNames.size} runs ${state.runStarts.size}/${state.runEnds.size} emoji ${state.emoji.size} times ${state.times.size}`,
 		`glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))}`,
 		`status ${state.status ? `${state.status.text} on ${state.status.id}` : 'none'} reacted ${state.reacted.size} mine ${[...state.mine.values()].filter(Boolean).length}/${state.mine.size} typing ${state.typing ? 'made' : 'none'}`,

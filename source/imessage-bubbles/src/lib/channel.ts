@@ -23,6 +23,9 @@ const DM_CHANNEL = 1;
 /** How long a burst of store changes is waited out before the rows are told, in milliseconds. */
 const SETTLE_MS = 60;
 
+/** How strongly each Frost choice backs the glass. */
+const FROST: Record<string, number> = { subtle: 0, frosted: 0.6, solid: 1 };
+
 const TINTS: Record<string, number[] | null> = {
 	blue: [10 / 255, 132 / 255, 1, 0.55],
 	green: [48 / 255, 209 / 255, 88 / 255, 0.55],
@@ -100,6 +103,7 @@ export function startBubbles(bridge: NativeBridge) {
 	bridge.ui.run(bubbles.installBubbles, ui, {
 		ownTint: TINTS[String(settings.ownTint)] ?? TINTS.blue!,
 		clear: settings.glassStyle === 'clear',
+		frost: FROST[String(settings.frost ?? 'frosted')] ?? FROST.frosted!,
 		tight: settings.tightGroups !== false,
 		centeredTimes: settings.centeredTimes !== false,
 	});

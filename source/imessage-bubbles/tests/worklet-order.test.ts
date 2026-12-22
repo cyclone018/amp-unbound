@@ -22,3 +22,15 @@ describe('UI-thread worklets', () => {
 		expect(problems).toEqual([]);
 	});
 });
+
+// A worklet doesn't copy in constants named only in a default parameter, so such a default fails when it is used.
+describe('UI-thread worklet defaults', () => {
+	for (const file of ['bubbles.ts']) {
+		test(`${file} has no default parameters that name module constants`, () => {
+			const source = readFileSync(`${import.meta.dir}/../src/native/ios/${file}`, 'utf8') as string;
+			const signatures = [...source.matchAll(/^(?:export )?function \w+\(([^)]*)\)/gm)].map((match) => match[1]!);
+
+			expect(signatures.filter((params) => /=\s*[A-Z][A-Z0-9_]{2,}/.test(params))).toEqual([]);
+		});
+	}
+});

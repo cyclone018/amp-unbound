@@ -17,6 +17,14 @@ export default defineSettings({
 		options: { regular: 'GLASS_REGULAR', clear: 'GLASS_CLEAR' },
 		requiresRestart: true,
 	}),
+	frost: setting.choice({
+		default: 'frosted',
+		title: 'FROST',
+		subtitle: 'FROST_SUBTITLE',
+		displayAs: 'segmented',
+		options: { subtle: 'FROST_SUBTLE', frosted: 'FROST_FROSTED', solid: 'FROST_SOLID' },
+		requiresRestart: true,
+	}),
 	tightGroups: setting.boolean({
 		default: true,
 		title: 'TIGHT_GROUPS',

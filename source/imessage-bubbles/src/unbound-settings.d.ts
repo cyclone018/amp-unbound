@@ -144,6 +144,12 @@ declare module '@unbound-app/settings' {
 		 */
 		glassStyle: "regular" | "clear";
 		/**
+		 * Frost
+		 *
+		 * How much the bubbles are backed so text reads over bright wallpapers.
+		 */
+		frost: "subtle" | "frosted" | "solid";
+		/**
 		 * Tight grouping
 		 *
 		 * Back-to-back messages stack close together, with smaller corners where they meet.
@@ -183,6 +189,12 @@ declare module '@unbound-app/settings' {
 		 * Regular glass frosts what's behind it; clear glass lets more show through.
 		 */
 		"glassStyle": "regular" | "clear";
+		/**
+		 * Frost
+		 *
+		 * How much the bubbles are backed so text reads over bright wallpapers.
+		 */
+		"frost": "subtle" | "frosted" | "solid";
 		/**
 		 * Tight grouping
 		 *
