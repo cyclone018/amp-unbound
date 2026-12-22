@@ -52,8 +52,6 @@ export type BubbleOptions = {
 	tight: boolean;
 	/** Whether each message's time hides in favour of centered times. */
 	centeredTimes: boolean;
-	/** The iOS text size Discord sees, as a `UIContentSizeCategory` name, or `null` to follow the system. */
-	sizeCategory: string | null;
 };
 
 type Rect = { x: number; y: number; width: number; height: number };
@@ -77,8 +75,6 @@ type Touched = {
 
 type BubbleState = {
 	objc: NativeObjCBridge;
-	/** Windows given the text size override. */
-	sized: number;
 	options: BubbleOptions;
 	known: boolean;
 	dm: boolean;
@@ -1235,34 +1231,10 @@ export function installBubbles(scope: NativeUIScope, options: BubbleOptions) {
 		touched: new Map(),
 		effects: {},
 		dividers: new Set(),
-		sized: 0,
 		errors: [],
 	};
 
 	holder()[STATE_KEY] = state;
-
-	// Discord's native chat sizes its text from iOS Dynamic Type. Each window's trait override (iOS 17+) sets the text
-	// size Discord's views see, once, on the main thread; hooking the getters instead crashed, because text layout
-	// reads them from background threads.
-	if (options.sizeCategory) {
-		try {
-			const category = objc.call(objc.getClass('NSString')!, 'stringWithString:', options.sizeCategory) as NativeObjectHandle;
-			const app = objc.call(objc.getClass('UIApplication')!, 'sharedApplication') as NativeObjectHandle;
-
-			for (const window of listOf(objc, objc.call(app, 'windows'))) {
-				if (!objc.respondsTo(window, 'traitOverrides')) continue;
-
-				const overrides = objc.call(window, 'traitOverrides') as NativeObjectHandle | null;
-
-				if (overrides && objc.respondsTo(overrides, 'setPreferredContentSizeCategory:')) {
-					objc.call(overrides, 'setPreferredContentSizeCategory:', category);
-					state.sized += 1;
-				}
-			}
-		} catch (error) {
-			note(state, error);
-		}
-	}
 
 	objc.hook(CELL, 'sizeThatFits:', {
 		replace: ({ self, args, original }) => {
@@ -1428,9 +1400,9 @@ function describeBubblesUnsafe(): string {
 
 	const { objc } = state;
 	const lines = [
-		'# iMessage Bubbles 2.5.3',
+		'# iMessage Bubbles 2.5.4',
 		`known ${state.known} dm ${state.dm} own ${state.own.size} hiddenNames ${state.hiddenNames.size} runs ${state.runStarts.size}/${state.runEnds.size} emoji ${state.emoji.size} times ${state.times.size}`,
-		`glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))} text size windows ${state.sized}`,
+		`glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))}`,
 		...state.errors.map((error) => `error: ${error}`),
 	];
 	const cells = visibleCells(objc).slice(0, 8);

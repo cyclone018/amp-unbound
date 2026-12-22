@@ -45,10 +45,6 @@ declare module '@unbound-app/i18n' {
 		readonly REPORT_COPIED: string;
 		/** Couldn't read the layout */
 		readonly REPORT_FAILED: string;
-		/** Text size */
-		readonly TEXT_SIZE: string;
-		/** Makes Discord's text bigger or smaller, like iOS Text Size but just for Discord. 100 follows your iPhone's setting. */
-		readonly TEXT_SIZE_SUBTITLE: string;
 	};
 
 	/** The placeholder values each message that has placeholders takes. */

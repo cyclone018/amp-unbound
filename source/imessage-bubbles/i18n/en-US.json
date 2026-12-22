@@ -19,7 +19,5 @@
 	"COPY_REPORT": "Copy layout report",
 	"COPY_REPORT_SUBTITLE": "Copies how the messages on screen are laid out, to paste to Claude if bubbles look wrong.",
 	"REPORT_COPIED": "Layout report copied",
-	"REPORT_FAILED": "Couldn't read the layout",
-	"TEXT_SIZE": "Text size",
-	"TEXT_SIZE_SUBTITLE": "Makes Discord's text bigger or smaller, like iOS Text Size but just for Discord. 100 follows your iPhone's setting."
+	"REPORT_FAILED": "Couldn't read the layout"
 }

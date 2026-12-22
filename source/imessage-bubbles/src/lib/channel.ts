@@ -4,7 +4,6 @@ import { settings } from '@unbound-app/settings';
 
 import { conversationState, type ChatMessage } from '~/lib/conversation';
 import { bubbles } from '~/native/bubbles';
-import { sizeCategoryFor, textSizeReport } from '~/lib/text-size';
 
 type Store = {
 	addChangeListener?(listener: () => void): void;
@@ -85,7 +84,6 @@ export function startBubbles(bridge: NativeBridge) {
 		clear: settings.glassStyle === 'clear',
 		tight: settings.tightGroups !== false,
 		centeredTimes: settings.centeredTimes !== false,
-		sizeCategory: sizeCategoryFor(Number(settings.textSize ?? 100)),
 	});
 
 	MessageStore.addChangeListener?.(schedule);
@@ -131,7 +129,6 @@ export function conversationReport(): string {
 	return [
 		'# iMessage Bubbles (JS)',
 		`running ${native !== undefined ? "yes" : "no"} channel ${channelId ?? 'none'} messages ${messages.length}`,
-		textSizeReport(),
 		`settings tint ${String(settings.ownTint ?? 'blue')} tight ${String(settings.tightGroups !== false)} times ${String(settings.centeredTimes !== false)} emoji ${String(settings.bigEmoji !== false)}`,
 	].join('\n');
 }

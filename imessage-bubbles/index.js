@@ -1,6 +1,6 @@
 ({__plugin:null,__load(){if(this.__plugin)return this.__plugin;this.__plugin=(function () {
 'use strict';
-const locales = unbound.i18n.createLocales({"OWN_TINT":"Your bubbles","OWN_TINT_SUBTITLE":"The tint on the glass behind your own messages.","TINT_BLUE":"iMessage","TINT_GREEN":"SMS","TINT_NONE":"None","GLASS_STYLE":"Glass","GLASS_STYLE_SUBTITLE":"Regular glass frosts what's behind it; clear glass lets more show through.","GLASS_REGULAR":"Regular","GLASS_CLEAR":"Clear","TIGHT_GROUPS":"Tight grouping","TIGHT_GROUPS_SUBTITLE":"Back-to-back messages stack close together, with smaller corners where they meet.","CENTERED_TIMES":"Centered times","CENTERED_TIMES_SUBTITLE":"Hides each message's time and shows a centered time after a gap of an hour or more.","BIG_EMOJI":"Big emoji","BIG_EMOJI_SUBTITLE":"Messages of only emoji show without a bubble.","DM_NAMES":"Names in DMs","DM_NAMES_SUBTITLE":"Shows the other person's name and avatar in one-on-one DMs. iMessage hides them.","COPY_REPORT":"Copy layout report","COPY_REPORT_SUBTITLE":"Copies how the messages on screen are laid out, to paste to Claude if bubbles look wrong.","REPORT_COPIED":"Layout report copied","REPORT_FAILED":"Couldn't read the layout","TEXT_SIZE":"Text size","TEXT_SIZE_SUBTITLE":"Makes Discord's text bigger or smaller, like iOS Text Size but just for Discord. 100 follows your iPhone's setting."});
+const locales = unbound.i18n.createLocales({"OWN_TINT":"Your bubbles","OWN_TINT_SUBTITLE":"The tint on the glass behind your own messages.","TINT_BLUE":"iMessage","TINT_GREEN":"SMS","TINT_NONE":"None","GLASS_STYLE":"Glass","GLASS_STYLE_SUBTITLE":"Regular glass frosts what's behind it; clear glass lets more show through.","GLASS_REGULAR":"Regular","GLASS_CLEAR":"Clear","TIGHT_GROUPS":"Tight grouping","TIGHT_GROUPS_SUBTITLE":"Back-to-back messages stack close together, with smaller corners where they meet.","CENTERED_TIMES":"Centered times","CENTERED_TIMES_SUBTITLE":"Hides each message's time and shows a centered time after a gap of an hour or more.","BIG_EMOJI":"Big emoji","BIG_EMOJI_SUBTITLE":"Messages of only emoji show without a bubble.","DM_NAMES":"Names in DMs","DM_NAMES_SUBTITLE":"Shows the other person's name and avatar in one-on-one DMs. iMessage hides them.","COPY_REPORT":"Copy layout report","COPY_REPORT_SUBTITLE":"Copies how the messages on screen are laid out, to paste to Claude if bubbles look wrong.","REPORT_COPIED":"Layout report copied","REPORT_FAILED":"Couldn't read the layout"});
 const messages = locales.messages;
 locales.format;
 const useMessages = locales.useMessages;const predicates = {};
@@ -79,17 +79,6 @@ const defined = unbound.storage.define({
 			"subtitle": "DM_NAMES_SUBTITLE",
 			"requiresRestart": true,
 			"default": false
-		},
-		"textSize": {
-			"kind": "integer",
-			"displayAs": "slider",
-			"title": "TEXT_SIZE",
-			"subtitle": "TEXT_SIZE_SUBTITLE",
-			"requiresRestart": true,
-			"default": 100,
-			"minimum": 80,
-			"maximum": 150,
-			"multipleOf": 5
 		},
 		"copyReport": {
 			"kind": "button",
@@ -2163,15 +2152,15 @@ var visibleCells = function() {
  * @description Hooks Discord's message rows so each one is sized and styled as an iMessage bubble.
  * @param scope The UI scope whose hooks go when the plugin stops.
  * @param options The settings that shape the bubbles.
- */ var _worklet_10116100298437_init_data = {
-    code: "(function installBubbles_bubblesTs49(scope,options){const{holder,STATE_KEY,listOf,note,CELL,messageIdOf,touchedOf,extraHeight,setNameHidden,showAvatarColumn,sizeOf,decorate,reset}=this.__closure;const objc=scope.objc;if(!objc)return;const state={objc:objc,options:options,known:false,dm:false,own:new Set(),hiddenNames:new Set(),runStarts:new Set(),runEnds:new Set(),emoji:new Set(),times:new Map(),touched:new Map(),effects:{},dividers:new Set(),sized:0,errors:[]};holder()[STATE_KEY]=state;if(options.sizeCategory){try{const category=objc.call(objc.getClass('NSString'),'stringWithString:',options.sizeCategory);const app=objc.call(objc.getClass('UIApplication'),'sharedApplication');for(const window of listOf(objc,objc.call(app,'windows'))){if(!objc.respondsTo(window,'traitOverrides'))continue;const overrides=objc.call(window,'traitOverrides');if(overrides&&objc.respondsTo(overrides,'setPreferredContentSizeCategory:')){objc.call(overrides,'setPreferredContentSizeCategory:',category);state.sized+=1;}}}catch(error){note(state,error);}}objc.hook(CELL,'sizeThatFits:',{replace:function({self:self,args:args,original:original}){let extra=0;try{const{id:id}=messageIdOf(objc,self);const touched=touchedOf(state,objc,self);const room=extraHeight(state,id);setNameHidden(objc,self,touched,Boolean(id&&state.hiddenNames.has(id)),true);showAvatarColumn(objc,self,false);touched.sized={id:id,top:room.top,time:room.time};extra=room.total;}catch(error){note(state,error);}const size=sizeOf(original(...args));return objc.struct('CGSize',{width:size.width,height:size.height+extra});}});objc.hook(CELL,'layoutSubviews',{after:function({self:self}){try{decorate(state,self);}catch(error){note(state,error);try{touchedOf(state,objc,self).last=\"error: \"+String(error);}catch{}}}});objc.hook(CELL,'prepareForReuse',{after:function({self:self}){try{reset(state,self);}catch(error){note(state,error);}}});})",
+ */ var _worklet_9290294043807_init_data = {
+    code: "(function installBubbles_bubblesTs49(scope,options){const{holder,STATE_KEY,CELL,messageIdOf,touchedOf,extraHeight,setNameHidden,showAvatarColumn,note,sizeOf,decorate,reset}=this.__closure;const objc=scope.objc;if(!objc)return;const state={objc:objc,options:options,known:false,dm:false,own:new Set(),hiddenNames:new Set(),runStarts:new Set(),runEnds:new Set(),emoji:new Set(),times:new Map(),touched:new Map(),effects:{},dividers:new Set(),errors:[]};holder()[STATE_KEY]=state;objc.hook(CELL,'sizeThatFits:',{replace:function({self:self,args:args,original:original}){let extra=0;try{const{id:id}=messageIdOf(objc,self);const touched=touchedOf(state,objc,self);const room=extraHeight(state,id);setNameHidden(objc,self,touched,Boolean(id&&state.hiddenNames.has(id)),true);showAvatarColumn(objc,self,false);touched.sized={id:id,top:room.top,time:room.time};extra=room.total;}catch(error){note(state,error);}const size=sizeOf(original(...args));return objc.struct('CGSize',{width:size.width,height:size.height+extra});}});objc.hook(CELL,'layoutSubviews',{after:function({self:self}){try{decorate(state,self);}catch(error){note(state,error);try{touchedOf(state,objc,self).last=\"error: \"+String(error);}catch{}}}});objc.hook(CELL,'prepareForReuse',{after:function({self:self}){try{reset(state,self);}catch(error){note(state,error);}}});})",
     location: "src/native/ios/bubbles.ts",
     version: "3.19.4"
 };
 var installBubbles = function() {
     var _e = [
         new global.Error(),
-        -14,
+        -13,
         -27
     ];
     var installBubbles = function installBubbles(scope, options) {
@@ -2191,29 +2180,9 @@ var installBubbles = function() {
             touched: new Map(),
             effects: {},
             dividers: new Set(),
-            sized: 0,
             errors: []
         };
         holder()[STATE_KEY] = state;
-        // Discord's native chat sizes its text from iOS Dynamic Type. Each window's trait override (iOS 17+) sets the text
-        // size Discord's views see, once, on the main thread; hooking the getters instead crashed, because text layout
-        // reads them from background threads.
-        if (options.sizeCategory) {
-            try {
-                var category = objc.call(objc.getClass('NSString'), 'stringWithString:', options.sizeCategory);
-                var app = objc.call(objc.getClass('UIApplication'), 'sharedApplication');
-                for (var window of listOf(objc, objc.call(app, 'windows'))){
-                    if (!objc.respondsTo(window, 'traitOverrides')) continue;
-                    var overrides = objc.call(window, 'traitOverrides');
-                    if (overrides && objc.respondsTo(overrides, 'setPreferredContentSizeCategory:')) {
-                        objc.call(overrides, 'setPreferredContentSizeCategory:', category);
-                        state.sized += 1;
-                    }
-                }
-            } catch (error) {
-                note(state, error);
-            }
-        }
         objc.hook(CELL, 'sizeThatFits:', {
             replace: (param)=>{
                 var self = param.self, args = param.args, original = param.original;
@@ -2270,20 +2239,19 @@ var installBubbles = function() {
     installBubbles.__closure = {
         holder,
         STATE_KEY,
-        listOf,
-        note,
         CELL,
         messageIdOf,
         touchedOf,
         extraHeight,
         setNameHidden,
         showAvatarColumn,
+        note,
         sizeOf,
         decorate,
         reset
     };
-    installBubbles.__workletHash = 10116100298437;
-    installBubbles.__initData = _worklet_10116100298437_init_data;
+    installBubbles.__workletHash = 9290294043807;
+    installBubbles.__initData = _worklet_9290294043807_init_data;
     installBubbles.__stackDetails = _e;
     return installBubbles;
 }();
@@ -2439,8 +2407,8 @@ var describeTree = function() {
 /**
  * @description Describes the message rows on screen, for pasting to Claude when bubbles look wrong. Message text is left out.
  * @returns The report.
- */ var _worklet_17196539317524_init_data = {
-    code: "(function describeBubblesUnsafe_bubblesTs53(){const{holder,STATE_KEY,visibleCells,listOf,messageIdOf,hashOf,ivar,send,rectOf,describeTree}=this.__closure;const state=holder()[STATE_KEY];if(!state)return'iMessage Bubbles is not running on this thread.';const{objc:objc}=state;const lines=['# iMessage Bubbles 2.5.3',\"known \"+state.known+\" dm \"+state.dm+\" own \"+state.own.size+\" hiddenNames \"+state.hiddenNames.size+\" runs \"+state.runStarts.size+\"/\"+state.runEnds.size+\" emoji \"+state.emoji.size+\" times \"+state.times.size,\"glass \"+Boolean(objc.getClass('UIGlassEffect'))+\" corners \"+Boolean(objc.getClass('UICornerConfiguration'))+\" text size windows \"+state.sized,...state.errors.map(function(error){return\"error: \"+error;})];const cells=visibleCells(objc).slice(0,8);const table=cells[0]?objc.call(cells[0],'superview'):null;if(table){const kinds=[...new Set(listOf(objc,objc.call(table,'subviews')).map(function(view){var _objc$className;return(_objc$className=objc.className(view))!==null&&_objc$className!==void 0?_objc$className:'?';}))];lines.push(\"table \"+objc.className(table)+\" rows: \"+kinds.join(', '),\"collapsed dividers: \"+([...state.dividers].join(', ')||'none'));}for(const cell of cells){var _touched$last;const{id:id,path:path}=messageIdOf(objc,cell);const touched=state.touched.get(hashOf(objc,cell));const header=ivar(objc,cell,'_messageHeaderView');const content=objc.call(cell,'contentView');const model=send(objc,cell,'viewModel');lines.push('',\"## row \"+Math.round(rectOf(objc.call(cell,'frame')).y)+\" (\"+path+\")\",\"own \"+Boolean(id&&state.own.has(id))+\" hideName \"+Boolean(id&&state.hiddenNames.has(id))+\" start \"+Boolean(id&&state.runStarts.has(id))+\" end \"+Boolean(id&&state.runEnds.has(id))+\" header \"+(header?Boolean(objc.call(header,'isHidden'))?'hidden':'shown':'none'),\"viewModel \"+(model?objc.className(model):'none')+(model?\" id selectors: \"+(['messageId','messageID','id','identifier','message'].filter(function(selector){return objc.respondsTo(model,selector);}).join(', ')||'none'):''),\"last: \"+((_touched$last=touched===null||touched===void 0?void 0:touched.last)!==null&&_touched$last!==void 0?_touched$last:'not styled'));if(content)describeTree(objc,content,lines);}return lines.join('\\n');})",
+ */ var _worklet_6702938949580_init_data = {
+    code: "(function describeBubblesUnsafe_bubblesTs53(){const{holder,STATE_KEY,visibleCells,listOf,messageIdOf,hashOf,ivar,send,rectOf,describeTree}=this.__closure;const state=holder()[STATE_KEY];if(!state)return'iMessage Bubbles is not running on this thread.';const{objc:objc}=state;const lines=['# iMessage Bubbles 2.5.4',\"known \"+state.known+\" dm \"+state.dm+\" own \"+state.own.size+\" hiddenNames \"+state.hiddenNames.size+\" runs \"+state.runStarts.size+\"/\"+state.runEnds.size+\" emoji \"+state.emoji.size+\" times \"+state.times.size,\"glass \"+Boolean(objc.getClass('UIGlassEffect'))+\" corners \"+Boolean(objc.getClass('UICornerConfiguration')),...state.errors.map(function(error){return\"error: \"+error;})];const cells=visibleCells(objc).slice(0,8);const table=cells[0]?objc.call(cells[0],'superview'):null;if(table){const kinds=[...new Set(listOf(objc,objc.call(table,'subviews')).map(function(view){var _objc$className;return(_objc$className=objc.className(view))!==null&&_objc$className!==void 0?_objc$className:'?';}))];lines.push(\"table \"+objc.className(table)+\" rows: \"+kinds.join(', '),\"collapsed dividers: \"+([...state.dividers].join(', ')||'none'));}for(const cell of cells){var _touched$last;const{id:id,path:path}=messageIdOf(objc,cell);const touched=state.touched.get(hashOf(objc,cell));const header=ivar(objc,cell,'_messageHeaderView');const content=objc.call(cell,'contentView');const model=send(objc,cell,'viewModel');lines.push('',\"## row \"+Math.round(rectOf(objc.call(cell,'frame')).y)+\" (\"+path+\")\",\"own \"+Boolean(id&&state.own.has(id))+\" hideName \"+Boolean(id&&state.hiddenNames.has(id))+\" start \"+Boolean(id&&state.runStarts.has(id))+\" end \"+Boolean(id&&state.runEnds.has(id))+\" header \"+(header?Boolean(objc.call(header,'isHidden'))?'hidden':'shown':'none'),\"viewModel \"+(model?objc.className(model):'none')+(model?\" id selectors: \"+(['messageId','messageID','id','identifier','message'].filter(function(selector){return objc.respondsTo(model,selector);}).join(', ')||'none'):''),\"last: \"+((_touched$last=touched===null||touched===void 0?void 0:touched.last)!==null&&_touched$last!==void 0?_touched$last:'not styled'));if(content)describeTree(objc,content,lines);}return lines.join('\\n');})",
     location: "src/native/ios/bubbles.ts",
     version: "3.19.4"
 };
@@ -2470,9 +2438,9 @@ var describeBubblesUnsafe = function() {
         if (!state) return 'iMessage Bubbles is not running on this thread.';
         var objc = state.objc;
         var lines = [
-            '# iMessage Bubbles 2.5.3',
+            '# iMessage Bubbles 2.5.4',
             `known ${state.known} dm ${state.dm} own ${state.own.size} hiddenNames ${state.hiddenNames.size} runs ${state.runStarts.size}/${state.runEnds.size} emoji ${state.emoji.size} times ${state.times.size}`,
-            `glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))} text size windows ${state.sized}`,
+            `glass ${Boolean(objc.getClass('UIGlassEffect'))} corners ${Boolean(objc.getClass('UICornerConfiguration'))}`,
             ...state.errors.map((error)=>`error: ${error}`)
         ];
         var cells = visibleCells(objc).slice(0, 8);
@@ -2500,8 +2468,8 @@ var describeBubblesUnsafe = function() {
         rectOf,
         describeTree
     };
-    describeBubblesUnsafe.__workletHash = 17196539317524;
-    describeBubblesUnsafe.__initData = _worklet_17196539317524_init_data;
+    describeBubblesUnsafe.__workletHash = 6702938949580;
+    describeBubblesUnsafe.__initData = _worklet_6702938949580_init_data;
     describeBubblesUnsafe.__stackDetails = _e;
     return describeBubblesUnsafe;
 }();
@@ -2538,77 +2506,7 @@ var bubbles$1 = {
     setConversation
 };var ios=/*#__PURE__*/Object.freeze({__proto__:null,default:bubbles$1,describeBubbles:describeBubbles,installBubbles:installBubbles,removeBubbles:removeBubbles,setConversation:setConversation});/** The message bubbles; iOS only. */ var bubbles = unbound.native.definePlatform({
     ios
-});/**
- * iOS text sizes from smallest to largest, with the slider percentage each stands for. Large (100%) is the iOS
- * default; Discord's native chat sizes its text from whichever one it sees.
- */ var CATEGORIES = [
-    [
-        80,
-        'UICTContentSizeCategoryS'
-    ],
-    [
-        90,
-        'UICTContentSizeCategoryM'
-    ],
-    [
-        100,
-        'UICTContentSizeCategoryL'
-    ],
-    [
-        110,
-        'UICTContentSizeCategoryXL'
-    ],
-    [
-        120,
-        'UICTContentSizeCategoryXXL'
-    ],
-    [
-        135,
-        'UICTContentSizeCategoryXXXL'
-    ],
-    [
-        150,
-        'UICTContentSizeCategoryAccessibilityM'
-    ]
-];
-var lastReport = 'text size: follows iOS';
-/** The iOS text size nearest a slider percentage, or `null` at 100% so Discord keeps following the system setting. */ function sizeCategoryFor(percent) {
-    if (!Number.isFinite(percent) || percent === 100) {
-        lastReport = 'text size: follows iOS';
-        return null;
-    }
-    var best = CATEGORIES[0];
-    for (var entry of CATEGORIES)if (Math.abs(entry[0] - percent) < Math.abs(best[0] - percent)) best = entry;
-    lastReport = `text size: ${percent}% → ${best[1]}`;
-    return best[1];
-}
-/**
- * Undoes the Android-only font scale that iMessage Bubbles 2.5.0 and 2.5.1 wrote, which iOS ignores but Discord keeps.
- */ function undoAndroidFontScale() {
-    try {
-        var actions = unbound.metro.findByFilePath('modules/a11y/AccessibilityActionCreators.tsx', {
-            lazy: false
-        });
-        var store = unbound.metro.findByFilePath('modules/user_settings/appearance/native/FontScaleStore.tsx', {
-            lazy: false
-        })?.useFontScaleStore;
-        var state = store?.getState?.();
-        if (state?.isClassicChatFontScaleEnabled === true || state?.fontScale !== 1) {
-            store?.setState?.({
-                persistedFontScale: 1,
-                persistedIsClassicChatFontScaleEnabled: false,
-                fontScale: 1,
-                isClassicChatFontScaleEnabled: false
-            });
-            actions?.setFontSize?.(16);
-        }
-    } catch (unused) {
-    // Nothing to undo on builds without these modules.
-    }
-}
-function textSizeReport() {
-    return lastReport;
-}var MessageStore = unbound.flux.getStore('Message');
+});var MessageStore = unbound.flux.getStore('Message');
 var SelectedChannelStore = unbound.flux.getStore('SelectedChannel');
 var ChannelStore = unbound.flux.getStore('Channel');
 var UserStore = unbound.flux.getStore('User');
@@ -2671,8 +2569,7 @@ function pushAll() {
         ownTint: TINTS[String(settings.ownTint)] ?? TINTS.blue,
         clear: settings.glassStyle === 'clear',
         tight: settings.tightGroups !== false,
-        centeredTimes: settings.centeredTimes !== false,
-        sizeCategory: sizeCategoryFor(Number(settings.textSize ?? 100))
+        centeredTimes: settings.centeredTimes !== false
     });
     MessageStore.addChangeListener?.(schedule);
     SelectedChannelStore.addChangeListener?.(schedule);
@@ -2705,9 +2602,31 @@ function pushAll() {
     return [
         '# iMessage Bubbles (JS)',
         `running ${native !== undefined ? "yes" : "no"} channel ${channelId ?? 'none'} messages ${messages.length}`,
-        textSizeReport(),
         `settings tint ${String(settings.ownTint ?? 'blue')} tight ${String(settings.tightGroups !== false)} times ${String(settings.centeredTimes !== false)} emoji ${String(settings.bigEmoji !== false)}`
     ].join('\n');
+}/**
+ * Undoes the Android-only font scale that iMessage Bubbles 2.5.0 and 2.5.1 wrote, which iOS ignores but Discord keeps.
+ */ function undoAndroidFontScale() {
+    try {
+        var actions = unbound.metro.findByFilePath('modules/a11y/AccessibilityActionCreators.tsx', {
+            lazy: false
+        });
+        var store = unbound.metro.findByFilePath('modules/user_settings/appearance/native/FontScaleStore.tsx', {
+            lazy: false
+        })?.useFontScaleStore;
+        var state = store?.getState?.();
+        if (state?.isClassicChatFontScaleEnabled === true || state?.fontScale !== 1) {
+            store?.setState?.({
+                persistedFontScale: 1,
+                persistedIsClassicChatFontScaleEnabled: false,
+                fontScale: 1,
+                isClassicChatFontScaleEnabled: false
+            });
+            actions?.setFontSize?.(16);
+        }
+    } catch (unused) {
+    // Nothing to undo on builds without these modules.
+    }
 }/** Copies how the message rows on screen are laid out, for pasting to Claude when bubbles look wrong. */ async function copyReport() {
     try {
         // A report from the UI thread can stall while Discord is busy; after 3 s the JS side's report goes out alone.
