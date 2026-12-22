@@ -1556,20 +1556,23 @@ var convertBlur = function() {
     convertBlur.__stackDetails = _e;
     return convertBlur;
 }();
-/** Profile cards are big rounded gradients (`RNLinearGradient`): glass goes over the gradient, which tints it. */ var CARD_GRADIENT = {
+/**
+ * Profile cards are big rounded gradients (`RNLinearGradient`). Glass blurs what is behind it, so over an opaque
+ * gradient it would only show the gradient: the gradient goes clear and the glass takes its first colour as a tint.
+ */ var CARD_GRADIENT = {
     minWidth: 280,
     minHeight: 280,
     minRadius: 16
 };
-var _worklet_6349440960153_init_data = {
-    code: "(function styleGradient_liveTs14(state,view){const{CARD_GRADIENT,sizeOf,glassOf,plainGlass,GLASS_TAG,FLEXIBLE_SIZE,cornersFor,note}=this.__closure;if(state.busy||!state.options.controls)return;state.busy=true;try{var _objc$call;const{objc:objc}=state;const radius=Number((_objc$call=objc.call(view,'valueForKeyPath:','layer.cornerRadius'))!==null&&_objc$call!==void 0?_objc$call:0);if(radius<CARD_GRADIENT.minRadius)return;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));if(width<CARD_GRADIENT.minWidth||height<CARD_GRADIENT.minHeight)return;let glass=glassOf(objc,view);if(!glass){const effect=plainGlass(state);if(!effect)return;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(glass,'setClipsToBounds:',true);objc.call(view,'insertSubview:atIndex:',glass,0);state.styled+=1;}objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));const glassLayer=objc.call(glass,'layer');objc.call(glassLayer,'setCornerRadius:',radius);objc.call(glassLayer,'setCornerCurve:','continuous');const corners=cornersFor(state,radius);if(corners&&objc.respondsTo(glass,'setCornerConfiguration:'))objc.call(glass,'setCornerConfiguration:',corners);}catch(error){note(state,error);}finally{state.busy=false;}})",
+var _worklet_5359822602110_init_data = {
+    code: "(function styleGradient_liveTs14(state,view){const{CARD_GRADIENT,sizeOf,glassOf,listOf,tintedGlass,plainGlass,GLASS_TAG,FLEXIBLE_SIZE,cornersFor,note}=this.__closure;if(state.busy||!state.options.controls)return;state.busy=true;try{var _objc$call;const{objc:objc}=state;const radius=Number((_objc$call=objc.call(view,'valueForKeyPath:','layer.cornerRadius'))!==null&&_objc$call!==void 0?_objc$call:0);if(radius<CARD_GRADIENT.minRadius)return;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));if(width<CARD_GRADIENT.minWidth||height<CARD_GRADIENT.minHeight)return;let glass=glassOf(objc,view);const layer=objc.call(view,'layer');const colors=objc.respondsTo(layer,'colors')?listOf(objc,objc.call(layer,'colors')):[];if(!glass){const effect=colors[0]?tintedGlass(state,colors[0]):plainGlass(state);if(!effect)return;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(glass,'setClipsToBounds:',true);objc.call(view,'insertSubview:atIndex:',glass,0);state.styled+=1;}else if(colors.length&&glass){}if(colors.length)objc.call(layer,'setColors:',null);objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));const glassLayer=objc.call(glass,'layer');objc.call(glassLayer,'setCornerRadius:',radius);objc.call(glassLayer,'setCornerCurve:','continuous');const corners=cornersFor(state,radius);if(corners&&objc.respondsTo(glass,'setCornerConfiguration:'))objc.call(glass,'setCornerConfiguration:',corners);}catch(error){note(state,error);}finally{state.busy=false;}})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
 var styleGradient = function() {
     var _e = [
         new global.Error(),
-        -9,
+        -11,
         -27
     ];
     var styleGradient = function styleGradient(state, view) {
@@ -1582,8 +1585,10 @@ var styleGradient = function() {
             var _sizeOf = sizeOf(objc.call(view, 'bounds')), width = _sizeOf.width, height = _sizeOf.height;
             if (width < CARD_GRADIENT.minWidth || height < CARD_GRADIENT.minHeight) return;
             var glass = glassOf(objc, view);
+            var layer = objc.call(view, 'layer');
+            var colors = objc.respondsTo(layer, 'colors') ? listOf(objc, objc.call(layer, 'colors')) : [];
             if (!glass) {
-                var effect = plainGlass(state);
+                var effect = colors[0] ? tintedGlass(state, colors[0]) : plainGlass(state);
                 if (!effect) return;
                 glass = objc.create('UIVisualEffectView', 'initWithEffect:', [
                     effect
@@ -1594,7 +1599,11 @@ var styleGradient = function() {
                 objc.call(glass, 'setClipsToBounds:', true);
                 objc.call(view, 'insertSubview:atIndex:', glass, 0);
                 state.styled += 1;
+            } else if (colors.length && glass) {
+            // React Native drew the gradient again; the glass keeps its tint.
             }
+            // The gradient goes clear, so the glass shows what is behind the card.
+            if (colors.length) objc.call(layer, 'setColors:', null);
             objc.call(glass, 'setFrame:', objc.struct('CGRect', {
                 origin: {
                     x: 0,
@@ -1620,14 +1629,16 @@ var styleGradient = function() {
         CARD_GRADIENT,
         sizeOf,
         glassOf,
+        listOf,
+        tintedGlass,
         plainGlass,
         GLASS_TAG,
         FLEXIBLE_SIZE,
         cornersFor,
         note
     };
-    styleGradient.__workletHash = 6349440960153;
-    styleGradient.__initData = _worklet_6349440960153_init_data;
+    styleGradient.__workletHash = 5359822602110;
+    styleGradient.__initData = _worklet_5359822602110_init_data;
     styleGradient.__stackDetails = _e;
     return styleGradient;
 }();
@@ -1926,7 +1937,9 @@ var scope;
     // Nameplate art behind your name in the bar at the bottom of the server list.
     'modules/main_tabs_v2/native/you_bar/YouBarNameplate.tsx',
     // The Boost Goal bar at the top of a server's channel list.
-    'modules/premium/powerups/native/GuildPowerupsProgressBar.tsx'
+    'modules/premium/powerups/native/GuildPowerupsProgressBar.tsx',
+    // The thin divider lines between channel list sections, which hiding the Boost Goal bar left doubled up.
+    'modules/channel_list_v2/native/components/Divider.tsx'
 ];
 /**
  * @description Hides decoration such as nameplate art, by making the components that draw it render nothing.
