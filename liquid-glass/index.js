@@ -1734,15 +1734,15 @@ var styleClippedSheet = function() {
  * Swaps Discord's custom-intensity blur for plain glass: the blur hides and glass fills the view instead. Discord
  * drives that blur's strength with an animator, so changing its effect in place doesn't hold.
  */ /** Taller Discord blurs than this cover the screen rather than a panel. */ var BLUR_MAX_HEIGHT = 300;
-var _worklet_553982764215_init_data = {
-    code: "(function styleDiscordBlur_liveTs18(state,view){const{sizeOf,glassOf,BLUR_MAX_HEIGHT,listOf,GLASS_TAG,inDialog,dialogGlass,plainGlass,FLEXIBLE_SIZE}=this.__closure;var _objc$call;if(!state.options.blur)return;const{objc:objc}=state;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));let glass=glassOf(objc,view);if(height>BLUR_MAX_HEIGHT){if(glass){objc.call(glass,'removeFromSuperview');for(const child of listOf(objc,objc.call(view,'subviews'))){var _objc$className;if(((_objc$className=objc.className(child))!==null&&_objc$className!==void 0?_objc$className:'').includes('VisualEffect'))objc.call(child,'setHidden:',false);}}return;}for(const child of listOf(objc,objc.call(view,'subviews'))){var _objc$className2;if(Number(objc.call(child,'tag'))!==GLASS_TAG&&((_objc$className2=objc.className(child))!==null&&_objc$className2!==void 0?_objc$className2:'').includes('VisualEffect')){objc.call(child,'setHidden:',true);}}if(!glass){const dialog=height>=100&&inDialog(objc,view);const effect=dialog?dialogGlass(state):plainGlass(state);if(!effect)return;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(view,'insertSubview:atIndex:',glass,0);state.blurs+=1;if(dialog)state.dialogs+=1;}objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));const radius=Number((_objc$call=objc.call(view,'valueForKeyPath:','layer.cornerRadius'))!==null&&_objc$call!==void 0?_objc$call:0);const glassLayer=objc.call(glass,'layer');objc.call(glassLayer,'setCornerRadius:',radius);objc.call(glassLayer,'setCornerCurve:','continuous');objc.call(glass,'setClipsToBounds:',radius>0);})",
+var _worklet_7977592367378_init_data = {
+    code: "(function styleDiscordBlur_liveTs18(state,view){const{sizeOf,glassOf,BLUR_MAX_HEIGHT,listOf,hashOf,GLASS_TAG,inDialog,dialogGlass,plainGlass,FLEXIBLE_SIZE}=this.__closure;var _objc$call;if(!state.options.blur)return;const{objc:objc}=state;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));let glass=glassOf(objc,view);if(height>BLUR_MAX_HEIGHT){if(glass)objc.call(glass,'removeFromSuperview');for(const child of listOf(objc,objc.call(view,'subviews'))){const hash=hashOf(objc,child);if(state.hiddenBlurs.has(hash)){objc.call(child,'setHidden:',false);state.hiddenBlurs.delete(hash);}}return;}for(const child of listOf(objc,objc.call(view,'subviews'))){var _objc$className;if(Number(objc.call(child,'tag'))!==GLASS_TAG&&((_objc$className=objc.className(child))!==null&&_objc$className!==void 0?_objc$className:'').includes('VisualEffect')){if(!Boolean(objc.call(child,'isHidden')))state.hiddenBlurs.add(hashOf(objc,child));objc.call(child,'setHidden:',true);}}if(!glass){const dialog=height>=100&&inDialog(objc,view);const effect=dialog?dialogGlass(state):plainGlass(state);if(!effect)return;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(view,'insertSubview:atIndex:',glass,0);state.blurs+=1;if(dialog)state.dialogs+=1;}objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));const radius=Number((_objc$call=objc.call(view,'valueForKeyPath:','layer.cornerRadius'))!==null&&_objc$call!==void 0?_objc$call:0);const glassLayer=objc.call(glass,'layer');objc.call(glassLayer,'setCornerRadius:',radius);objc.call(glassLayer,'setCornerCurve:','continuous');objc.call(glass,'setClipsToBounds:',radius>0);})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
 var styleDiscordBlur = function() {
     var _e = [
         new global.Error(),
-        -10,
+        -11,
         -27
     ];
     var styleDiscordBlur = function styleDiscordBlur(state, view) {
@@ -1753,10 +1753,14 @@ var styleDiscordBlur = function() {
         // A screen-sized blur (behind the call screen, a modal) is one Discord fades in and out by intensity; glass can't
         // follow that fade and stays stuck over the app, so those keep Discord's own blur.
         if (height > BLUR_MAX_HEIGHT) {
-            if (glass) {
-                objc.call(glass, 'removeFromSuperview');
-                for (var child of listOf(objc, objc.call(view, 'subviews'))){
-                    if ((objc.className(child) ?? '').includes('VisualEffect')) objc.call(child, 'setHidden:', false);
+            if (glass) objc.call(glass, 'removeFromSuperview');
+            // Only a blur this plugin hid comes back. Discord hides its own full-screen blurs when it isn't using them, and
+            // showing one of those frosts the whole app.
+            for (var child of listOf(objc, objc.call(view, 'subviews'))){
+                var hash = hashOf(objc, child);
+                if (state.hiddenBlurs.has(hash)) {
+                    objc.call(child, 'setHidden:', false);
+                    state.hiddenBlurs.delete(hash);
                 }
             }
             return;
@@ -1764,6 +1768,7 @@ var styleDiscordBlur = function() {
         for (var child1 of listOf(objc, objc.call(view, 'subviews'))){
             // Only the blur hides; anything React Native mounted inside stays.
             if (Number(objc.call(child1, 'tag')) !== GLASS_TAG && (objc.className(child1) ?? '').includes('VisualEffect')) {
+                if (!Boolean(objc.call(child1, 'isHidden'))) state.hiddenBlurs.add(hashOf(objc, child1));
                 objc.call(child1, 'setHidden:', true);
             }
         }
@@ -1802,14 +1807,15 @@ var styleDiscordBlur = function() {
         glassOf,
         BLUR_MAX_HEIGHT,
         listOf,
+        hashOf,
         GLASS_TAG,
         inDialog,
         dialogGlass,
         plainGlass,
         FLEXIBLE_SIZE
     };
-    styleDiscordBlur.__workletHash = 553982764215;
-    styleDiscordBlur.__initData = _worklet_553982764215_init_data;
+    styleDiscordBlur.__workletHash = 7977592367378;
+    styleDiscordBlur.__initData = _worklet_7977592367378_init_data;
     styleDiscordBlur.__stackDetails = _e;
     return styleDiscordBlur;
 }();
@@ -2256,8 +2262,8 @@ var walk = function() {
  * already on screen once.
  * @param scope The UI scope whose hooks go when the plugin stops.
  * @param options The glass style and what to apply it to.
- */ var _worklet_7038037040753_init_data = {
-    code: "(function installLiveGlass_liveTs26(scope,options){const{holder,STATE_KEY,styleView,hashOf,removeGlass,glassOf,note,styleGradient,CLIP_VIEW,roundClip,convertBlur,walk,DCD_BLUR,styleDiscordBlur}=this.__closure;const objc=scope.objc;if(!objc||!objc.getClass('UIGlassEffect'))return;const state={objc:objc,options:options,plain:null,corners:new Map(),glassed:new Set(),rows:new Set(),sheets:new Set(),backdrops:0,busy:false,styled:0,blurs:0,circles:0,dialogs:0,errors:[]};holder()[STATE_KEY]=state;if(options.controls){objc.hook('RCTViewComponentView','finalizeUpdates:',{after:function({self:self}){return styleView(state,self);}});objc.hook('RCTViewComponentView','prepareForRecycle',{after:function({self:self}){try{const hash=hashOf(objc,self);if(state.glassed.has(hash))removeGlass(state,self,glassOf(objc,self));if(state.sheets.delete(hash))removeGlass(state,self,glassOf(objc,self));}catch(error){note(state,error);}}});}if(options.controls&&objc.getClass('RNLinearGradient')){objc.hook('RNLinearGradient','layoutSubviews',{after:function({self:self}){return styleGradient(state,self);}});}if(options.controls&&objc.getClass(CLIP_VIEW)){objc.hook(CLIP_VIEW,'layoutSubviews',{after:function({self:self}){return roundClip(state,self);}});}if(options.blur){objc.hook('UIVisualEffectView','didMoveToWindow',{after:function({self:self}){return convertBlur(state,self);}});}walk(state,function(view,name){if(name==='RCTViewComponentView')styleView(state,view);else if(name==='RNLinearGradient')styleGradient(state,view);else if(name==='UIVisualEffectView')convertBlur(state,view);else if(name===CLIP_VIEW&&options.controls)roundClip(state,view);else if(name===DCD_BLUR)styleDiscordBlur(state,view);});})",
+ */ var _worklet_6490518008808_init_data = {
+    code: "(function installLiveGlass_liveTs26(scope,options){const{holder,STATE_KEY,styleView,hashOf,removeGlass,glassOf,note,styleGradient,CLIP_VIEW,roundClip,convertBlur,walk,DCD_BLUR,styleDiscordBlur}=this.__closure;const objc=scope.objc;if(!objc||!objc.getClass('UIGlassEffect'))return;const state={objc:objc,options:options,plain:null,corners:new Map(),glassed:new Set(),rows:new Set(),sheets:new Set(),backdrops:0,busy:false,styled:0,blurs:0,circles:0,dialogs:0,hiddenBlurs:new Set(),errors:[]};holder()[STATE_KEY]=state;if(options.controls){objc.hook('RCTViewComponentView','finalizeUpdates:',{after:function({self:self}){return styleView(state,self);}});objc.hook('RCTViewComponentView','prepareForRecycle',{after:function({self:self}){try{const hash=hashOf(objc,self);if(state.glassed.has(hash))removeGlass(state,self,glassOf(objc,self));if(state.sheets.delete(hash))removeGlass(state,self,glassOf(objc,self));}catch(error){note(state,error);}}});}if(options.controls&&objc.getClass('RNLinearGradient')){objc.hook('RNLinearGradient','layoutSubviews',{after:function({self:self}){return styleGradient(state,self);}});}if(options.controls&&objc.getClass(CLIP_VIEW)){objc.hook(CLIP_VIEW,'layoutSubviews',{after:function({self:self}){return roundClip(state,self);}});}if(options.blur){objc.hook('UIVisualEffectView','didMoveToWindow',{after:function({self:self}){return convertBlur(state,self);}});}walk(state,function(view,name){if(name==='RCTViewComponentView')styleView(state,view);else if(name==='RNLinearGradient')styleGradient(state,view);else if(name==='UIVisualEffectView')convertBlur(state,view);else if(name===CLIP_VIEW&&options.controls)roundClip(state,view);else if(name===DCD_BLUR)styleDiscordBlur(state,view);});})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
@@ -2284,6 +2290,7 @@ var installLiveGlass = function() {
             blurs: 0,
             circles: 0,
             dialogs: 0,
+            hiddenBlurs: new Set(),
             errors: []
         };
         holder()[STATE_KEY] = state;
@@ -2356,8 +2363,8 @@ var installLiveGlass = function() {
         DCD_BLUR,
         styleDiscordBlur
     };
-    installLiveGlass.__workletHash = 7038037040753;
-    installLiveGlass.__initData = _worklet_7038037040753_init_data;
+    installLiveGlass.__workletHash = 6490518008808;
+    installLiveGlass.__initData = _worklet_6490518008808_init_data;
     installLiveGlass.__stackDetails = _e;
     return installLiveGlass;
 }();
