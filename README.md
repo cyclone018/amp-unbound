@@ -12,7 +12,7 @@ The links below point at a fixed commit, so they always install exactly the buil
 | --- | --- | --- |
 | iMessage Bubbles | 2.8.1 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/4a8e111/imessage-bubbles/manifest.json` |
 | Stay In Call | 2.0.0 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/bb21a92/stay-in-call/manifest.json` |
-| Liquid Glass | 0.7.7 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/f5c128c/liquid-glass/manifest.json` |
+| Liquid Glass | 0.7.8 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/1c7d9ef/liquid-glass/manifest.json` |
 | Apple Music Presence | 1.0.0 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/3e855df/manifest.json` |
 | iOS Dark (theme) | 1.0.0 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/3e855df/ios-dark/manifest.json` |
 | iOS Light (theme) | 1.0.0 | `https://raw.githubusercontent.com/cyclone018/amp-unbound/3e855df/ios-light/manifest.json` |
