@@ -1,4 +1,4 @@
-import { flux, metro, patcher } from '@unbound-app/api';
+import { metro, patcher } from '@unbound-app/api';
 
 import { actionHandlers, methodsToSilence } from '~/lib/silence';
 
@@ -10,8 +10,25 @@ export const status = {
 	hangups: [] as string[],
 };
 
-/** Private calls: a one-on-one DM and a group DM. */
-const PRIVATE = new Set([1, 3]);
+/** Lists what an object holds at each level of its prototype chain, for the call report. */
+function describe(target: object): string {
+	const levels: string[] = [];
+	let level: object | null = target;
+
+	for (let depth = 0; level && level !== Object.prototype && depth < 4; depth++) {
+		const name = (level as { constructor?: { name?: string } }).constructor?.name ?? '?';
+		const keys = Object.getOwnPropertyNames(level).map((key) => {
+			const value = Object.getOwnPropertyDescriptor(level!, key);
+
+			return `${key}:${value?.get ? 'get' : typeof value?.value}`;
+		});
+
+		levels.push(`[${name}] ${keys.slice(0, 30).join(' ')}`);
+		level = Object.getPrototypeOf(level);
+	}
+
+	return levels.join(' | ');
+}
 
 /**
  * @description Switches off Discord's CallIdleManager, which hangs up a DM call a few minutes after everyone else leaves.
@@ -27,7 +44,7 @@ export function disableIdleManager() {
 			return;
 		}
 
-		status.found = `CallIdleManager (${typeof manager === 'function' ? 'class' : 'instance'})`;
+		status.found = `CallIdleManager (${typeof manager === 'function' ? 'class' : 'instance'}) ${describe(manager)}`;
 
 		if (typeof manager === 'object') {
 			try {
@@ -53,29 +70,3 @@ export function disableIdleManager() {
 	}
 }
 
-/**
- * @description Notes each time Discord leaves a private call, with where it came from, so a hang-up that still gets
- * through can be traced. It never blocks one, since hanging up yourself looks the same.
- * @returns A function that stops watching.
- */
-export function watchHangups(): () => void {
-	return flux.onAction('VOICE_CHANNEL_SELECT' as never, ((action: { channelId?: string | null }) => {
-		try {
-			if (action.channelId) return;
-
-			const voice = flux.getStore('SelectedChannel' as never) as { getVoiceChannelId?: () => string | null } | undefined;
-			const id = voice?.getVoiceChannelId?.();
-			const channels = flux.getStore('Channel' as never) as { getChannel?: (id: string) => { type?: number } | undefined } | undefined;
-			const channel = id ? channels?.getChannel?.(id) : undefined;
-
-			if (channel && channel.type !== undefined && !PRIVATE.has(channel.type)) return;
-
-			const where = (new Error().stack ?? '').split('\n').slice(2, 8).map((line) => line.trim()).join(' < ');
-
-			status.hangups.unshift(`${new Date().toLocaleTimeString()} left call ${id ?? '?'}: ${where}`);
-			status.hangups.length = Math.min(status.hangups.length, 5);
-		} catch {
-			// Only a note for the report.
-		}
-	}) as never);
-}

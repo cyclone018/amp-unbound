@@ -1,17 +1,17 @@
 import { patcher } from '@unbound-app/api';
 
-import { disableIdleManager, watchHangups } from '~/lib/idle';
+import { guardCalls } from '~/lib/guard';
+import { disableIdleManager } from '~/lib/idle';
 
-let unwatch: (() => void) | undefined;
+let unguard: (() => void) | undefined;
 
 export function start() {
 	disableIdleManager();
-	unwatch = watchHangups();
+	unguard = guardCalls();
 }
 
 export function stop() {
-	unwatch?.();
-	unwatch = undefined;
-	// The idle manager stays stopped until Discord restarts; its methods come back now.
+	unguard?.();
+	unguard = undefined;
 	patcher.unpatchAll();
 }

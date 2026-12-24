@@ -6,11 +6,11 @@ import { status } from '~/lib/idle';
 export function copyReport() {
 	try {
 		const report = [
-			'# Stay In Call 1.0.0',
+			'# Stay In Call 1.1.0',
 			`manager: ${status.found}`,
 			`silenced methods: ${status.silenced.join(', ') || '-'}`,
 			`silenced actions: ${status.actions.join(', ') || '-'}`,
-			'recent hang-ups:',
+			'recent leave attempts:',
 			...(status.hangups.length ? status.hangups : ['-']),
 		].join('\n');
 

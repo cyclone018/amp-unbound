@@ -11,6 +11,8 @@ declare module '@unbound-app/i18n' {
 		readonly REPORT_COPIED: string;
 		/** Couldn't build the call report */
 		readonly REPORT_FAILED: string;
+		/** Kept you in the call. Tap hang up again to leave. */
+		readonly KEPT_IN_CALL: string;
 	};
 
 	/** The placeholder values each message that has placeholders takes. */
