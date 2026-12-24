@@ -1678,15 +1678,16 @@ var styleClippedSheet = function() {
 /**
  * Swaps Discord's custom-intensity blur for plain glass: the blur hides and glass fills the view instead. Discord
  * drives that blur's strength with an animator, so changing its effect in place doesn't hold.
- */ var _worklet_8318912465511_init_data = {
-    code: "(function styleDiscordBlur_liveTs16(state,view){const{sizeOf,glassOf,listOf,GLASS_TAG,plainGlass,FLEXIBLE_SIZE}=this.__closure;var _objc$call;if(!state.options.blur)return;const{objc:objc}=state;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));let glass=glassOf(objc,view);for(const child of listOf(objc,objc.call(view,'subviews'))){var _objc$className;if(Number(objc.call(child,'tag'))!==GLASS_TAG&&((_objc$className=objc.className(child))!==null&&_objc$className!==void 0?_objc$className:'').includes('VisualEffect')){objc.call(child,'setHidden:',true);}}if(!glass){const effect=plainGlass(state);if(!effect)return;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(view,'insertSubview:atIndex:',glass,0);state.blurs+=1;}objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));const radius=Number((_objc$call=objc.call(view,'valueForKeyPath:','layer.cornerRadius'))!==null&&_objc$call!==void 0?_objc$call:0);const glassLayer=objc.call(glass,'layer');objc.call(glassLayer,'setCornerRadius:',radius);objc.call(glassLayer,'setCornerCurve:','continuous');objc.call(glass,'setClipsToBounds:',radius>0);})",
+ */ /** Taller Discord blurs than this cover the screen rather than a panel. */ var BLUR_MAX_HEIGHT = 300;
+var _worklet_7372797099608_init_data = {
+    code: "(function styleDiscordBlur_liveTs16(state,view){const{sizeOf,glassOf,BLUR_MAX_HEIGHT,listOf,GLASS_TAG,plainGlass,FLEXIBLE_SIZE}=this.__closure;var _objc$call;if(!state.options.blur)return;const{objc:objc}=state;const{width:width,height:height}=sizeOf(objc.call(view,'bounds'));let glass=glassOf(objc,view);if(height>BLUR_MAX_HEIGHT){if(glass){objc.call(glass,'removeFromSuperview');for(const child of listOf(objc,objc.call(view,'subviews'))){var _objc$className;if(((_objc$className=objc.className(child))!==null&&_objc$className!==void 0?_objc$className:'').includes('VisualEffect'))objc.call(child,'setHidden:',false);}}return;}for(const child of listOf(objc,objc.call(view,'subviews'))){var _objc$className2;if(Number(objc.call(child,'tag'))!==GLASS_TAG&&((_objc$className2=objc.className(child))!==null&&_objc$className2!==void 0?_objc$className2:'').includes('VisualEffect')){objc.call(child,'setHidden:',true);}}if(!glass){const effect=plainGlass(state);if(!effect)return;glass=objc.create('UIVisualEffectView','initWithEffect:',[effect]);objc.call(glass,'setTag:',GLASS_TAG);objc.call(glass,'setUserInteractionEnabled:',false);objc.call(glass,'setAutoresizingMask:',FLEXIBLE_SIZE);objc.call(view,'insertSubview:atIndex:',glass,0);state.blurs+=1;}objc.call(glass,'setFrame:',objc.struct('CGRect',{origin:{x:0,y:0},size:{width:width,height:height}}));const radius=Number((_objc$call=objc.call(view,'valueForKeyPath:','layer.cornerRadius'))!==null&&_objc$call!==void 0?_objc$call:0);const glassLayer=objc.call(glass,'layer');objc.call(glassLayer,'setCornerRadius:',radius);objc.call(glassLayer,'setCornerCurve:','continuous');objc.call(glass,'setClipsToBounds:',radius>0);})",
     location: "src/native/ios/live.ts",
     version: "3.19.4"
 };
 var styleDiscordBlur = function() {
     var _e = [
         new global.Error(),
-        -7,
+        -8,
         -27
     ];
     var styleDiscordBlur = function styleDiscordBlur(state, view) {
@@ -1694,10 +1695,21 @@ var styleDiscordBlur = function() {
         var objc = state.objc;
         var _sizeOf = sizeOf(objc.call(view, 'bounds')), width = _sizeOf.width, height = _sizeOf.height;
         var glass = glassOf(objc, view);
-        for (var child of listOf(objc, objc.call(view, 'subviews'))){
+        // A screen-sized blur (behind the call screen, a modal) is one Discord fades in and out by intensity; glass can't
+        // follow that fade and stays stuck over the app, so those keep Discord's own blur.
+        if (height > BLUR_MAX_HEIGHT) {
+            if (glass) {
+                objc.call(glass, 'removeFromSuperview');
+                for (var child of listOf(objc, objc.call(view, 'subviews'))){
+                    if ((objc.className(child) ?? '').includes('VisualEffect')) objc.call(child, 'setHidden:', false);
+                }
+            }
+            return;
+        }
+        for (var child1 of listOf(objc, objc.call(view, 'subviews'))){
             // Only the blur hides; anything React Native mounted inside stays.
-            if (Number(objc.call(child, 'tag')) !== GLASS_TAG && (objc.className(child) ?? '').includes('VisualEffect')) {
-                objc.call(child, 'setHidden:', true);
+            if (Number(objc.call(child1, 'tag')) !== GLASS_TAG && (objc.className(child1) ?? '').includes('VisualEffect')) {
+                objc.call(child1, 'setHidden:', true);
             }
         }
         if (!glass) {
@@ -1731,13 +1743,14 @@ var styleDiscordBlur = function() {
     styleDiscordBlur.__closure = {
         sizeOf,
         glassOf,
+        BLUR_MAX_HEIGHT,
         listOf,
         GLASS_TAG,
         plainGlass,
         FLEXIBLE_SIZE
     };
-    styleDiscordBlur.__workletHash = 8318912465511;
-    styleDiscordBlur.__initData = _worklet_8318912465511_init_data;
+    styleDiscordBlur.__workletHash = 7372797099608;
+    styleDiscordBlur.__initData = _worklet_7372797099608_init_data;
     styleDiscordBlur.__stackDetails = _e;
     return styleDiscordBlur;
 }();
