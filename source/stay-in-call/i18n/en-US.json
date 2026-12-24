@@ -1,0 +1,6 @@
+{
+	"COPY_REPORT": "Copy call report",
+	"COPY_REPORT_SUBTITLE": "Copies what the plugin switched off and any recent call hang-ups, to paste to Claude if you still get kicked.",
+	"REPORT_COPIED": "Call report copied",
+	"REPORT_FAILED": "Couldn't build the call report"
+}

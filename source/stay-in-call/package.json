@@ -1,0 +1,16 @@
+{
+	"name": "stay-in-call",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "rollup -c",
+		"test": "bun test"
+	},
+	"dependencies": {},
+	"devDependencies": {
+		"@types/bun": "latest",
+		"@unbound-app/api": "latest",
+		"@unbound-app/cli": "latest",
+		"rollup": "^4.67.5"
+	}
+}
