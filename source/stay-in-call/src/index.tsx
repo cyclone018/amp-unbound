@@ -1,17 +1,9 @@
-import { patcher } from '@unbound-app/api';
-
-import { guardCalls } from '~/lib/guard';
-import { disableIdleManager } from '~/lib/idle';
-
-let unguard: (() => void) | undefined;
+import { disableCallIdle } from '~/lib/idle';
 
 export function start() {
-	disableIdleManager();
-	unguard = guardCalls();
+	disableCallIdle();
 }
 
 export function stop() {
-	unguard?.();
-	unguard = undefined;
-	patcher.unpatchAll();
+	// The idle timer stays off until Discord restarts.
 }

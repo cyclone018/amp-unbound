@@ -1,72 +1,45 @@
-import { metro, patcher } from '@unbound-app/api';
+import { metro } from '@unbound-app/api';
 
-import { actionHandlers, methodsToSilence } from '~/lib/silence';
+import { killTimers } from '~/lib/timer';
 
-/** What the plugin found and switched off, for the call report. */
+/** What the plugin found and changed, for the call report. */
 export const status = {
 	found: 'not looked for yet',
-	silenced: [] as string[],
-	actions: [] as string[],
-	hangups: [] as string[],
+	replaced: [] as string[],
+	shape: '',
 };
 
-/** Lists what an object holds at each level of its prototype chain, for the call report. */
+/** Lists an object's own fields and their types, for the call report. */
 function describe(target: object): string {
-	const levels: string[] = [];
-	let level: object | null = target;
+	const name = (target as { constructor?: { name?: string } }).constructor?.name ?? '?';
+	const keys = Object.getOwnPropertyNames(target).map((key) => {
+		const descriptor = Object.getOwnPropertyDescriptor(target, key);
 
-	for (let depth = 0; level && level !== Object.prototype && depth < 4; depth++) {
-		const name = (level as { constructor?: { name?: string } }).constructor?.name ?? '?';
-		const keys = Object.getOwnPropertyNames(level).map((key) => {
-			const value = Object.getOwnPropertyDescriptor(level!, key);
+		return `${key}:${descriptor?.get ? 'get' : typeof descriptor?.value}`;
+	});
 
-			return `${key}:${value?.get ? 'get' : typeof value?.value}`;
-		});
-
-		levels.push(`[${name}] ${keys.slice(0, 30).join(' ')}`);
-		level = Object.getPrototypeOf(level);
-	}
-
-	return levels.join(' | ');
+	return `[${name}] ${keys.slice(0, 40).join(' ')}`;
 }
 
 /**
- * @description Switches off Discord's CallIdleManager, which hangs up a DM call a few minutes after everyone else leaves.
- * It stops listening first, then every one of its methods (including starting up again) does nothing.
+ * @description Port of Vencord's DisableCallIdle for DM calls: Discord's CallIdleManager hangs up a DM call through its
+ * idle timer a few minutes after you're left alone, so the timer is stopped and replaced with one that never fires.
  */
-export function disableIdleManager() {
+export function disableCallIdle() {
 	try {
 		const module = metro.findByProps('CallIdleManager', { lazy: false }) as Record<string, unknown> | undefined;
-		const manager = module?.CallIdleManager as object | undefined;
+		const handle = module?.CallIdleManager;
+		const manager = (metro.getLoadedModule(handle) ?? handle) as object | undefined;
 
-		if (!manager) {
-			status.found = 'CallIdleManager not found in this Discord build';
+		if (!manager || typeof manager !== 'object') {
+			status.found = manager ? `CallIdleManager is a ${typeof manager}, not an instance` : 'CallIdleManager not found in this Discord build';
 			return;
 		}
 
-		status.found = `CallIdleManager (${typeof manager === 'function' ? 'class' : 'instance'}) ${describe(manager)}`;
-
-		if (typeof manager === 'object') {
-			try {
-				(manager as { _terminate?: () => void })._terminate?.();
-			} catch (error) {
-				status.found += `, stopping it threw: ${error}`;
-			}
-
-			const actions = (manager as { actions: Record<string, unknown> }).actions;
-
-			for (const key of actionHandlers(manager)) {
-				patcher.instead(actions as never, key as never, (() => undefined) as never);
-				status.actions.push(key);
-			}
-		}
-
-		for (const { owner, key } of methodsToSilence(manager)) {
-			patcher.instead(owner as never, key as never, (() => undefined) as never);
-			status.silenced.push(key);
-		}
+		status.shape = describe(manager);
+		status.replaced = killTimers(manager);
+		status.found = status.replaced.length ? 'CallIdleManager' : 'CallIdleManager, but it holds no idle timer';
 	} catch (error) {
 		status.found = `lookup failed: ${error}`;
 	}
 }
-
